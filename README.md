@@ -333,6 +333,26 @@ In three cards, like every appliance. **Control (trial)** is shown under [Washer
 
 <p><img src="assets/screenshots/options-washer.png" alt="Washer options in the plugin settings, all ticked: the Control (trial) card with its cautions, the Sensors card with the cycle tile choice, and the In the Eve app only card" width="320"></p>
 
+#### Washer sensors
+
+What each tick in the **Sensors** card puts in Apple Home, for notifications and automations:
+
+| Sensor | In Apple Home |
+|---|---|
+| **Cycle tile with time remaining** | On while a cycle runs, with the time remaining inside it |
+| **Cycle finished sensor** | Detected when the cycle has finished. On a washer that announces the end itself, only that announcement turns it on, so a cancelled cycle gives no notice |
+| **Stage sensors: washing, rinsing, spinning** (trial) | One sensor per stage the washer names, detected only during that stage, for a notice such as "the spin has started" |
+| **Drum clean sensor** (trial) | Detected while the drum clean runs |
+| **Progress tile** | The cycle's progress in percent, shown with a humidity icon, the only Apple Home tile that shows a percentage |
+| **Child lock status** | Locked or unlocked, as at the panel |
+| **Alert sensor** | Detected when the washer reports a fault |
+| **Unload reminder** | Detected every half hour while the washing stays inside after a cycle |
+| **Smart Control sensor** | Detected while "Smart Control" is on at the panel, which some washers need before they take a start command |
+| **How the cycle tile behaves** | **Tile with countdown**: Apple Home sends an on/off command when the tile is tapped, and the plugin undoes it at once. **Running sensor**: no countdown, and a tap does nothing at all |
+| **Power and energy** (Eve app only) | Watts and kWh, in the free Eve app; Apple Home has no tile for them |
+
+<p><img src="assets/screenshots/washer-sensors.png" alt="The washer's Sensors card in the plugin settings, all ticked, with the cycle tile choice and the In the Eve app only card" width="320"></p>
+
 #### Washer control (trial)
 
 **Tried on one washer, a WA80F16B9CYL top loader.** There, with "Smart Control" off at its panel: power, cancel, child lock, sound, course, spin level, rinse count, water temperature, water level, wash time, Super Speed and Eco Bubble were set from Apple Home. Start and pause worked only with "Smart Control" on at the panel. Other models may differ, which is why it stays a trial. Every control is off until you tick it.
