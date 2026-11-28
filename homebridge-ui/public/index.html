@@ -351,6 +351,7 @@
       err_auth_rejected: 'The appliance refused the automatic certificate. It needs additional credentials that this plugin cannot obtain yet.',
       err_legacy_http: 'This appliance only offers the older interface on TCP 8888. Its support is experimental: pair it below.',
       rac_found: 'May be an older air conditioner (TCP 8888). Its support is experimental: pair it with its remote.', rac_pairShort: 'Pair',
+      rac_impTitle: 'An earlier plugin already works this air conditioner', rac_impText: 'Its token and a copy of its certificate file can be taken over, with no remote needed. That plugin and its settings are only read, never changed. The copy is kept in this plugin\'s own folder, so removing the earlier plugin later does not stop the air conditioner here. Run one of the two plugins for this unit, not both.', rac_impButton: 'Take over from the earlier plugin',
       rac_badge: 'Experimental support', rac_title: 'An older air conditioner (TCP 8888)',
       rac_text: 'This air conditioner uses an older interface. Its support is experimental and we improve it together; it does not affect your other appliances.',
       rac_s1: 'Switch the air conditioner off with its remote, then press "Ask for the token"', rac_s2: 'Switch it on with its remote within 60 seconds', rac_s3: 'The token is kept, and the air conditioner can be added',
@@ -508,6 +509,7 @@
       err_auth_rejected: 'رفض الجهاز الشهادة التلقائية. يحتاج بيانات اعتماد إضافية يتعذر على الإضافة الحصول عليها حاليًا.',
       err_legacy_http: 'هذا الجهاز يوفّر الواجهة الأقدم على TCP 8888 فقط. دعمه تجريبي: اقرنه من الأسفل.',
       rac_found: 'قد يكون مكيفًا من جيل أقدم (TCP 8888). دعمه تجريبي: اقرنه بالريموت.', rac_pairShort: 'اقرن',
+      rac_impTitle: 'إضافة سابقة تشغّل هذا المكيف من قبل', rac_impText: 'يمكن أخذ رمزه ونسخة من ملف شهادته دون حاجة إلى الريموت. تُقرأ تلك الإضافة وإعداداتها فقط، ولا يُغيَّر فيها شيء. وتُحفظ النسخة في مجلد هذه الإضافة، فإن حُذفت الإضافة السابقة لاحقًا يبقى المكيف يعمل هنا. شغّل هذا المكيف من إحدى الإضافتين، وليس من كلتيهما.', rac_impButton: 'خذ من الإضافة السابقة',
       rac_badge: 'دعم تجريبي', rac_title: 'مكيف من جيل أقدم (TCP 8888)',
       rac_text: 'هذا المكيف يعمل بواجهة أقدم. دعمه تجريبي ونحسّنه معًا، ولا يؤثر في بقية أجهزتك.',
       rac_s1: 'أطفئ المكيف بالريموت، ثم اضغط «اطلب الرمز»', rac_s2: 'شغّل المكيف بالريموت خلال 60 ثانية', rac_s3: 'يُحفظ الرمز، ويمكن إضافة المكيف',
@@ -1942,11 +1944,23 @@
       <p class="sl-muted mt-2 mb-2">${t('rac_text')}</p>
       <ol class="mb-2"><li>${t('rac_s1')}</li><li>${t('rac_s2')}</li><li>${t('rac_s3')}</li></ol>
       ${problem ? `<div class="alert alert-danger mb-2">${esc(problem)}</div>` : ''}
+      <div id="sl-rac-import"></div>
       <div id="sl-rac-wait" class="sl-muted mb-2"></div>
       <div class="sl-row"><button class="btn btn-primary" id="sl-rac-pair">${t('rac_pair')}</button>
         <a href="${REPO}/issues/new?title=${encodeURIComponent('TCP 8888 air conditioner: ')}" target="_blank" rel="noopener">${t('rac_report')}</a></div>
       <details class="mt-2"><summary>${t('rac_cert')}</summary><p class="sl-muted mb-1">${t('rac_certHint')}</p>
         <input type="text" class="form-control" id="sl-rac-cert" dir="ltr" placeholder="/homebridge/my-ac.pem"></details></div>`;
+    // An earlier plugin on this Homebridge already works this unit: offer to take its token and certificate over.
+    homebridge.request('/rac-importable', {}).then((list) => {
+      const found = (list ?? []).find((x) => x.host === host);
+      if (!found || !$('sl-rac-import')) { return; }
+      $('sl-rac-import').innerHTML = `<div class="alert alert-info mb-2"><strong>${t('rac_impTitle')}</strong>${found.name ? ` <span dir="auto">(${esc(found.name)})</span>` : ''}
+        <div class="sl-muted">${t('rac_impText')}</div><button class="btn btn-sm btn-primary mt-2" id="sl-rac-imp">${t('rac_impButton')}</button></div>`;
+      $('sl-rac-imp').addEventListener('click', async () => {
+        $('sl-rac-imp').disabled = true;
+        try { lastProbe = await homebridge.request('/rac-import', { host }); await refreshStatus(); } catch (err) { racCard(host, errorText(err)); }
+      });
+    }).catch(() => {});
     $('sl-rac-pair').addEventListener('click', async () => {
       $('sl-rac-pair').disabled = true; $('sl-rac-wait').textContent = t('rac_wait');
       try {

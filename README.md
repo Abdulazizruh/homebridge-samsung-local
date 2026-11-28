@@ -217,6 +217,7 @@ What to know:
 - **It never affects your other appliances:** it runs on its own, in the plugin's process, for these units only (they speak an old TLS version, allowed for them alone). It works the same with either engine.
 - **Pairing needs TCP 8889 on the Homebridge machine** (host networking), where the unit sends its token. The token is kept with the plugin's credentials, never in the settings or the log.
 - **The certificate:** the plugin first offers a certificate of its own. Older projects ship a client certificate issued by Samsung; this plugin does not, since nothing allows passing it on. If a unit refuses the plugin's certificate, the settings take the path to a certificate file of your own, under **Certificate file of your own**.
+- **Coming from an earlier plugin:** if another plugin on the same Homebridge already works the unit, the pairing card offers **Take over from the earlier plugin**: its token and a copy of its certificate file, read only. The copy stays in this plugin's folder, so the unit keeps working here after the earlier plugin is removed. Run the unit from one of the two plugins, not both.
 - **The official way:** Samsung's way to control an air conditioner from a phone is the SmartThings app. Some of these older units are not supported there, which is why this option exists.
 
 ### Testing beside LocalThings

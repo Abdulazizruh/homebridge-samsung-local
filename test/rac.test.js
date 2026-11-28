@@ -223,3 +223,25 @@ test('8888: the automatic look lists an address that takes TLS on that port as a
   const none = await scanNetwork({ hosts: ['127.0.0.1'], olderPort: 1, ocfPort: 1, tvPort: 1, waitMs: 100, tvTimeoutMs: 200 });
   assert.deepEqual(none.older, []);
 });
+
+test('8888: what an earlier plugin holds is read only, and its certificate is kept as a copy that outlives it', async () => {
+  const { olderPluginEntries, keepCertificate } = await import('../src/legacy/rac.js');
+  const dir = tmp();
+  const cred = await racCredentials(tmp());
+  const theirs = path.join(dir, 'theirs.pem');
+  fs.writeFileSync(theirs, cred.cert);
+  const file = path.join(dir, 'config.json');
+  const config = { accessories: [{ accessory: 'SamsungAirconditioner', name: 'Hall', ip: '192.168.1.201', token: 'tok-abcdef', patchCert: theirs }, { accessory: 'Lamp', ip: '192.168.1.9', token: 'abcdefgh' }],
+    platforms: [{ platform: PLATFORM_NAME, devices: [{ host: '192.168.1.77', token: 'not-ours-to-read' }] }] };
+  fs.writeFileSync(file, JSON.stringify(config));
+  const before = fs.readFileSync(file, 'utf8');
+  assert.deepEqual(olderPluginEntries(file, { ownPlatform: PLATFORM_NAME }), [{ host: '192.168.1.201', token: 'tok-abcdef', certFile: theirs, name: 'Hall' }]);
+  assert.equal(fs.readFileSync(file, 'utf8'), before, 'the settings are only read');
+  const paths = pluginPaths(tmp());
+  const copy = keepCertificate(paths, theirs);
+  assert.ok(copy.startsWith(paths.credentials));
+  fs.rmSync(theirs); // the earlier plugin is removed
+  assert.ok((await racCredentials(paths.credentials, copy)).cert.includes('BEGIN CERTIFICATE'), 'the copy still serves');
+  fs.writeFileSync(theirs, 'not a certificate');
+  assert.throws(() => keepCertificate(paths, theirs), (err) => err.code === 'cert_file');
+});

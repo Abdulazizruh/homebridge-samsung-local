@@ -4,6 +4,7 @@ import { HomebridgePluginUiServer, RequestError } from '@homebridge/plugin-ui-ut
 import { describeDevice, diagnosticsDump, stableDeviceId } from '../src/capabilities/index.js';
 import { HelperClient } from '../src/runtime/helperClient.js';
 import { chosenEngine, DEFAULT_ENGINE, helperSpawn, VERSION as PLUGIN_VERSION } from '../src/runtime/engine.js';
+import { PLATFORM_NAME } from '../src/settings.js';
 import { ensureRuntime, findPython, runtimeStatus } from '../src/runtime/pythonRuntime.js';
 import { ensureDir, folderSize, listSnapshots, pluginPaths, readJson, removePythonRuntime, wipePluginData, writeJson, bridgeRunning } from '../src/storage.js';
 import { modelYear, pointerSupport, TizenRemote, tvInfo, tvInfoForDiagnostics, tvInfoPage } from '../src/tv/tizenClient.js';
@@ -11,7 +12,7 @@ import QRCode from 'qrcode-svg';
 import { scanNetwork, tidyName } from '../src/scan.js';
 import { rememberNames } from '../src/names.js';
 import { matchDevices, mergeImports, readSmartThings } from '../src/smartthings.js';
-import { PROTOCOL as RAC, RacHelper, arpMac, identityOf, racCredentials, racRequest, requestToken, saveToken, toResources, tokenFor } from '../src/legacy/rac.js';
+import { PROTOCOL as RAC, RacHelper, arpMac, identityOf, keepCertificate, olderPluginEntries, racCredentials, racRequest, requestToken, saveToken, toResources, tokenFor } from '../src/legacy/rac.js';
 
 const OLD_PLUGIN = 'homebridge-smartthings-oauth';
 
@@ -29,6 +30,10 @@ class UiServer extends HomebridgePluginUiServer {
     this.onRequest('/saved-devices', () => this.savedDevices());
     this.onRequest('/tv-pair', (payload) => this.tvPair(payload));
     this.onRequest('/rac-pair', (payload) => this.racPair(payload));
+    // What an earlier plugin for these units already holds; the tokens stay on this side.
+    this.onRequest('/rac-importable', () => olderPluginEntries(this.homebridgeConfigPath, { ownPlatform: PLATFORM_NAME })
+      .map((e) => ({ host: e.host, name: e.name, cert: Boolean(e.certFile && fs.existsSync(e.certFile)) })));
+    this.onRequest('/rac-import', (payload) => this.racImport(payload));
     this.onRequest('/tv-text', (payload) => this.tvText(payload));
     this.onRequest('/remove-runtime', () => this.removeRuntime());
     this.onRequest('/scan', (payload) => this.scan(payload));
@@ -283,6 +288,33 @@ class UiServer extends HomebridgePluginUiServer {
    * it hands out once it is switched on with its remote, then read it once. The token is kept with
    * the plugin's credentials, never in the settings.
    */
+  /**
+   * Take over what an earlier plugin already holds for this air conditioner: its token, and a copy
+   * of its certificate file kept in this plugin's own folder. That plugin and its settings are only read.
+   */
+  async racImport({ host } = {}) {
+    const entry = olderPluginEntries(this.homebridgeConfigPath, { ownPlatform: PLATFORM_NAME }).find((e) => e.host === host);
+    if (!entry) {
+      throw new RequestError('No earlier plugin holds this air conditioner.', { code: 'not_found' });
+    }
+    try {
+      const file = entry.certFile && fs.existsSync(entry.certFile) ? keepCertificate(this.paths, entry.certFile) : null;
+      const cred = await racCredentials(this.paths.credentials, file);
+      const { status, body } = await racRequest({ host, path: '/devices', token: entry.token, cred });
+      if (status >= 400 || !body?.Devices) {
+        throw Object.assign(new Error(`The air conditioner answered HTTP ${status} to the earlier plugin's token.`), { code: status === 401 || status === 403 ? 'token_rejected' : 'connection' });
+      }
+      const mac = arpMac(host);
+      const identity = identityOf(body, { host, mac });
+      saveToken(this.paths, identity.di, { host, token: entry.token, ...(file ? { certFile: file } : {}) });
+      const resources = toResources(body);
+      this.lastProbes.set(host, { identity, resources });
+      return { ...this.present({ host, mac, identity, resources, online: true, updatedAt: Date.now(), protocol: RAC }, 'probe'), suggestedName: entry.name };
+    } catch (err) {
+      return this.fail(err);
+    }
+  }
+
   async racPair({ host, certFile = null } = {}) {
     if (typeof host !== 'string' || !/^\d{1,3}(\.\d{1,3}){3}$/.test(host.trim())) {
       throw new RequestError('Enter a valid IP address.', { code: 'bad_host' });
@@ -293,7 +325,9 @@ class UiServer extends HomebridgePluginUiServer {
       throw new RequestError('The certificate file was not found at that path.', { code: 'cert_file' });
     }
     try {
-      const cred = await racCredentials(this.paths.credentials, file);
+      // A certificate of the owner's own is kept as a copy in this plugin's folder, so it stays when the original goes.
+      const kept = file ? keepCertificate(this.paths, file) : null;
+      const cred = await racCredentials(this.paths.credentials, kept);
       const token = await requestToken({ host, cred, timeoutMs: 60_000 });
       const { status, body } = await racRequest({ host, path: '/devices', token, cred });
       if (status >= 400 || !body?.Devices) {
@@ -301,7 +335,7 @@ class UiServer extends HomebridgePluginUiServer {
       }
       const mac = arpMac(host);
       const identity = identityOf(body, { host, mac });
-      saveToken(this.paths, identity.di, { host, token, ...(file ? { certFile: file } : {}) });
+      saveToken(this.paths, identity.di, { host, token, ...(kept ? { certFile: kept } : {}) });
       const resources = toResources(body);
       this.lastProbes.set(host, { identity, resources });
       return this.present({ host, mac, identity, resources, online: true, updatedAt: Date.now(), protocol: RAC }, 'probe');

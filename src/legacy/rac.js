@@ -18,7 +18,7 @@ import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import https from 'node:https';
 import path from 'node:path';
-import { webcrypto } from 'node:crypto';
+import { createHash, webcrypto } from 'node:crypto';
 import * as x509 from '@peculiar/x509';
 import { readJson, writeJson, ensureDir } from '../storage.js';
 
@@ -174,6 +174,43 @@ export function tokenFor(paths, { id = null, host = null } = {}) {
   }
   const found = Object.entries(all).find(([, v]) => v.host === host);
   return found ? { deviceId: found[0], ...found[1] } : null;
+}
+
+/**
+ * Air conditioners an earlier plugin for TCP 8888 already works, as its entries in the Homebridge
+ * settings say. Read only: nothing of that plugin or of its settings is ever changed.
+ */
+export function olderPluginEntries(configFile, { ownPlatform = null } = {}) {
+  const config = readJson(configFile, null);
+  const all = [...(config?.accessories ?? []), ...(config?.platforms ?? []).flatMap((p) => (p?.platform === ownPlatform ? [] : [p, ...(Array.isArray(p?.devices) ? p.devices : [])]))];
+  const out = [];
+  for (const e of all) {
+    const host = [e?.ip, e?.host, e?.ip_address].find((v) => typeof v === 'string' && /^\d{1,3}(\.\d{1,3}){3}$/.test(v.trim()))?.trim();
+    const token = typeof e?.token === 'string' && e.token.trim().length >= 6 ? e.token.trim() : null;
+    const certFile = [e?.patchCert, e?.cert, e?.certFile].find((v) => typeof v === 'string' && v.trim())?.trim() ?? null;
+    // Only what is plainly such an air conditioner: an address, a token, and its certificate or a Samsung name.
+    if (host && token && (certFile || /samsung/i.test(`${e.accessory ?? ''} ${e.platform ?? ''}`)) && !out.some((x) => x.host === host)) {
+      out.push({ host, token, certFile, name: typeof e.name === 'string' ? e.name : null });
+    }
+  }
+  return out;
+}
+
+/**
+ * A copy of the owner's certificate file in this plugin's own folder, so removing the earlier
+ * plugin later does not stop the air conditioner here. The file never leaves this computer.
+ */
+export function keepCertificate(paths, file) {
+  const pem = fs.readFileSync(file, 'utf8');
+  if (!/BEGIN CERTIFICATE/.test(pem) || !/PRIVATE KEY/.test(pem)) {
+    throw fail('cert_file', 'That file does not hold a certificate and its key in PEM.');
+  }
+  const copy = path.join(paths.credentials, `rac-own-${createHash('sha256').update(pem).digest('hex').slice(0, 12)}.pem`);
+  if (!fs.existsSync(copy)) {
+    ensureDir(paths.credentials);
+    fs.writeFileSync(copy, pem, { mode: 0o600 });
+  }
+  return copy;
 }
 
 // ------------------------------------------------------------------ HTTPS
