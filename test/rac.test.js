@@ -28,7 +28,7 @@ const SAMPLE = () => ({
 });
 
 /** A stand-in unit: GET /devices with a token, the PUTs, and the token handed out on "power on". */
-async function fakeUnit({ token = 'tok-123', handOut = 'callback', refuse = [], maxFan = 4 } = {}) {
+async function fakeUnit({ token = 'tok-123', handOut = 'callback', refuse = [], maxFan = 4, noFan = [] } = {}) {
   const state = SAMPLE();
   const puts = [];
   const cred = await racCredentials(tmp());
@@ -77,7 +77,7 @@ async function fakeUnit({ token = 'tok-123', handOut = 'callback', refuse = [], 
       }
       if (req.url === '/devices/0/temperatures/0') { d.Temperatures[0].desired = body.desired; }
       if (req.url === '/devices/0/wind') {
-        if (Number(body.speedLevel) > maxFan) { res.writeHead(400); res.end('{}'); return; }
+        if (Number(body.speedLevel) > maxFan || noFan.includes(Number(body.speedLevel))) { res.writeHead(400); res.end('{}'); return; }
         d.Wind = { ...d.Wind, ...body };
       }
       res.writeHead(200); res.end('{}');
@@ -138,6 +138,19 @@ test('8888: "find out" tries each mode and fan speed while the unit runs, keeps 
   assert.deepEqual(found, { modes: ['Cool', 'Dry', 'Wind', 'Auto'], heat: false, fans: 3 });
   // Back as it was.
   assert.deepEqual([unit.state.Devices[0].Mode.modes, unit.state.Devices[0].Wind.speedLevel], [['Dry'], 2]);
+});
+
+test('8888: "find out" tries every fan speed, so a unit with two speeds (low and high) is found too', async (t) => {
+  const two = await fakeUnit({ maxFan: 3, noFan: [2] });
+  t.after(() => two.close());
+  const cred = await racCredentials(tmp());
+  two.state.Devices[0].Operation.power = 'On';
+  assert.equal((await racDetect({ host: '127.0.0.1', port: two.port, token: two.token, cred, settleMs: 5 })).fans, 2);
+  // A pattern the settings cannot offer leaves the owner's answer in place.
+  const odd = await fakeUnit({ maxFan: 2 });
+  t.after(() => odd.close());
+  odd.state.Devices[0].Operation.power = 'On';
+  assert.equal((await racDetect({ host: '127.0.0.1', port: odd.port, token: odd.token, cred, settleMs: 5 })).fans, null);
 });
 
 test('8888: every write of the air-conditioner rules becomes the unit\'s own request, and nothing else is sent', () => {

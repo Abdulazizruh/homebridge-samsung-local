@@ -353,6 +353,15 @@
               "type": "string",
               "enum": ["rac8888"]
             },
+            "racCaps": {
+              "title": "Older air conditioner: what it supports (set by the settings page)",
+              "type": "object",
+              "properties": {
+                "heat": { "title": "Has a heating mode", "type": "boolean" },
+                "fans": { "title": "Fan speeds, besides Auto", "type": "integer", "enum": [2, 3, 4] },
+                "src": { "title": "Answered from the remote, or found out on the unit", "type": "string", "enum": ["ask", "detect"] }
+              }
+            },
             "cycleStyle": {
               "title": "Laundry: how the cycle tile behaves",
               "type": "string",

@@ -340,10 +340,6 @@ const STALL_AFTER = 1; // "No Response" at the first silent reading, as for the 
 const OFFLINE_AFTER = 3;
 
 /**
- * Speaks the helper's language (probe, open, close, write, refresh; state and status events) for
- * the units on TCP 8888, so the same DeviceLink and accessory carry them.
- */
-/**
  * Find out what the unit takes (1.9.16, experimental), for the settings' "Find out from my air
  * conditioner": with the unit on, each mode and then each fan speed is set for a moment and read
  * back; what the unit kept is what it supports. Its own mode and speed are put back at the end, also
@@ -365,7 +361,7 @@ export async function racDetect({ host, port = RAC_PORT, token, cred, settleMs =
   const mode0 = list(before.Mode?.modes)[0] ?? null;
   const fan0 = Number(before.Wind?.speedLevel);
   const modes = [];
-  let fans = 0;
+  const taken = [];
   try {
     for (const m of ALL_MODES) {
       const { status } = await ask({ method: 'PUT', path: '/devices/0/mode', json: { modes: [m] } });
@@ -378,16 +374,24 @@ export async function racDetect({ host, port = RAC_PORT, token, cred, settleMs =
     for (const level of [1, 2, 3, 4]) {
       const { status } = await ask({ method: 'PUT', path: '/devices/0/wind', json: { speedLevel: level } });
       await wait(settleMs);
-      if (status < 300 && Number((await read()).Wind?.speedLevel) === level) { fans = level; } else { break; }
+      // Every speed is tried, not only up to the first one refused: a unit with two speeds takes 1 and 3.
+      if (status < 300 && Number((await read()).Wind?.speedLevel) === level) { taken.push(level); }
     }
   } finally {
     // Back as it was, whatever happened above.
     if (mode0) { await ask({ method: 'PUT', path: '/devices/0/mode', json: { modes: [mode0] } }).catch(() => {}); }
     if (Number.isFinite(fan0)) { await ask({ method: 'PUT', path: '/devices/0/wind', json: { speedLevel: fan0 } }).catch(() => {}); }
   }
-  return { modes, heat: modes.includes('Heat'), fans: fans >= 2 ? fans : null };
+  // Only a pattern the settings can offer counts; anything else leaves the owner's answer in place.
+  const key = taken.join('');
+  const fans = { 1234: 4, 123: 3, 13: 2 }[key] ?? null;
+  return { modes, heat: modes.includes('Heat'), fans };
 }
 
+/**
+ * Speaks the helper's language (probe, open, close, write, refresh; state and status events) for
+ * the units on TCP 8888, so the same DeviceLink and accessory carry them.
+ */
 export class RacHelper extends EventEmitter {
   constructor({ paths, log = console, timeoutMs = 8000, readAfterWriteMs = 2000 } = {}) {
     super();
