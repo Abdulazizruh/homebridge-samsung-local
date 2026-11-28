@@ -110,8 +110,14 @@ test('8888: every write of the air-conditioner rules becomes the unit\'s own req
   assert.deepEqual(req('mode', 'heat'), [{ method: 'PUT', path: '/devices/0/mode', json: { modes: ['Heat'] } }]);
   assert.deepEqual(req('targetTemperature', 22), [{ method: 'PUT', path: '/devices/0/temperatures/0', json: { desired: 22 } }]);
   assert.deepEqual(req('fan', 'high'), [{ method: 'PUT', path: '/devices/0/wind', json: { speedLevel: 3 } }]);
-  assert.deepEqual(req('preset', { name: 'quiet', on: true }), [{ method: 'PUT', path: '/devices/0/mode', json: { options: ['Comode_Quiet'] } }]);
-  assert.equal(toRequest(['wind', 'strength', 'vs', '0'], {}), null, 'a write the unit has no request for is refused, not guessed');
+  // The first version works the basics only; the rest is listed, not offered and never sent.
+  assert.equal(model.supports.presets, undefined);
+  assert.equal(model.supports.swing, undefined);
+  assert.ok(!model.supports.light);
+  assert.equal(toRequest(['mode', 'vs', '0'], { 'x.com.samsung.da.options': ['Comode_Quiet'] }), null);
+  assert.equal(toRequest(['light', 'vs', '0'], { mode: 'On' }), null);
+  const d = describeDevice(identityOf(SAMPLE(), { host: '10.0.0.7' }), toResources(SAMPLE()));
+  assert.ok(d.unknownResources.includes('/legacy/reported/0'), 'what else it reports is listed as reported but not used yet');
 });
 
 test('8888: the token comes back on TCP 8889 once the unit is switched on, or in the answer itself', async (t) => {
@@ -207,3 +213,13 @@ async function waitFor(check, timeoutMs = 4000) {
     await new Promise((r) => setTimeout(r, 20));
   }
 }
+
+test('8888: the automatic look lists an address that takes TLS on that port as a candidate, and nothing else', async (t) => {
+  const { scanNetwork } = await import('../src/scan.js');
+  const unit = await fakeUnit();
+  t.after(() => unit.close());
+  const found = await scanNetwork({ hosts: ['127.0.0.1'], olderPort: unit.port, ocfPort: 1, tvPort: 1, waitMs: 100, tvTimeoutMs: 200 });
+  assert.deepEqual(found.older, ['127.0.0.1']);
+  const none = await scanNetwork({ hosts: ['127.0.0.1'], olderPort: 1, ocfPort: 1, tvPort: 1, waitMs: 100, tvTimeoutMs: 200 });
+  assert.deepEqual(none.older, []);
+});

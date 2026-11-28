@@ -142,6 +142,7 @@ class UiServer extends HomebridgePluginUiServer {
         asked: found.asked,
         alive: found.alive,
         appliances: found.appliances,
+        older: found.older ?? [],
         tvs: found.tvs.map((tv) => this.presentTv(tv.host, { ...tv, name: tidyName(tv.name) })),
       };
     } catch (err) {

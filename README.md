@@ -209,6 +209,8 @@ Samsung air conditioners from about 2016 to 2018 may offer only an older interfa
 2. Switch it on with its remote within 60 seconds: it hands its token to the plugin.
 3. Add it as usual. It appears with the same thermostat and fan tiles as any air conditioner, and is marked **Experimental support**.
 
+The automatic scan lists such a unit too, as a possible older air conditioner with a **Pair** button. This first version works the basics: power, mode, temperature and fan speed. What else the unit reports is listed in the settings and added once the basics are confirmed.
+
 What to know:
 
 - **Experimental, in the official release:** built from the protocol several independent projects describe the same way, tested here against a stand-in unit, and not yet on a real one. We improve it together: **Report a problem** opens a ready report, and the Diagnostics file helps most.

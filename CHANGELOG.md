@@ -7,6 +7,8 @@ Versions follow [Semantic Versioning](https://semver.org/). Releases are publish
 Experimental support for older Samsung air conditioners that offer only the TCP 8888 interface, inside the official release. Nothing changes for the appliances you have. Your settings, pairings and accessories are kept as they are.
 
 - **Pair it in the settings with its remote.** Checking such a unit now offers to pair it: switch it off with the remote, press **Ask for the token**, then switch it on with the remote within 60 seconds. It is added as any air conditioner, with the same thermostat and fan tiles, and is marked **Experimental support**, with **Report a problem** beside it.
+- **The basics first:** power, mode, target and room temperature, and fan speed. What else the unit reports (comfort modes, display light, swing) is listed in the settings as reported but not used yet, and is never sent; it is added once the basics are confirmed on a real unit.
+- **The automatic scan lists them too:** an address that takes a secure connection on TCP 8888 and is neither a newer appliance nor a TV is shown as a possible older air conditioner, with a **Pair** button.
 - **Built on the protocol, not on borrowed code.** Several independent projects describe this interface the same way; none carries a licence, so none of their code is used. The Samsung client certificate they ship is not shipped either: the plugin makes its own, and a unit that refuses it can be given a certificate file of your own.
 - **Kept apart.** It runs in the plugin's own process for these units only (plain HTTPS, so it works the same with either engine), with the old TLS version they need allowed for them alone. The engine never sees them, and no other appliance's connection changes.
 - **The same behaviour as the others:** "No Response" at the first silent reading, the second try of a power command, the daily line.
@@ -18,6 +20,8 @@ Experimental support for older Samsung air conditioners that offer only the TCP 
 دعم تجريبي لمكيفات سامسونج الأقدم التي لا توفر إلا الواجهة على المنفذ TCP 8888، داخل الإصدار الرسمي. لا يتغير شيء في أجهزتك الحالية. إعداداتك واقتراناتك وأجهزتك في Apple Home تبقى كما هي.
 
 - **يُقرن من الإعدادات بالريموت.** فحص مكيف كهذا يعرض الآن اقترانه: أطفئه بالريموت، واضغط **اطلب الرمز**، ثم شغّله بالريموت خلال 60 ثانية. يُضاف كأي مكيف ببطاقتي الثرموستات والمروحة نفسها، وعليه وسم **دعم تجريبي** وبجانبه **أبلغ عن مشكلة**.
+- **الأساسيات أولًا:** التشغيل والوضع والحرارة المطلوبة وحرارة الغرفة وسرعة المروحة. وما يعلنه المكيف غير ذلك (الأوضاع الخاصة وإضاءة الشاشة والتأرجح) يُذكر في الإعدادات ضمن ما يُقرأ ولم يُستخدم بعد، ولا يُرسل أبدًا، ويُضاف بعد تأكيد الأساسيات على مكيف حقيقي.
+- **المسح التلقائي يعرضها أيضًا:** العنوان الذي يقبل اتصالًا آمنًا على المنفذ TCP 8888 وليس جهازًا حديثًا ولا تلفزيونًا يظهر كمكيف أقدم محتمل، ومعه زر **اقرن**.
 - **مبني على طريقة الاتصال، ولم يُنقل كود من أحد.** عدة مشاريع مستقلة تصف هذه الواجهة بالطريقة نفسها، ولا يحمل أي منها ترخيصًا، فلم يُستخدم شيء من كودها. ولا تُرفق شهادة العميل التي تنشرها تلك المشاريع وهي صادرة من سامسونج، بل تولّد الإضافة شهادتها بنفسها. وإن رفضها المكيف، يمكن إعطاؤه ملف شهادة خاصًا بك.
 - **معزول عن الباقي.** يعمل داخل الإضافة لهذه المكيفات وحدها (اتصال HTTPS عادي، فيعمل بالطريقة نفسها مع أي من المحركين)، ويُسمح بإصدار التشفير القديم الذي تحتاجه لها وحدها. ولا يراها المحرك، ولا يتغير اتصال أي جهاز آخر.
 - **السلوك نفسه كبقية الأجهزة:** «لا يستجيب» عند أول قراءة بلا جواب، والمحاولة الثانية لأمر التشغيل، والسطر اليومي.

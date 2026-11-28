@@ -30,6 +30,7 @@ export const PROTOCOL = 'rac8888';
 const V = 'x.com.samsung.da.';
 /** The modes both reference projects offer when the unit does not list its own. */
 const DEFAULT_MODES = ['Cool', 'Heat', 'Dry', 'Wind', 'Auto'];
+const FAN_LEVELS = ['0', '1', '2', '3', '4'];
 /** These units speak an old TLS version with old ciphers; allowed for them only. */
 const TLS = { minVersion: 'TLSv1', ciphers: 'DEFAULT:@SECLEVEL=0', rejectUnauthorized: false };
 
@@ -45,7 +46,6 @@ export function toResources(json) {
     '/mode/vs/0': {
       [`${V}modes`]: list(d.Mode?.modes),
       [`${V}supportedModes`]: list(d.Mode?.supportedModes).length ? list(d.Mode.supportedModes) : DEFAULT_MODES,
-      [`${V}options`]: list(d.Mode?.options),
     },
     '/temperatures/vs/0': {
       [`${V}items`]: [{
@@ -57,10 +57,14 @@ export function toResources(json) {
         [`${V}maximum`]: t.maximum ?? 30,
       }],
     },
-    '/airflow/vs/0': {
-      [`${V}speedLevel`]: String(w.speedLevel ?? 0),
-      [`${V}direction`]: w.direction ?? 'Fix',
+    '/wind/strength/vs/0': {
+      [`${V}modes`]: [String(w.speedLevel ?? 0)],
+      [`${V}supportedModes`]: FAN_LEVELS,
     },
+    // The first version works the basics only: power, mode, temperature and fan speed. What else
+    // the unit reports (comfort modes, display light, swing) is kept here, so the settings list it
+    // under "reported but not used yet" and it can be added once the basics are confirmed.
+    '/legacy/reported/0': { options: list(d.Mode?.options), direction: w.direction ?? null },
   };
   const name = d.Name ?? d.ModelInformation?.modelNumber ?? null;
   if (name) {
@@ -78,21 +82,15 @@ export function toRequest(writePath, body = {}) {
   if (p === 'mode/vs/0' && Array.isArray(body[`${V}modes`])) {
     return { method: 'PUT', path: '/devices/0/mode', json: { modes: body[`${V}modes`] } };
   }
-  if (p === 'mode/vs/0' && Array.isArray(body[`${V}options`])) {
-    return { method: 'PUT', path: '/devices/0/mode', json: { options: body[`${V}options`] } };
-  }
   if (p === 'temperatures/vs/0') {
     const desired = Number(body[`${V}items`]?.[0]?.[`${V}desired`]);
     return Number.isFinite(desired) ? { method: 'PUT', path: '/devices/0/temperatures/0', json: { desired } } : null;
   }
-  if (p === 'airflow/vs/0' && `${V}speedLevel` in body) {
-    const speedLevel = Number(body[`${V}speedLevel`]);
+  if (p === 'wind/strength/vs/0' && `${V}modes` in body) {
+    const speedLevel = Number([].concat(body[`${V}modes`])[0]);
     return Number.isFinite(speedLevel) ? { method: 'PUT', path: '/devices/0/wind', json: { speedLevel } } : null;
   }
-  if (p === 'airflow/vs/0' && body[`${V}direction`]) {
-    return { method: 'PUT', path: '/devices/0/wind', json: { direction: body[`${V}direction`] } };
-  }
-  return null;
+  return null; // anything else (comfort modes, light, swing) is not sent in this first version
 }
 
 /** A stable identity: by MAC address when the network knows it, else by address. */

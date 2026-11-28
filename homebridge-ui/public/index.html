@@ -350,9 +350,11 @@
       err_no_local_api: 'No local endpoint answered at this address. Check the IP address, that the appliance is powered and on the same network, and that the Homebridge container uses host networking.',
       err_auth_rejected: 'The appliance refused the automatic certificate. It needs additional credentials that this plugin cannot obtain yet.',
       err_legacy_http: 'This appliance only offers the older interface on TCP 8888. Its support is experimental: pair it below.',
+      rac_found: 'May be an older air conditioner (TCP 8888). Its support is experimental: pair it with its remote.', rac_pairShort: 'Pair',
       rac_badge: 'Experimental support', rac_title: 'An older air conditioner (TCP 8888)',
       rac_text: 'This air conditioner uses an older interface. Its support is experimental and we improve it together; it does not affect your other appliances.',
       rac_s1: 'Switch the air conditioner off with its remote, then press "Ask for the token"', rac_s2: 'Switch it on with its remote within 60 seconds', rac_s3: 'The token is kept, and the air conditioner can be added',
+      rac_scope: 'This first version works the basics: power, mode, temperature and fan speed. What else the unit reports is listed below, and is added once the basics are confirmed.',
       rac_pair: 'Ask for the token', rac_wait: 'Waiting: switch the air conditioner on with its remote now…', rac_cert: 'Certificate file of your own (optional)', rac_certHint: 'Only when the air conditioner refuses the plugin\'s own certificate: the full path on the Homebridge machine to one PEM file holding the certificate and its key.',
       rac_report: 'Report a problem', rac_note: 'Experimental: tell us what works and what does not, with the Diagnostics file.',
       err_token_timeout: 'No token came: the air conditioner was not switched on with its remote within 60 seconds. Try again.',
@@ -505,9 +507,11 @@
       err_no_local_api: 'لم يستجب منفذ محلي على هذا العنوان. تحقق من العنوان، ومن تشغيل الجهاز ووجوده على الشبكة نفسها، ومن أن حاوية Homebridge تعمل بوضع شبكة المضيف.',
       err_auth_rejected: 'رفض الجهاز الشهادة التلقائية. يحتاج بيانات اعتماد إضافية يتعذر على الإضافة الحصول عليها حاليًا.',
       err_legacy_http: 'هذا الجهاز يوفّر الواجهة الأقدم على TCP 8888 فقط. دعمه تجريبي: اقرنه من الأسفل.',
+      rac_found: 'قد يكون مكيفًا من جيل أقدم (TCP 8888). دعمه تجريبي: اقرنه بالريموت.', rac_pairShort: 'اقرن',
       rac_badge: 'دعم تجريبي', rac_title: 'مكيف من جيل أقدم (TCP 8888)',
       rac_text: 'هذا المكيف يعمل بواجهة أقدم. دعمه تجريبي ونحسّنه معًا، ولا يؤثر في بقية أجهزتك.',
       rac_s1: 'أطفئ المكيف بالريموت، ثم اضغط «اطلب الرمز»', rac_s2: 'شغّل المكيف بالريموت خلال 60 ثانية', rac_s3: 'يُحفظ الرمز، ويمكن إضافة المكيف',
+      rac_scope: 'هذه النسخة الأولى تشغّل الأساسيات: التشغيل والوضع والحرارة وسرعة المروحة. وما يعلنه المكيف غير ذلك مذكور في الأسفل، ويُضاف بعد تأكيد الأساسيات.',
       rac_pair: 'اطلب الرمز', rac_wait: 'بانتظارك: شغّل المكيف بالريموت الآن…', rac_cert: 'ملف شهادة خاص بك (اختياري)', rac_certHint: 'فقط إذا رفض المكيف شهادة الإضافة: المسار الكامل على جهاز Homebridge لملف PEM واحد يضم الشهادة ومفتاحها.',
       rac_report: 'أبلغ عن مشكلة', rac_note: 'تجريبي: أخبرنا بما يعمل وما لا يعمل، مع ملف التشخيص.',
       err_token_timeout: 'لم يصل الرمز: لم يُشغَّل المكيف بالريموت خلال 60 ثانية. حاول مرة أخرى.',
@@ -803,7 +807,7 @@
       <tr><th>${t('support')}</th><td><span class="sl-pill ${supportClass}">${t('support_' + d.support)}</span></td></tr>
       <tr><th>${t('source')}</th><td>${src}</td></tr></tbody></table>`;
     if (d.reason) { html += `<div class="alert alert-warning mt-2 mb-2">${t('reason_' + d.reason)}</div>`; }
-    if (p.protocol === 'rac8888') { html += `<div class="alert alert-warning mt-2 mb-2"><span class="sl-pill sl-warn">${t('rac_badge')}</span> ${t('rac_note')} <a href="${REPO}/issues/new?title=${encodeURIComponent('TCP 8888 air conditioner: ')}" target="_blank" rel="noopener">${t('rac_report')}</a></div>`; }
+    if (p.protocol === 'rac8888') { html += `<div class="alert alert-warning mt-2 mb-2"><span class="sl-pill sl-warn">${t('rac_badge')}</span> ${t('rac_note')} ${t('rac_scope')} <a href="${REPO}/issues/new?title=${encodeURIComponent('TCP 8888 air conditioner: ')}" target="_blank" rel="noopener">${t('rac_report')}</a></div>`; }
     if (d.kind === 'airConditioner') {
       const feats = { ...DEFAULTS, ...(existing?.features || {}) };
       const supported = new Set(d.features.filter((r) => r.device === true).map((r) => r.id));
@@ -1057,6 +1061,7 @@
       } catch (err) {
         if (scan !== run) { return; }
         item.state = 'failed'; item.error = errorText(err);
+        if ((err?.error?.code ?? err?.code) === 'legacy_http') { item.older = true; break; }
         if (run.stop) { break; }
       }
     }
@@ -1087,6 +1092,13 @@
         const dev = config.devices.find((x) => x.type !== 'tv' && x.host === host);
         item = addItem(run, dev ? { host, state: 'added', dev } : { host, state: 'wait', checked: false });
       } else if (item.state === 'failed') { item.state = 'wait'; }
+      item.gone = false; item.seenAt = now; seen.add(item);
+    }
+    // Older air conditioners on TCP 8888 (experimental): listed with a button that pairs them.
+    for (const host of found.older ?? []) {
+      const dev = config.devices.find((x) => x.type !== 'tv' && x.host === host);
+      const item = run.items.find((x) => x.host === host) ?? addItem(run, dev ? { host, state: 'added', dev } : { host, state: 'failed', checked: false });
+      if (!dev) { item.older = true; item.error = t('rac_found'); }
       item.gone = false; item.seenAt = now; seen.add(item);
     }
     // Found before and silent now: it stays, with its match; only its line says so.
@@ -1417,7 +1429,8 @@
       const naming = named
         ? `<div class="sl-row mt-1">${nameSource(item.sug)} ${nowState(d)}</div>${pickList}
            <input type="text" class="form-control form-control-sm mt-1" data-name="${item.uid}" value="${esc(item.name ?? '')}" aria-label="${t('name')}">` : '';
-      const act2 = item.state === 'pair' ? `<button class="btn btn-sm btn-primary" data-pair="${item.uid}">${t('tvPair')}</button>`
+      const act2 = item.older && item.state === 'failed' ? `<button class="btn btn-sm btn-primary" data-rac="${item.uid}">${t('rac_pairShort')}</button>`
+        : item.state === 'pair' ? `<button class="btn btn-sm btn-primary" data-pair="${item.uid}">${t('tvPair')}</button>`
         : (item.state === 'failed' || (item.state === 'wait' && !busy)) ? `<button class="btn btn-sm btn-outline-secondary" data-read="${item.uid}" ${busy ? 'disabled' : ''}>${t('scanRetry')}</button>`
         : item.state === 'unsupported' ? `<button class="btn btn-sm btn-outline-secondary" data-diag="${item.uid}">${t('diagFile')}</button>` : '';
       const off = item.state === 'pair' && item.probe?.tv && !item.probe.tv.power ? `<div class="sl-muted">${t('tvOff')}</div>` : '';
@@ -1487,6 +1500,11 @@
     $('sl-watch')?.addEventListener('click', () => seekOne(null, true));
     box.querySelectorAll('[data-seek]').forEach((el) => el.addEventListener('click', () => seekOne(Number(el.dataset.seek))));
     box.querySelectorAll('[data-st-hand]').forEach((el) => el.addEventListener('click', () => { $('sl-host').scrollIntoView({ block: 'center' }); $('sl-host').focus(); }));
+    box.querySelectorAll('[data-rac]').forEach((el) => el.addEventListener('click', () => {
+      const it = itemOf(run, el.dataset.rac);
+      $('sl-host').value = it.host; racCard(it.host);
+      $('sl-result').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }));
     box.querySelectorAll('[data-read]').forEach((el) => el.addEventListener('click', () => { if (!scanBusy()) { readFound(itemOf(run, el.dataset.read), run, 1); } }));
     box.querySelectorAll('[data-diag]').forEach((el) => el.addEventListener('click', () => { const it = itemOf(run, el.dataset.diag); downloadDiagnostics({ deviceId: it.probe.deviceId, host: it.host }); }));
     box.querySelectorAll('[data-pair]').forEach((el) => el.addEventListener('click', async () => {

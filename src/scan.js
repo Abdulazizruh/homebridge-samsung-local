@@ -6,6 +6,7 @@
  * the TV's own info page on TCP 8001. Nothing is opened, changed or stored;
  * reading an appliance's identity is a separate, later step.
  */
+import tls from 'node:tls';
 import dgram from 'node:dgram';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -175,10 +176,35 @@ async function sweepTvs(hosts, { port, timeoutMs, concurrency }) {
 }
 
 /**
+ * Older air conditioners (experimental): an address that takes a TLS handshake on TCP 8888 and
+ * answered neither as a newer appliance nor as a TV. Only a candidate: pairing proves it.
+ */
+async function sweepOlder(hosts, { port = 8888, timeoutMs = 1200, concurrency = 32 } = {}) {
+  const found = [];
+  let next = 0;
+  const check = (host) => new Promise((resolve) => {
+    const socket = tls.connect({ host, port, rejectUnauthorized: false, minVersion: 'TLSv1', ciphers: 'DEFAULT:@SECLEVEL=0' });
+    const done = (ok) => { socket.destroy(); resolve(ok); };
+    socket.setTimeout(timeoutMs, () => done(false));
+    socket.once('secureConnect', () => done(true));
+    socket.once('error', () => done(false));
+  });
+  const worker = async () => {
+    while (next < hosts.length) {
+      const host = hosts[next];
+      next += 1;
+      if (await check(host)) { found.push(host); }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(concurrency, hosts.length) }, worker));
+  return found;
+}
+
+/**
  * Look around once. Resolves { networks, appliances: [ip], tvs: [{host, ...}] }.
  * `hosts` replaces the address list (tests).
  */
-export async function scanNetwork({ hints = [], hosts = null, ocfPort = 5683, tvPort = 8001, waitMs = 1500, tvTimeoutMs = 1500, concurrency = 32, only = null } = {}) {
+export async function scanNetwork({ hints = [], hosts = null, ocfPort = 5683, tvPort = 8001, olderPort = 8888, waitMs = 1500, tvTimeoutMs = 1500, concurrency = 32, only = null } = {}) {
   const { bases, own } = scanNetworks(hints);
   const list = hosts ?? hostsOf(bases, own);
   const [ocf, tvs] = await Promise.all([
@@ -187,6 +213,7 @@ export async function scanNetwork({ hints = [], hosts = null, ocfPort = 5683, tv
     only === 'ocf' ? [] : sweepTvs(list, { port: tvPort, timeoutMs: tvTimeoutMs, concurrency }),
   ]);
   const tvHosts = new Set(tvs.map((tv) => tv.host));
+  const older = only ? [] : await sweepOlder(list.filter((ip) => !tvHosts.has(ip) && !ocf.includes(ip)), { port: olderPort, concurrency });
   const byAddress = (a, b) => a.split('.').map((x) => x.padStart(3, '0')).join('').localeCompare(b.split('.').map((x) => x.padStart(3, '0')).join(''));
   return {
     networks: bases.map((base) => `${base}.0/24`),
@@ -195,6 +222,8 @@ export async function scanNetwork({ hints = [], hosts = null, ocfPort = 5683, tv
     alive: aliveCount(bases),
     // A TV also answers the OCF question; it is listed once, as a TV.
     appliances: ocf.filter((ip) => !tvHosts.has(ip)).sort(byAddress),
+    // Candidates for the older TCP 8888 interface (experimental).
+    older: older.sort(byAddress),
     tvs: tvs.sort((a, b) => byAddress(a.host, b.host)),
   };
 }
