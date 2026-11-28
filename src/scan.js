@@ -207,13 +207,17 @@ async function sweepOlder(hosts, { port = 8888, timeoutMs = 1200, concurrency = 
 export async function scanNetwork({ hints = [], hosts = null, ocfPort = 5683, tvPort = 8001, olderPort = 8888, waitMs = 1500, tvTimeoutMs = 1500, concurrency = 32, only = null } = {}) {
   const { bases, own } = scanNetworks(hints);
   const list = hosts ?? hostsOf(bases, own);
-  const [ocf, tvs] = await Promise.all([
+  // The three looks run side by side, so the scan takes as long as the slowest of them, not their
+  // sum: the older TCP 8888 look no longer waits for the other two before it starts. An address that
+  // answered as a newer appliance or a TV is then left out of the older list, as before.
+  const [ocf, tvs, older0] = await Promise.all([
     // "only" narrows the look to one kind, for a search after a single appliance.
     only === 'tv' ? [] : sweepOcf(list, { port: ocfPort, waitMs, own }),
     only === 'ocf' ? [] : sweepTvs(list, { port: tvPort, timeoutMs: tvTimeoutMs, concurrency }),
+    only ? [] : sweepOlder(list, { port: olderPort, concurrency }),
   ]);
   const tvHosts = new Set(tvs.map((tv) => tv.host));
-  const older = only ? [] : await sweepOlder(list.filter((ip) => !tvHosts.has(ip) && !ocf.includes(ip)), { port: olderPort, concurrency });
+  const older = older0.filter((ip) => !tvHosts.has(ip) && !ocf.includes(ip));
   const byAddress = (a, b) => a.split('.').map((x) => x.padStart(3, '0')).join('').localeCompare(b.split('.').map((x) => x.padStart(3, '0')).join(''));
   return {
     networks: bases.map((base) => `${base}.0/24`),

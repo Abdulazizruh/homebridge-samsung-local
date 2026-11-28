@@ -75,3 +75,18 @@ test('announcing the iPhone remote: only real network interfaces count, never a 
     wlan0: [{ family: 'IPv6', address: 'fe80::2', internal: false }],
   }), ['eth0']);
 });
+
+test('network scan: the older TCP 8888 look runs beside the other two, so silent addresses cost the slowest look, not the sum', async (t) => {
+  const net = await import('node:net');
+  // Every port takes the connection and then stays silent, as an address that never answers would.
+  const stall = net.createServer(() => {});
+  await new Promise((r) => stall.listen(0, '127.0.0.1', r));
+  t.after(() => stall.close());
+  const port = stall.address().port;
+  const time = async (olderPort) => { const t0 = Date.now(); const f = await scanNetwork({ hosts: ['127.0.0.1'], ocfPort: 1, tvPort: port, olderPort, waitMs: 1000, tvTimeoutMs: 1000 }); return [Date.now() - t0, f] };
+  const [base] = await time(1); // the older port closed: answered at once
+  const [took, found] = await time(port); // the older port silent: waits its full 1.2 s
+  assert.deepEqual([found.appliances, found.tvs, found.older], [[], [], []]);
+  // One after the other the silent older port added its whole 1.2 s; side by side it hides inside the slower looks.
+  assert.ok(took - base < 600, `silent older port added ${took - base} ms`);
+});
