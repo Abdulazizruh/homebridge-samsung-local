@@ -277,7 +277,7 @@ export class SamsungLocalPlatform {
     try {
       const older = entry.protocol === RAC;
       const helper = older ? this.#racHelper() : this.helper;
-      const probe = await helper.request('probe', { host: entry.host, port: entry.port, ...(older ? { id: entry.id ?? null } : {}) }, 180_000);
+      const probe = await helper.request('probe', { host: entry.host, port: entry.port, ...(older ? { id: entry.id ?? null, caps: entry.racCaps ?? null } : {}) }, 180_000);
       const deviceId = stableDeviceId(probe.identity);
       if (!deviceId) {
         throw Object.assign(new Error('The appliance did not report a stable device id.'), { code: 'no_identity' });
@@ -566,6 +566,7 @@ export class SamsungLocalPlatform {
       // Looking for an appliance that changed address sends one small question to
       // every address of the home network; the owner can switch that off.
       follow: this.config.followAddress !== false,
+      ...(entry.protocol === RAC && entry.racCaps ? { caps: entry.racCaps } : {}),
       log: this.log,
     });
     const handler = family === 'appliance'

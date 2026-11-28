@@ -4,15 +4,19 @@ Versions follow [Semantic Versioning](https://semver.org/). Releases are publish
 
 ## 1.9.16
 
-A faster automatic scan. Nothing else changes: your settings, pairings and accessories are kept as they are, and the remote and command speed are untouched.
+A faster automatic scan, and older air conditioners offer only what they support. Nothing else changes: your settings, pairings and accessories are kept as they are, and the remote and command speed are untouched.
 
+- **Older air conditioners: what yours supports.** Many units on TCP 8888 do not say which modes and fan speeds they have, so Apple Home used to offer Heat and four fan speeds that a cooling-only unit with three speeds does not have. When the unit does not say, the pairing card now asks two things read off its remote: **Cooling only** (the default, the most common) or **Cooling and heating**, and 2, 3 or 4 fan speeds plus Auto, with a line showing what Apple Home will offer. A unit that states its own modes and speeds is shown as it states them, with no question.
+- **Or let the plugin find out (experimental).** **Find out what my air conditioner supports** sets each mode and fan speed for a moment while the unit is on, keeps what it accepts, then puts it back as it was. It beeps a few times over about half a minute, and the result is kept once you press Update (or Add).
 - **The scan no longer waits for the older-air-conditioner look.** The look for older units on TCP 8888 used to start only after the look for newer appliances and TVs had finished; on a network where many addresses stay silent, that could add several seconds. The three looks now run side by side, so the scan takes as long as the slowest of them. The results are the same: an address that answers as a newer appliance or a TV is still left out of the older list.
 - **Works the same with either engine**, Python or JavaScript: the scan runs in the plugin itself.
 
 **بالعربية**
 
-بحث تلقائي أسرع. لا يتغير شيء آخر: إعداداتك واقتراناتك وأجهزتك في Apple Home تبقى كما هي، والريموت وسرعة الأوامر لم يُمسّا.
+بحث تلقائي أسرع، والمكيفات الأقدم تعرض ما تدعمه فقط. لا يتغير شيء آخر: إعداداتك واقتراناتك وأجهزتك في Apple Home تبقى كما هي، والريموت وسرعة الأوامر لم يُمسّا.
 
+- **المكيفات الأقدم: ما يدعمه مكيفك.** كثير من المكيفات على المنفذ TCP 8888 لا يذكر أوضاعه وسرعات مروحته، فكان Apple Home يعرض التدفئة وأربع سرعات لمكيف تبريد فقط بثلاث سرعات. وحين لا يذكرها المكيف، تسأل بطاقة الاقتران الآن عن أمرين من الريموت: **تبريد فقط** (الافتراضي والأكثر شيوعًا) أو **تبريد وتدفئة**، وعدد سرعات المروحة 2 أو 3 أو 4 والتلقائي دائمًا، مع سطر يبيّن ما سيظهر في Apple Home. والمكيف الذي يذكر أوضاعه وسرعاته يُعرض كما يذكرها بلا سؤال.
+- **أو دع الإضافة تكتشفه (تجريبي).** زر **اكتشف ما يدعمه مكيفي** يجرّب كل وضع وسرعة لحظةً والمكيف يعمل، ويحفظ ما قبله، ثم يعيده كما كان. يصدر صفيرًا عدة مرات خلال نصف دقيقة تقريبًا، وتُحفظ النتيجة حين تضغط «تحديث» (أو «إضافة»).
 - **البحث لم يعد ينتظر فحص المكيفات الأقدم.** كان فحص المكيفات الأقدم على المنفذ TCP 8888 لا يبدأ إلا بعد انتهاء فحص الأجهزة الحديثة والتلفزيونات، وفي شبكة لا ترد كثير من عناوينها قد يضيف ذلك عدة ثوانٍ. الفحوص الثلاثة تعمل الآن معًا، فتصير مدة البحث مدة أبطأ فحص. والنتيجة نفسها: العنوان الذي يرد كجهاز حديث أو تلفزيون لا يُعرض ضمن المكيفات الأقدم كما كان.
 - **يعمل بالطريقة نفسها مع المحركين** Python وJavaScript، لأن البحث يجري داخل الإضافة نفسها.
 

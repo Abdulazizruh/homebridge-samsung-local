@@ -12,7 +12,7 @@ import QRCode from 'qrcode-svg';
 import { scanNetwork, tidyName } from '../src/scan.js';
 import { rememberNames } from '../src/names.js';
 import { matchDevices, mergeImports, readSmartThings } from '../src/smartthings.js';
-import { PROTOCOL as RAC, RacHelper, arpMac, identityOf, keepCertificate, olderPluginEntries, racCredentials, racRequest, requestToken, saveToken, toResources, tokenFor } from '../src/legacy/rac.js';
+import { PROTOCOL as RAC, RacHelper, arpMac, identityOf, keepCertificate, olderPluginEntries, racCredentials, racDetect, racRequest, requestToken, saveToken, toResources, tokenFor } from '../src/legacy/rac.js';
 
 const OLD_PLUGIN = 'homebridge-smartthings-oauth';
 
@@ -34,6 +34,7 @@ class UiServer extends HomebridgePluginUiServer {
     this.onRequest('/rac-importable', () => olderPluginEntries(this.homebridgeConfigPath, { ownPlatform: PLATFORM_NAME })
       .map((e) => ({ host: e.host, name: e.name, cert: Boolean(e.certFile && fs.existsSync(e.certFile)) })));
     this.onRequest('/rac-import', (payload) => this.racImport(payload));
+    this.onRequest('/rac-detect', (payload) => this.racDetect(payload));
     this.onRequest('/tv-text', (payload) => this.tvText(payload));
     this.onRequest('/remove-runtime', () => this.removeRuntime());
     this.onRequest('/scan', (payload) => this.scan(payload));
@@ -186,6 +187,8 @@ class UiServer extends HomebridgePluginUiServer {
       engine: snap.engine ?? null,
       updatedAt: snap.updatedAt ?? null,
       protocol: snap.protocol ?? snap.identity?.protocol ?? null,
+      // An older air conditioner: what it supports, from the unit or from the owner's answers (1.9.16).
+      racCaps: snap.resources?.['/legacy/reported/0']?.caps ?? null,
       source,
       described,
     };
@@ -275,7 +278,9 @@ class UiServer extends HomebridgePluginUiServer {
       return this.fail(cause); // the page offers to pair it
     }
     try {
-      const probe = await new RacHelper({ paths: this.paths }).request('probe', { host });
+      // What the owner said the unit supports, from its entry in the settings (when the unit itself is silent).
+      const entry = this.configDevices().find((d) => d?.protocol === RAC && d.host === host);
+      const probe = await new RacHelper({ paths: this.paths }).request('probe', { host, caps: entry?.racCaps ?? null });
       this.lastProbes.set(host, { identity: probe.identity, resources: probe.resources });
       return this.present({ host, mac: probe.mac, identity: probe.identity, resources: probe.resources, online: true, updatedAt: Date.now(), protocol: RAC }, 'probe');
     } catch (err) {
@@ -310,6 +315,23 @@ class UiServer extends HomebridgePluginUiServer {
       const resources = toResources(body);
       this.lastProbes.set(host, { identity, resources });
       return { ...this.present({ host, mac, identity, resources, online: true, updatedAt: Date.now(), protocol: RAC }, 'probe'), suggestedName: entry.name };
+    } catch (err) {
+      return this.fail(err);
+    }
+  }
+
+  /**
+   * "Find out from my air conditioner" (experimental): with the unit on, each mode and fan speed is
+   * set for a moment and read back, then its own are put back. Nothing is saved here: the page shows
+   * the finding in the two answers, and the owner keeps it with Add or Update.
+   */
+  async racDetect({ host } = {}) {
+    const auth = tokenFor(this.paths, { host });
+    if (!auth?.token) {
+      throw new RequestError('Pair this air conditioner first.', { code: 'legacy_http' });
+    }
+    try {
+      return await racDetect({ host, token: auth.token, cred: await racCredentials(this.paths.credentials, auth.certFile ?? null) });
     } catch (err) {
       return this.fail(err);
     }

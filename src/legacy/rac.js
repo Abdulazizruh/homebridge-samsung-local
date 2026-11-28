@@ -28,24 +28,53 @@ export const RAC_PORT = 8888;
 export const TOKEN_PORT = 8889;
 export const PROTOCOL = 'rac8888';
 const V = 'x.com.samsung.da.';
-/** The modes both reference projects offer when the unit does not list its own. */
-const DEFAULT_MODES = ['Cool', 'Heat', 'Dry', 'Wind', 'Auto'];
-const FAN_LEVELS = ['0', '1', '2', '3', '4'];
+/**
+ * What the unit can do, when it does not say so itself (1.9.16): the owner answers two questions
+ * from the remote in the settings — cooling only or cooling and heating, and how many fan speeds —
+ * or lets the plugin find out (racDetect). Cooling only and three speeds are the default: heating is
+ * the less common case here, and a Heat mode the unit refuses would only fail when chosen.
+ */
+const ALL_MODES = ['Cool', 'Heat', 'Dry', 'Wind', 'Auto'];
+const FAN_CHOICES = { 2: ['0', '1', '3'], 3: ['0', '1', '2', '3'], 4: ['0', '1', '2', '3', '4'] };
+
+/** What the unit itself says it supports: its mode list and its top fan speed, each null when it is silent. */
+export function capsOf(json) {
+  const d = json?.Devices?.[0] ?? {};
+  const modes = list(d.Mode?.supportedModes).map(String).filter(Boolean);
+  const max = Number(d.Wind?.maxSpeedLevel);
+  return { modes: modes.length ? modes : null, fans: Number.isInteger(max) && max >= 1 ? Math.min(max, 4) : null };
+}
+
+/** The owner's answers (or a finding), made safe: { heat: boolean, fans: 2 | 3 | 4 }. */
+export function capsChoice(c) {
+  const fans = [2, 3, 4].includes(Number(c?.fans)) ? Number(c.fans) : 3;
+  return { heat: c?.heat === true, fans };
+}
+
+/** The modes and fan speeds to offer: the unit's own when it says them, else the owner's answers. */
+export function offerOf(json, chosen = null) {
+  const own = capsOf(json);
+  const c = capsChoice(chosen);
+  const modes = own.modes ?? ALL_MODES.filter((m) => m !== 'Heat' || c.heat);
+  const fans = own.fans ? FAN_CHOICES[Math.max(2, own.fans)] ?? FAN_CHOICES[4] : FAN_CHOICES[c.fans];
+  return { modes, fans, reported: { modes: own.modes !== null, fans: own.fans !== null } };
+}
 /** These units speak an old TLS version with old ciphers; allowed for them only. */
 const TLS = { minVersion: 'TLSv1', ciphers: 'DEFAULT:@SECLEVEL=0', rejectUnauthorized: false };
 
 // ------------------------------------------------------------------ translation
 
 /** The unit's /devices answer, as the resources of a newer air conditioner. */
-export function toResources(json) {
+export function toResources(json, caps = null) {
   const d = json?.Devices?.[0] ?? {};
+  const offer = offerOf(json, caps);
   const t = d.Temperatures?.[0] ?? {};
   const w = d.Wind ?? {};
   const out = {
     '/power/vs/0': { [`${V}power`]: d.Operation?.power ?? null },
     '/mode/vs/0': {
       [`${V}modes`]: list(d.Mode?.modes),
-      [`${V}supportedModes`]: list(d.Mode?.supportedModes).length ? list(d.Mode.supportedModes) : DEFAULT_MODES,
+      [`${V}supportedModes`]: offer.modes,
     },
     '/temperatures/vs/0': {
       [`${V}items`]: [{
@@ -59,12 +88,14 @@ export function toResources(json) {
     },
     '/wind/strength/vs/0': {
       [`${V}modes`]: [String(w.speedLevel ?? 0)],
-      [`${V}supportedModes`]: FAN_LEVELS,
+      [`${V}supportedModes`]: offer.fans,
     },
     // The first version works the basics only: power, mode, temperature and fan speed. What else
     // the unit reports (comfort modes, display light, swing) is kept here, so the settings list it
     // under "reported but not used yet" and it can be added once the basics are confirmed.
-    '/legacy/reported/0': { options: list(d.Mode?.options), direction: w.direction ?? null },
+    '/legacy/reported/0': { options: list(d.Mode?.options), direction: w.direction ?? null,
+      // What the settings show under "What your air conditioner supports": from the unit, or from the owner.
+      caps: { modes: offer.modes, fans: offer.fans.length - 1, reported: offer.reported, chosen: capsChoice(caps) } },
   };
   const name = d.Name ?? d.ModelInformation?.modelNumber ?? null;
   if (name) {
@@ -312,6 +343,51 @@ const OFFLINE_AFTER = 3;
  * Speaks the helper's language (probe, open, close, write, refresh; state and status events) for
  * the units on TCP 8888, so the same DeviceLink and accessory carry them.
  */
+/**
+ * Find out what the unit takes (1.9.16, experimental), for the settings' "Find out from my air
+ * conditioner": with the unit on, each mode and then each fan speed is set for a moment and read
+ * back; what the unit kept is what it supports. Its own mode and speed are put back at the end, also
+ * after a failure. It beeps once for each step, about half a minute in all.
+ */
+export async function racDetect({ host, port = RAC_PORT, token, cred, settleMs = 1500, timeoutMs = 8000 } = {}) {
+  const ask = (o) => racRequest({ host, port, token, cred, timeoutMs, ...o });
+  const read = async () => {
+    const { status, body } = await ask({ path: '/devices' });
+    if (status === 401 || status === 403) { throw fail('token_rejected', 'The air conditioner no longer accepts its token: pair it again in the plugin settings.'); }
+    if (!body?.Devices) { throw fail('connection', `HTTP ${status} without the state`); }
+    return body.Devices[0] ?? {};
+  };
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const before = await read();
+  if (String(before.Operation?.power ?? '').toLowerCase() !== 'on') {
+    throw fail('ac_off', 'Switch the air conditioner on first: what it supports is found while it runs.');
+  }
+  const mode0 = list(before.Mode?.modes)[0] ?? null;
+  const fan0 = Number(before.Wind?.speedLevel);
+  const modes = [];
+  let fans = 0;
+  try {
+    for (const m of ALL_MODES) {
+      const { status } = await ask({ method: 'PUT', path: '/devices/0/mode', json: { modes: [m] } });
+      await wait(settleMs);
+      if (status < 300 && list((await read()).Mode?.modes)[0] === m) { modes.push(m); }
+    }
+    // Speeds are tried in a mode that has them: cooling, or the unit's own when cooling was refused.
+    const base = modes.includes('Cool') ? 'Cool' : mode0;
+    if (base) { await ask({ method: 'PUT', path: '/devices/0/mode', json: { modes: [base] } }); await wait(settleMs); }
+    for (const level of [1, 2, 3, 4]) {
+      const { status } = await ask({ method: 'PUT', path: '/devices/0/wind', json: { speedLevel: level } });
+      await wait(settleMs);
+      if (status < 300 && Number((await read()).Wind?.speedLevel) === level) { fans = level; } else { break; }
+    }
+  } finally {
+    // Back as it was, whatever happened above.
+    if (mode0) { await ask({ method: 'PUT', path: '/devices/0/mode', json: { modes: [mode0] } }).catch(() => {}); }
+    if (Number.isFinite(fan0)) { await ask({ method: 'PUT', path: '/devices/0/wind', json: { speedLevel: fan0 } }).catch(() => {}); }
+  }
+  return { modes, heat: modes.includes('Heat'), fans: fans >= 2 ? fans : null };
+}
+
 export class RacHelper extends EventEmitter {
   constructor({ paths, log = console, timeoutMs = 8000, readAfterWriteMs = 2000 } = {}) {
     super();
@@ -342,7 +418,7 @@ export class RacHelper extends EventEmitter {
     }
   }
 
-  async #probe({ host, port = null, id = null }) {
+  async #probe({ host, port = null, id = null, caps = null }) {
     const auth = tokenFor(this.paths, { id, host });
     if (!auth?.token) {
       throw fail('legacy_http', 'This air conditioner uses the older TCP 8888 interface and is not paired yet: pair it in the plugin settings.');
@@ -357,12 +433,12 @@ export class RacHelper extends EventEmitter {
     }
     const mac = arpMac(host);
     const identity = { ...identityOf(body, { host, mac }), di: auth.deviceId };
-    return { host, port: port ?? RAC_PORT, mac, identity, resources: toResources(body), protocol: PROTOCOL };
+    return { host, port: port ?? RAC_PORT, mac, identity, resources: toResources(body, caps), protocol: PROTOCOL };
   }
 
-  async #open({ key, host, port = null, pollInterval = 5 }) {
+  async #open({ key, host, port = null, pollInterval = 5, caps = null }) {
     await this.#close(key);
-    const worker = new RacWorker(this, { key, host, port: port ?? RAC_PORT, pollMs: Math.max(1, Number(pollInterval) || 5) * 1000 });
+    const worker = new RacWorker(this, { key, host, port: port ?? RAC_PORT, pollMs: Math.max(1, Number(pollInterval) || 5) * 1000, caps });
     this.workers.set(key, worker);
     worker.start();
     return { opened: key };
@@ -410,13 +486,13 @@ export class RacHelper extends EventEmitter {
     if (!body?.Devices) {
       throw fail('connection', `HTTP ${status} without the state`);
     }
-    return { resources: toResources(body), readMs: Date.now() - started };
+    return { resources: toResources(body, worker.caps), readMs: Date.now() - started };
   }
 }
 
 class RacWorker {
-  constructor(owner, { key, host, port, pollMs }) {
-    Object.assign(this, { owner, key, host, port, pollMs });
+  constructor(owner, { key, host, port, pollMs, caps = null }) {
+    Object.assign(this, { owner, key, host, port, pollMs, caps });
     this.failures = 0;
     this.online = false;
     this.timer = null;

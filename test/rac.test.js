@@ -13,7 +13,7 @@ import { SamsungLocalPlatform } from '../src/platform.js';
 import { PLATFORM_NAME } from '../src/settings.js';
 import { makeApi, quietLog } from './support.js';
 import {
-  RacHelper, identityOf, racCredentials, racRequest, requestToken, saveToken, toRequest, toResources, tokenFor,
+  RacHelper, capsOf, identityOf, offerOf, racCredentials, racDetect, racRequest, requestToken, saveToken, toRequest, toResources, tokenFor,
 } from '../src/legacy/rac.js';
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'rac-'));
@@ -28,7 +28,7 @@ const SAMPLE = () => ({
 });
 
 /** A stand-in unit: GET /devices with a token, the PUTs, and the token handed out on "power on". */
-async function fakeUnit({ token = 'tok-123', handOut = 'callback' } = {}) {
+async function fakeUnit({ token = 'tok-123', handOut = 'callback', refuse = [], maxFan = 4 } = {}) {
   const state = SAMPLE();
   const puts = [];
   const cred = await racCredentials(tmp());
@@ -64,7 +64,11 @@ async function fakeUnit({ token = 'tok-123', handOut = 'callback' } = {}) {
       }
       puts.push({ url: req.url, body });
       if (req.url === '/devices/0') { d.Operation = { ...d.Operation, ...body.Operation }; }
-      if (req.url === '/devices/0/mode' && body.modes) { d.Mode.modes = body.modes; }
+      if (req.url === '/devices/0/mode' && body.modes) {
+        // A mode the unit does not have is refused, as a cooling-only unit refuses Heat.
+        if (refuse.includes(body.modes[0])) { res.writeHead(400); res.end('{}'); return; }
+        d.Mode.modes = body.modes;
+      }
       if (req.url === '/devices/0/mode' && body.options) {
         for (const o of body.options) {
           const k = o.split('_')[0];
@@ -72,7 +76,10 @@ async function fakeUnit({ token = 'tok-123', handOut = 'callback' } = {}) {
         }
       }
       if (req.url === '/devices/0/temperatures/0') { d.Temperatures[0].desired = body.desired; }
-      if (req.url === '/devices/0/wind') { d.Wind = { ...d.Wind, ...body }; }
+      if (req.url === '/devices/0/wind') {
+        if (Number(body.speedLevel) > maxFan) { res.writeHead(400); res.end('{}'); return; }
+        d.Wind = { ...d.Wind, ...body };
+      }
       res.writeHead(200); res.end('{}');
     });
   });
@@ -100,11 +107,41 @@ test('8888: the unit\'s answer becomes the resources of a newer air conditioner,
   assert.equal(state.currentTemperature, 27);
   assert.equal(state.targetTemperature, 24);
   assert.equal(state.fan, 'auto');
-  assert.ok(supports.modes.heat && supports.modes.fan, 'the usual five modes when the unit lists none');
+  // 1.9.16: a unit that lists no modes is taken as cooling only until the owner says otherwise, with three fan speeds.
+  assert.ok(!supports.modes.heat && supports.modes.cool && supports.modes.fan, 'cooling only when the unit lists none');
+  assert.deepEqual(Object.keys(supports.fan.speeds), ['auto', 'low', 'medium', 'high']);
+  const asked = buildAcModel(toResources(SAMPLE(), { heat: true, fans: 4 })).supports;
+  assert.ok(asked.modes.heat, 'heat when the owner says the remote has it');
+  assert.deepEqual(Object.keys(asked.fan.speeds), ['auto', 'low', 'medium', 'high', 'turbo']);
+  assert.deepEqual(Object.keys(buildAcModel(toResources(SAMPLE(), { fans: 2 })).supports.fan.speeds), ['auto', 'low', 'high']);
+});
+
+test('8888: what the unit says itself wins over the owner\'s answers, and the settings are told which is which', () => {
+  const own = SAMPLE(); own.Devices[0].Mode.supportedModes = ['Cool', 'Dry', 'Auto']; own.Devices[0].Wind.maxSpeedLevel = 3;
+  assert.deepEqual(capsOf(own), { modes: ['Cool', 'Dry', 'Auto'], fans: 3 });
+  assert.deepEqual(capsOf(SAMPLE()), { modes: null, fans: null });
+  const o = offerOf(own, { heat: true, fans: 4 });
+  assert.deepEqual([o.modes, o.fans, o.reported], [['Cool', 'Dry', 'Auto'], ['0', '1', '2', '3'], { modes: true, fans: true }]);
+  const caps = toResources(SAMPLE(), { heat: true, fans: 2 })['/legacy/reported/0'].caps;
+  assert.deepEqual([caps.reported, caps.chosen, caps.fans], [{ modes: false, fans: false }, { heat: true, fans: 2 }, 2]);
+});
+
+test('8888: "find out" tries each mode and fan speed while the unit runs, keeps what it took, and puts its own back', async (t) => {
+  const unit = await fakeUnit({ refuse: ['Heat'], maxFan: 3 });
+  t.after(() => unit.close());
+  const cred = await racCredentials(tmp());
+  const base = { host: '127.0.0.1', port: unit.port, token: unit.token, cred, settleMs: 5 };
+  await assert.rejects(racDetect(base), { code: 'ac_off' }); // switched off: nothing is tried
+  assert.equal(unit.puts.length, 0);
+  unit.state.Devices[0].Operation.power = 'On'; unit.state.Devices[0].Mode.modes = ['Dry']; unit.state.Devices[0].Wind.speedLevel = 2;
+  const found = await racDetect(base);
+  assert.deepEqual(found, { modes: ['Cool', 'Dry', 'Wind', 'Auto'], heat: false, fans: 3 });
+  // Back as it was.
+  assert.deepEqual([unit.state.Devices[0].Mode.modes, unit.state.Devices[0].Wind.speedLevel], [['Dry'], 2]);
 });
 
 test('8888: every write of the air-conditioner rules becomes the unit\'s own request, and nothing else is sent', () => {
-  const model = buildAcModel(toResources(SAMPLE()));
+  const model = buildAcModel(toResources(SAMPLE(), { heat: true, fans: 4 }));
   const req = (kind, value) => acCommand(model, kind, value).map((w) => toRequest(w.path, w.body));
   assert.deepEqual(req('power', true), [{ method: 'PUT', path: '/devices/0', json: { Operation: { power: 'On' } } }]);
   assert.deepEqual(req('mode', 'heat'), [{ method: 'PUT', path: '/devices/0/mode', json: { modes: ['Heat'] } }]);
@@ -181,7 +218,7 @@ test('8888: configured, it is an air-conditioner accessory with the same tiles, 
   saveToken(pluginPaths(storage), 'rac-test', { host: '127.0.0.1', token: unit.token });
   const api = makeApi(storage);
   const platform = new SamsungLocalPlatform(quietLog, { platform: PLATFORM_NAME, pollInterval: 4,
-    devices: [{ host: '127.0.0.1', port: unit.port, id: 'rac-test', name: 'Old AC', protocol: 'rac8888' }] }, api,
+    devices: [{ host: '127.0.0.1', port: unit.port, id: 'rac-test', name: 'Old AC', protocol: 'rac8888', racCaps: { heat: true, fans: 4 } }] }, api,
   { createHelper: () => { throw new Error('the engine is not needed'); }, startGapMs: 0, startSettleMs: 0 });
   t.after(() => platform.stop());
   await platform.start();
@@ -192,6 +229,10 @@ test('8888: configured, it is an air-conditioner accessory with the same tiles, 
   await handler.services.get('fan').getCharacteristic(C.Active).handleSetRequest(1);
   await waitFor(() => unit.puts.some((p) => p.url === '/devices/0' && p.body.Operation.power === 'On'), 8000);
   assert.ok(!JSON.stringify(platform.config).includes(unit.token), 'the token is never in the settings');
+  // The owner's answers in the settings reach the readings: Heat is offered, with four speeds (1.9.16).
+  const sup = platform.devices.get('rac-test').link.resources['/mode/vs/0']['x.com.samsung.da.supportedModes'];
+  assert.ok(sup.includes('Heat'), `modes ${sup}`);
+  assert.equal(platform.devices.get('rac-test').link.resources['/wind/strength/vs/0']['x.com.samsung.da.supportedModes'].length, 5);
 });
 
 test('8888: the old TLS 1.0 these units speak works, with the plugin\'s own client certificate, for them only', async (t) => {

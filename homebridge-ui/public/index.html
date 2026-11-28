@@ -64,6 +64,9 @@
   /* A choice to make stands out from the notes around it. */
   .sl-pick, .sl-pick:focus { background-color: #fff8db !important; color: #0b57b0 !important; font-weight: 600; border: 2px solid #f1c75a !important; border-radius: 8px; }
   .sl-pick option { color: #0b57b0; background: #fff; }
+  /* What an older air conditioner supports (1.9.16): the chosen answer stands out as a choice does. */
+  .sl-cap .sl-choice:has(input:checked) { background: #fff8db; border: 2px solid #f1c75a; color: #0b57b0; }
+  .sl-cap-fans { display: flex; gap: 8px; flex-wrap: wrap; } .sl-cap-fans .sl-choice { min-width: 56px; text-align: center; margin: 0; }
   .sl-off { opacity: .45; cursor: not-allowed; filter: grayscale(1); }
   .sl-alert-warn { padding: 8px 10px; border-radius: 8px; background: #fff3cd; color: #7a5200; border: 1px solid #f1c75a; font-weight: 600; }
   .sl-link { display: inline-flex; align-items: center; gap: 4px; } .sl-link svg { width: 14px; height: 14px; flex: none; }
@@ -357,6 +360,14 @@
       rac_s1: 'Switch the air conditioner off with its remote, then press "Ask for the token"', rac_s2: 'Switch it on with its remote within 60 seconds', rac_s3: 'The token is kept, and the air conditioner can be added',
       rac_scope: 'This first version works the basics: power, mode, temperature and fan speed. What else the unit reports is listed below, and is added once the basics are confirmed.',
       rac_pair: 'Ask for the token', rac_wait: 'Waiting: switch the air conditioner on with its remote now…', rac_cert: 'Certificate file of your own (optional)', rac_certHint: 'Only when the air conditioner refuses the plugin\'s own certificate: the full path on the Homebridge machine to one PEM file holding the certificate and its key.',
+      cap_title: 'What your air conditioner supports', cap_own: 'From the air conditioner itself', cap_ownNote: 'Read from the air conditioner: nothing to set.',
+      cap_silent: 'Not stated by the air conditioner', cap_ask: 'Look at its remote: does it have a heating mode (a sun ☀)? How many fan speeds?',
+      cap_cool: 'Cooling only', cap_coolSub: 'The most common: Heat does not show in Apple Home', cap_heat: 'Cooling and heating', cap_heatSub: 'When the remote has a heating mode ☀',
+      cap_fans: 'Fan speeds on the remote', cap_auto: 'plus Auto, always', cap_modes: 'Modes', cap_speeds: 'Fan speeds',
+      cap_m: { Cool: 'Cool', Heat: 'Heat', Dry: 'Dry', Wind: 'Fan', Auto: 'Auto' }, cap_prev: 'Offered in Apple Home: {m}; fan with {n} speeds and Auto.',
+      cap_detect: 'Or let the plugin find out', cap_exp: 'Experimental', cap_detectNote: 'With the air conditioner on, the plugin sets each mode and fan speed for a moment, keeps what the unit accepts, then puts it back as it was. It beeps several times, for about half a minute.',
+      cap_detectBtn: 'Find out what my air conditioner supports', cap_detecting: 'Finding out… about half a minute', cap_found: 'Found from the air conditioner: press Update (or Add) to keep it.', cap_foundNone: 'The air conditioner did not show its fan speeds; your answer is kept for them.',
+      err_ac_off: 'Switch the air conditioner on first: what it supports is found while it runs.',
       rac_report: 'Report a problem', rac_note: 'Experimental: tell us what works and what does not, with the Diagnostics file.',
       err_token_timeout: 'No token came: the air conditioner was not switched on with its remote within 60 seconds. Try again.',
       err_token_refused: 'The air conditioner refused to hand out a token.', err_token_port: 'TCP 8889 could not be opened on the Homebridge machine. Homebridge needs host networking for this.',
@@ -515,6 +526,14 @@
       rac_s1: 'أطفئ المكيف بالريموت، ثم اضغط «اطلب الرمز»', rac_s2: 'شغّل المكيف بالريموت خلال 60 ثانية', rac_s3: 'يُحفظ الرمز، ويمكن إضافة المكيف',
       rac_scope: 'هذه النسخة الأولى تشغّل الأساسيات: التشغيل والوضع والحرارة وسرعة المروحة. وما يعلنه المكيف غير ذلك مذكور في الأسفل، ويُضاف بعد تأكيد الأساسيات.',
       rac_pair: 'اطلب الرمز', rac_wait: 'بانتظارك: شغّل المكيف بالريموت الآن…', rac_cert: 'ملف شهادة خاص بك (اختياري)', rac_certHint: 'فقط إذا رفض المكيف شهادة الإضافة: المسار الكامل على جهاز Homebridge لملف PEM واحد يضم الشهادة ومفتاحها.',
+      cap_title: 'ما يدعمه مكيفك', cap_own: 'من المكيف نفسه', cap_ownNote: 'قرأته الإضافة من المكيف، فلا تحتاج إلى ضبط شيء.',
+      cap_silent: 'المكيف لم يعلنه', cap_ask: 'انظر إلى ريموت المكيف: هل فيه وضع للتدفئة (شمس ☀)؟ وكم سرعة للمروحة؟',
+      cap_cool: 'تبريد فقط', cap_coolSub: 'الأكثر شيوعًا: لا يظهر «تدفئة» في Apple Home', cap_heat: 'تبريد وتدفئة', cap_heatSub: 'إن كان في الريموت وضع التدفئة ☀',
+      cap_fans: 'عدد سرعات المروحة في الريموت', cap_auto: 'والتلقائي دائمًا', cap_modes: 'الأوضاع', cap_speeds: 'سرعات المروحة',
+      cap_m: { Cool: 'تبريد', Heat: 'تدفئة', Dry: 'تجفيف', Wind: 'مروحة', Auto: 'تلقائي' }, cap_prev: 'يُعرض في Apple Home: {m}، والمروحة بـ {n} سرعات والتلقائي.',
+      cap_detect: 'أو دع الإضافة تكتشفه', cap_exp: 'تجريبي', cap_detectNote: 'والمكيف يعمل: تجرّب الإضافة كل وضع وسرعة لحظةً، وتحفظ ما قبله المكيف، ثم تعيده كما كان. يصدر صفيرًا عدة مرات خلال نصف دقيقة تقريبًا.',
+      cap_detectBtn: 'اكتشف ما يدعمه مكيفي', cap_detecting: 'جارٍ الاكتشاف… نحو نصف دقيقة', cap_found: 'اكتُشف من المكيف: اضغط «تحديث» (أو «إضافة») لحفظه.', cap_foundNone: 'المكيف لم يُظهر سرعات المروحة، فتبقى إجابتك لها.',
+      err_ac_off: 'شغّل المكيف أولًا: ما يدعمه يُكتشف وهو يعمل.',
       rac_report: 'أبلغ عن مشكلة', rac_note: 'تجريبي: أخبرنا بما يعمل وما لا يعمل، مع ملف التشخيص.',
       err_token_timeout: 'لم يصل الرمز: لم يُشغَّل المكيف بالريموت خلال 60 ثانية. حاول مرة أخرى.',
       err_token_refused: 'رفض المكيف إعطاء الرمز.', err_token_port: 'تعذّر فتح المنفذ TCP 8889 على جهاز Homebridge. يحتاج ذلك وضع شبكة المضيف.',
@@ -676,6 +695,54 @@
     await fn();
     await save(message);
   }
+  // An older air conditioner (TCP 8888, 1.9.16): what it supports — the unit's own when it says it,
+  // else two answers from its remote (cooling only is preselected), or found out from the unit itself.
+  function capsBox(p, existing) {
+    const c = p.racCaps ?? null; const rep = c?.reported ?? { modes: false, fans: false };
+    const ch = { heat: existing?.racCaps?.heat === true, fans: [2, 3, 4].includes(existing?.racCaps?.fans) ? existing.racCaps.fans : 3 };
+    const chips = (L) => L.map((x) => `<span class="sl-pill sl-now">${esc(x)}</span>`).join(' ');
+    let h = `<div class="sl-card mt-2 sl-cap" id="sl-cap"><h6>${t('cap_title')} <span class="sl-pill ${rep.modes && rep.fans ? 'sl-ok' : 'sl-warn'}">${rep.modes && rep.fans ? t('cap_own') : t('cap_silent')}</span></h6>`;
+    if (rep.modes && rep.fans) {
+      h += `<div class="sl-muted">${t('cap_ownNote')}</div><div class="mt-2"><b>${t('cap_modes')}</b> ${chips((c.modes ?? []).map((m) => t('cap_m')[m] ?? m))}</div><div class="mt-1"><b>${t('cap_speeds')}</b> ${chips([t('cap_m').Auto, ...Array.from({ length: c.fans }, (_, i) => String(i + 1))])}</div></div>`;
+      return h;
+    }
+    h += `<div class="sl-muted">${t('cap_ask')}</div>`;
+    if (!rep.modes) {
+      h += `<div class="sl-touch-grid mt-2"><label class="sl-choice"><input type="radio" name="sl-cap-h" value="cool" ${ch.heat ? '' : 'checked'}> <b>${t('cap_cool')}</b><br><small>${t('cap_coolSub')}</small></label>
+        <label class="sl-choice"><input type="radio" name="sl-cap-h" value="heat" ${ch.heat ? 'checked' : ''}> <b>${t('cap_heat')}</b><br><small>${t('cap_heatSub')}</small></label></div>`;
+    }
+    if (!rep.fans) {
+      h += `<div class="mt-2"><b>${t('cap_fans')}</b> <span class="sl-muted">(${t('cap_auto')})</span><div class="sl-cap-fans mt-1">${[2, 3, 4].map((n) => `<label class="sl-choice"><input type="radio" name="sl-cap-f" value="${n}" ${ch.fans === n ? 'checked' : ''}> ${n}</label>`).join('')}</div></div>`;
+    }
+    h += `<div class="sl-muted mt-2" id="sl-cap-prev"></div>
+      <div class="sl-way"><b>${t('cap_detect')}</b> <span class="sl-pill sl-warn">${t('cap_exp')}</span><div class="sl-muted">${t('cap_detectNote')}</div>
+      <button type="button" class="btn btn-outline-primary btn-sm mt-2" id="sl-cap-detect">${t('cap_detectBtn')}</button> <span class="sl-muted" id="sl-cap-msg"></span></div></div>`;
+    return h;
+  }
+  // The answers as they stand on the page, for the preview line and for saving (null when the unit says both itself).
+  function capsNow(p) {
+    const box = $('sl-cap'); if (!box || !box.querySelector('input[type=radio]')) { return null; }
+    const c = p.racCaps ?? {}; const h = box.querySelector('input[name="sl-cap-h"]:checked'); const f = box.querySelector('input[name="sl-cap-f"]:checked');
+    const heat = h ? h.value === 'heat' : (c.modes ?? []).includes('Heat'); const fans = f ? Number(f.value) : (c.fans ?? 3);
+    return { heat, fans, src: box.dataset.found === '1' ? 'detect' : 'ask' };
+  }
+  function capsWire(p) {
+    const box = $('sl-cap'); if (!box || !box.querySelector('input[type=radio]')) { return; }
+    const prev = () => { const v = capsNow(p); const c = p.racCaps ?? {};
+      const modes = c.reported?.modes ? (c.modes ?? []) : ['Cool', ...(v.heat ? ['Heat'] : []), 'Dry', 'Wind', 'Auto'];
+      $('sl-cap-prev').textContent = t('cap_prev').replace('{m}', modes.map((m) => t('cap_m')[m] ?? m).join(lang === 'ar' ? '، ' : ', ')).replace('{n}', String(v.fans)); };
+    box.querySelectorAll('input[type=radio]').forEach((el) => el.addEventListener('change', prev)); prev();
+    $('sl-cap-detect')?.addEventListener('click', async (ev) => {
+      const btn = ev.currentTarget; btn.disabled = true; $('sl-cap-msg').textContent = t('cap_detecting');
+      try {
+        const r = await homebridge.request('/rac-detect', { host: p.host });
+        const hh = box.querySelector(`input[name="sl-cap-h"][value="${r.heat ? 'heat' : 'cool'}"]`); if (hh) { hh.checked = true; }
+        const ff = r.fans ? box.querySelector(`input[name="sl-cap-f"][value="${r.fans}"]`) : null; if (ff) { ff.checked = true; }
+        box.dataset.found = '1'; $('sl-cap-msg').textContent = t('cap_found') + (r.fans ? '' : ' ' + t('cap_foundNone')); prev();
+      } catch (err) { $('sl-cap-msg').textContent = errorText(err); } finally { btn.disabled = false; }
+    });
+  }
+
   function errorText(err) {
     const code = err?.error?.code ?? err?.code;
     return T[lang][`err_${code}`] ?? err?.message ?? String(err);
@@ -822,6 +889,7 @@
           <input type="text" class="form-control" id="sl-name" list="sl-names" placeholder="${t('namePh')}" value="${esc(existing?.name ?? sug?.name ?? '')}">
           <datalist id="sl-names">${legacyNames.map((n) => `<option value="${esc(n)}">`).join('')}</datalist>
           <div class="sl-muted">${t('nameNote')}</div></div>
+        ${p.protocol === 'rac8888' ? capsBox(p, existing) : ''}
         ${optCard('ctl', grid(acCtl))}
         ${optCard('sens', grid(offered.filter((k) => AC_SENSORS.includes(k))))}
         ${optCard('eve', grid(offered.filter((k) => EVE_ONLY.includes(k))))}
@@ -989,6 +1057,7 @@
         } else { config.devices.push(entry); }
       });
     });
+    capsWire(p);
     $('sl-add')?.addEventListener('click', async () => {
       const features = {};
       box.querySelectorAll('[data-feat]').forEach((el) => { features[el.dataset.feat] = el.checked; });
@@ -999,6 +1068,7 @@
       if (name) { entry.name = name; }
       if (!existing && suggestedKept(sug, name)) { entry.nameSuggested = true; } // a suggestion left as it was is not remembered
       if ($('sl-cycle-style')) { entry.cycleStyle = $('sl-cycle-style').value; }
+      const caps = p.protocol === 'rac8888' ? capsNow(p) : null; if (caps) { entry.racCaps = caps; }
       done();
       await change(() => {
         const i = config.devices.findIndex((x) => (x.id && x.id === p.deviceId) || (!x.id && x.host === p.host));

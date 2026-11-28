@@ -47,8 +47,9 @@ export class DeviceLink extends EventEmitter {
   /** Both engines read the appliance 4 s after a write; that reading is the one waited for. */
   static refusedTiming = { freshAfterMs: 3800, giveUpMs: 7000 };
 
-  constructor({ helper, key, host, port = null, mac = null, expectedDi = null, pollInterval = 5, push = true, follow = true, log }) {
+  constructor({ helper, key, host, port = null, mac = null, expectedDi = null, pollInterval = 5, push = true, follow = true, caps = null, log }) {
     super();
+    this.caps = caps; // an older air conditioner (TCP 8888): what the owner said it supports
     this.follow = follow;
     this.helper = null;
     this.key = key;
@@ -175,6 +176,7 @@ export class DeviceLink extends EventEmitter {
       pollInterval: this.pollInterval,
       push: this.push,
       follow: this.follow,
+      ...(this.caps ? { caps: this.caps } : {}),
     });
   }
 
