@@ -1,0 +1,209 @@
+// Experimental support for air conditioners on the older TCP 8888 interface, against a stand-in
+// unit that behaves as the public descriptions of that interface say.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import https from 'node:https';
+import os from 'node:os';
+import path from 'node:path';
+import { describeDevice } from '../src/capabilities/index.js';
+import { acCommand, buildAcModel } from '../src/capabilities/ac.js';
+import { pluginPaths } from '../src/storage.js';
+import { SamsungLocalPlatform } from '../src/platform.js';
+import { PLATFORM_NAME } from '../src/settings.js';
+import { makeApi, quietLog } from './support.js';
+import {
+  RacHelper, identityOf, racCredentials, racRequest, requestToken, saveToken, toRequest, toResources, tokenFor,
+} from '../src/legacy/rac.js';
+
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'rac-'));
+
+const SAMPLE = () => ({
+  Devices: [{
+    Operation: { power: 'Off' },
+    Mode: { modes: ['Cool'], options: ['Comode_Off', 'Sleep_0', 'Autoclean_Off', 'Spi_Off', 'Light_On', 'Volume_100'] },
+    Temperatures: [{ current: 27, desired: 24, unit: 'Celsius' }],
+    Wind: { speedLevel: 0, direction: 'Fix' },
+  }],
+});
+
+/** A stand-in unit: GET /devices with a token, the PUTs, and the token handed out on "power on". */
+async function fakeUnit({ token = 'tok-123', handOut = 'callback' } = {}) {
+  const state = SAMPLE();
+  const puts = [];
+  const cred = await racCredentials(tmp());
+  let tokenPort = null;
+  const server = https.createServer({ cert: cred.cert, key: cred.key }, (req, res) => {
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => {
+      const body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString('utf8')) : null;
+      const d = state.Devices[0];
+      if (req.method === 'POST' && req.url === '/devicetoken/request') {
+        if (handOut === 'never') {
+          res.writeHead(200); res.end('{}'); return;
+        }
+        if (handOut === 'answer') {
+          res.writeHead(200); res.end(JSON.stringify({ DeviceToken: token })); return;
+        }
+        res.writeHead(200); res.end('{}');
+        // "Switched on with the remote" a moment later: the token goes back on TCP 8889.
+        setTimeout(() => {
+          const r = https.request({ host: '127.0.0.1', port: tokenPort, method: 'POST', path: '/devicetoken/response', rejectUnauthorized: false,
+            headers: { 'Content-Type': 'application/json' } }, (x) => x.resume());
+          r.on('error', () => {});
+          r.end(JSON.stringify({ DeviceToken: token }));
+        }, 100);
+        return;
+      }
+      if (req.headers.authorization !== `Bearer ${token}`) {
+        res.writeHead(401); res.end('{}'); return;
+      }
+      if (req.method === 'GET' && req.url === '/devices') {
+        res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(state)); return;
+      }
+      puts.push({ url: req.url, body });
+      if (req.url === '/devices/0') { d.Operation = { ...d.Operation, ...body.Operation }; }
+      if (req.url === '/devices/0/mode' && body.modes) { d.Mode.modes = body.modes; }
+      if (req.url === '/devices/0/mode' && body.options) {
+        for (const o of body.options) {
+          const k = o.split('_')[0];
+          d.Mode.options = [...d.Mode.options.filter((x) => x.split('_')[0] !== k), o];
+        }
+      }
+      if (req.url === '/devices/0/temperatures/0') { d.Temperatures[0].desired = body.desired; }
+      if (req.url === '/devices/0/wind') { d.Wind = { ...d.Wind, ...body }; }
+      res.writeHead(200); res.end('{}');
+    });
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  return {
+    port: server.address().port, state, puts, token,
+    setTokenPort: (p) => { tokenPort = p; },
+    close: () => new Promise((r) => server.close(r)),
+  };
+}
+
+const freePort = () => new Promise((resolve) => {
+  const s = https.createServer();
+  s.listen(0, () => { const { port } = s.address(); s.close(() => resolve(port)); });
+});
+
+test('8888: the unit\'s answer becomes the resources of a newer air conditioner, and the same rules read it', () => {
+  const resources = toResources(SAMPLE());
+  const d = describeDevice(identityOf(SAMPLE(), { host: '10.0.0.7', mac: 'AA:BB:CC:00:11:22' }), resources);
+  assert.equal(d.kind, 'airConditioner');
+  assert.equal(d.deviceId, 'rac-aabbcc001122');
+  const { state, supports } = buildAcModel(resources);
+  assert.equal(state.power, false);
+  assert.equal(state.mode, 'cool');
+  assert.equal(state.currentTemperature, 27);
+  assert.equal(state.targetTemperature, 24);
+  assert.equal(state.fan, 'auto');
+  assert.ok(supports.modes.heat && supports.modes.fan, 'the usual five modes when the unit lists none');
+});
+
+test('8888: every write of the air-conditioner rules becomes the unit\'s own request, and nothing else is sent', () => {
+  const model = buildAcModel(toResources(SAMPLE()));
+  const req = (kind, value) => acCommand(model, kind, value).map((w) => toRequest(w.path, w.body));
+  assert.deepEqual(req('power', true), [{ method: 'PUT', path: '/devices/0', json: { Operation: { power: 'On' } } }]);
+  assert.deepEqual(req('mode', 'heat'), [{ method: 'PUT', path: '/devices/0/mode', json: { modes: ['Heat'] } }]);
+  assert.deepEqual(req('targetTemperature', 22), [{ method: 'PUT', path: '/devices/0/temperatures/0', json: { desired: 22 } }]);
+  assert.deepEqual(req('fan', 'high'), [{ method: 'PUT', path: '/devices/0/wind', json: { speedLevel: 3 } }]);
+  assert.deepEqual(req('preset', { name: 'quiet', on: true }), [{ method: 'PUT', path: '/devices/0/mode', json: { options: ['Comode_Quiet'] } }]);
+  assert.equal(toRequest(['wind', 'strength', 'vs', '0'], {}), null, 'a write the unit has no request for is refused, not guessed');
+});
+
+test('8888: the token comes back on TCP 8889 once the unit is switched on, or in the answer itself', async (t) => {
+  const unit = await fakeUnit();
+  t.after(() => unit.close());
+  const cred = await racCredentials(tmp());
+  const listenPort = await freePort();
+  unit.setTokenPort(listenPort);
+  assert.equal(await requestToken({ host: '127.0.0.1', port: unit.port, cred, listenPort, timeoutMs: 5000 }), 'tok-123');
+  const direct = await fakeUnit({ token: 'tok-direct', handOut: 'answer' });
+  t.after(() => direct.close());
+  assert.equal(await requestToken({ host: '127.0.0.1', port: direct.port, cred, listenPort: await freePort(), timeoutMs: 5000 }), 'tok-direct');
+  const silent = await fakeUnit({ handOut: 'never' });
+  t.after(() => silent.close());
+  await assert.rejects(requestToken({ host: '127.0.0.1', port: silent.port, cred, listenPort: await freePort(), timeoutMs: 400 }),
+    (err) => err.code === 'token_timeout');
+});
+
+test('8888: read, write and "No Response" through the same helper language the appliances use', async (t) => {
+  const unit = await fakeUnit();
+  t.after(() => unit.close());
+  const paths = pluginPaths(tmp());
+  saveToken(paths, 'rac-test', { host: '127.0.0.1', token: unit.token });
+  assert.equal(tokenFor(paths, { host: '127.0.0.1' }).deviceId, 'rac-test');
+  assert.ok(!JSON.stringify(fs.readdirSync(paths.root)).includes('tok-'), 'the token is not in a file name');
+  const helper = new RacHelper({ paths, readAfterWriteMs: 50 });
+  t.after(() => helper.stop());
+  const probe = await helper.request('probe', { host: '127.0.0.1', port: unit.port, id: 'rac-test' });
+  assert.equal(probe.identity.di, 'rac-test');
+  const states = [];
+  const statuses = [];
+  helper.on('state', (m) => states.push(m));
+  helper.on('status', (m) => statuses.push(m));
+  await helper.request('open', { key: 'rac-test', host: '127.0.0.1', port: unit.port, pollInterval: 1 });
+  await waitFor(() => states.length >= 1);
+  assert.equal(statuses[0].online, true);
+  const r = await helper.request('write', { key: 'rac-test', path: ['power', 'vs', '0'], body: { 'x.com.samsung.da.power': 'On' } });
+  assert.equal(r.accepted, true);
+  await waitFor(() => states.at(-1).resources['/power/vs/0']['x.com.samsung.da.power'] === 'On');
+  const no = await helper.request('write', { key: 'rac-test', path: ['light', 'vs', '0'], body: { mode: 'On' } });
+  assert.deepEqual([no.accepted, no.code], [false, 'unsupported']);
+  // The unit goes away: "No Response" at the first silent reading.
+  await unit.close();
+  await waitFor(() => statuses.some((s) => s.online === false && s.error?.stalled), 8000);
+});
+
+test('8888: a unit that refuses the token says so plainly', async (t) => {
+  const unit = await fakeUnit();
+  t.after(() => unit.close());
+  const paths = pluginPaths(tmp());
+  saveToken(paths, 'rac-test', { host: '127.0.0.1', token: 'wrong' });
+  await assert.rejects(new RacHelper({ paths }).request('probe', { host: '127.0.0.1', port: unit.port, id: 'rac-test' }), (err) => err.code === 'token_rejected');
+  const cred = await racCredentials(tmp());
+  assert.equal((await racRequest({ host: '127.0.0.1', port: unit.port, path: '/devices', token: unit.token, cred })).status, 200);
+});
+
+test('8888: configured, it is an air-conditioner accessory with the same tiles, and needs no engine', async (t) => {
+  const unit = await fakeUnit();
+  t.after(() => unit.close());
+  const storage = tmp();
+  saveToken(pluginPaths(storage), 'rac-test', { host: '127.0.0.1', token: unit.token });
+  const api = makeApi(storage);
+  const platform = new SamsungLocalPlatform(quietLog, { platform: PLATFORM_NAME, pollInterval: 4,
+    devices: [{ host: '127.0.0.1', port: unit.port, id: 'rac-test', name: 'Old AC', protocol: 'rac8888' }] }, api,
+  { createHelper: () => { throw new Error('the engine is not needed'); }, startGapMs: 0, startSettleMs: 0 });
+  t.after(() => platform.stop());
+  await platform.start();
+  await waitFor(() => platform.devices.get('rac-test')?.link.online && platform.devices.get('rac-test').link.resources, 8000);
+  const { handler } = platform.devices.get('rac-test');
+  const C = api.hap.Characteristic;
+  assert.equal(handler.services.get('thermostat').getCharacteristic(C.CurrentTemperature).value, 27);
+  await handler.services.get('fan').getCharacteristic(C.Active).handleSetRequest(1);
+  await waitFor(() => unit.puts.some((p) => p.url === '/devices/0' && p.body.Operation.power === 'On'), 8000);
+  assert.ok(!JSON.stringify(platform.config).includes(unit.token), 'the token is never in the settings');
+});
+
+test('8888: the old TLS 1.0 these units speak works, with the plugin\'s own client certificate, for them only', async (t) => {
+  const cred = await racCredentials(tmp());
+  const server = https.createServer({ cert: cred.cert, key: cred.key, minVersion: 'TLSv1', maxVersion: 'TLSv1', ciphers: 'AES128-SHA:@SECLEVEL=0',
+    requestCert: true, rejectUnauthorized: false }, (req, res) => {
+    res.end(JSON.stringify({ Devices: [{}], proto: req.socket.getProtocol(), clientCert: Boolean(req.socket.getPeerCertificate()?.subject) }));
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  t.after(() => server.close());
+  const { body } = await racRequest({ host: '127.0.0.1', port: server.address().port, path: '/devices', cred });
+  assert.deepEqual([body.proto, body.clientCert], ['TLSv1', true]);
+});
+
+async function waitFor(check, timeoutMs = 4000) {
+  const end = Date.now() + timeoutMs;
+  while (!check()) {
+    if (Date.now() > end) { throw new Error('waitFor: condition not met in time'); }
+    await new Promise((r) => setTimeout(r, 20));
+  }
+}

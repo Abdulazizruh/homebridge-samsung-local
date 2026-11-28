@@ -8,6 +8,7 @@ import { pruneAppleRemote } from './appleRemote/bridge.js';
 import { keepPort } from './homekit/tvPort.js';
 import { describeDevice, familyOf, stableDeviceId } from './capabilities/index.js';
 import { DeviceLink } from './deviceLink.js';
+import { PROTOCOL as RAC, RacHelper } from './legacy/rac.js';
 import { rememberNames } from './names.js';
 import { shortId } from './redact.js';
 import { HelperClient } from './runtime/helperClient.js';
@@ -169,6 +170,22 @@ export class SamsungLocalPlatform {
       return;
     }
 
+    // Air conditioners on the older TCP 8888 interface (experimental) are spoken to from this
+    // process: they need no engine, and the engine never sees them.
+    const older = entries.filter((e) => e.protocol === RAC);
+    entries = entries.filter((e) => e.protocol !== RAC);
+    older.forEach((entry, i) => {
+      const timer = setTimeout(() => {
+        this.retryTimers.delete(timer);
+        this.#bringUp(entry, 0);
+      }, i * 500);
+      timer.unref?.();
+      this.retryTimers.add(timer);
+    });
+    if (!entries.length) {
+      return;
+    }
+
     await this.#connect(entries, 0);
   }
 
@@ -201,7 +218,9 @@ export class SamsungLocalPlatform {
       return;
     }
     for (const device of this.devices.values()) {
-      device.link.attachHelper(this.helper);
+      if (device.entry?.protocol !== RAC) {
+        device.link.attachHelper(this.helper);
+      }
     }
     // One after another, a second apart: six appliances asked for a secure
     // session in the same instant often refuse the first attempt.
@@ -222,6 +241,12 @@ export class SamsungLocalPlatform {
       timer.unref?.();
       this.retryTimers.add(timer);
     });
+  }
+
+  /** The side that speaks to air conditioners on the older TCP 8888 interface; made on first use. */
+  #racHelper() {
+    this.rac ??= this.overrides.createRacHelper?.(this.paths) ?? new RacHelper({ paths: this.paths, log: this.log });
+    return this.rac;
   }
 
   async #startHelper() {
@@ -250,7 +275,9 @@ export class SamsungLocalPlatform {
       return;
     }
     try {
-      const probe = await this.helper.request('probe', { host: entry.host, port: entry.port }, 180_000);
+      const older = entry.protocol === RAC;
+      const helper = older ? this.#racHelper() : this.helper;
+      const probe = await helper.request('probe', { host: entry.host, port: entry.port, ...(older ? { id: entry.id ?? null } : {}) }, 180_000);
       const deviceId = stableDeviceId(probe.identity);
       if (!deviceId) {
         throw Object.assign(new Error('The appliance did not report a stable device id.'), { code: 'no_identity' });
@@ -341,6 +368,7 @@ export class SamsungLocalPlatform {
       configHost: entry.configHost ?? entry.host,
       mac: entry.mac ?? null,
       name: entry.name ?? null,
+      protocol: entry.protocol ?? null,
       identity: source?.identity ?? null,
       resources: source?.resources ?? null,
       online,
@@ -527,7 +555,7 @@ export class SamsungLocalPlatform {
     }
 
     const link = new DeviceLink({
-      helper: this.helper,
+      helper: entry.protocol === RAC ? this.#racHelper() : this.helper,
       key: deviceId,
       host: entry.host,
       port: entry.port ?? null,
@@ -655,6 +683,7 @@ export class SamsungLocalPlatform {
     if (helper) {
       await helper.stop();
     }
+    await this.rac?.stop();
     fs.rmSync(this.paths.running, { force: true });
   }
 }

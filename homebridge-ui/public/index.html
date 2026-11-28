@@ -349,7 +349,15 @@
       wipeButton: 'Delete data', wipeDone: 'Deleted: ', wipeNothing: 'Nothing to delete.', wipeType: 'Type DELETE to confirm.',
       err_no_local_api: 'No local endpoint answered at this address. Check the IP address, that the appliance is powered and on the same network, and that the Homebridge container uses host networking.',
       err_auth_rejected: 'The appliance refused the automatic certificate. It needs additional credentials that this plugin cannot obtain yet.',
-      err_legacy_http: 'This appliance only offers the older interface on TCP 8888, which is not supported yet.',
+      err_legacy_http: 'This appliance only offers the older interface on TCP 8888. Its support is experimental: pair it below.',
+      rac_badge: 'Experimental support', rac_title: 'An older air conditioner (TCP 8888)',
+      rac_text: 'This air conditioner uses an older interface. Its support is experimental and we improve it together; it does not affect your other appliances.',
+      rac_s1: 'Switch the air conditioner off with its remote, then press "Ask for the token"', rac_s2: 'Switch it on with its remote within 60 seconds', rac_s3: 'The token is kept, and the air conditioner can be added',
+      rac_pair: 'Ask for the token', rac_wait: 'Waiting: switch the air conditioner on with its remote now…', rac_cert: 'Certificate file of your own (optional)', rac_certHint: 'Only when the air conditioner refuses the plugin\'s own certificate: the full path on the Homebridge machine to one PEM file holding the certificate and its key.',
+      rac_report: 'Report a problem', rac_note: 'Experimental: tell us what works and what does not, with the Diagnostics file.',
+      err_token_timeout: 'No token came: the air conditioner was not switched on with its remote within 60 seconds. Try again.',
+      err_token_refused: 'The air conditioner refused to hand out a token.', err_token_port: 'TCP 8889 could not be opened on the Homebridge machine. Homebridge needs host networking for this.',
+      err_cert_refused: 'The air conditioner refused the plugin\'s certificate. A certificate file of your own may be needed (below).', err_token_rejected: 'The air conditioner no longer accepts its token: pair it again.', err_cert_file: 'The certificate file was not found at that path.',
       err_timeout: 'The appliance did not answer in time. If LocalThings or another local integration is connected to it, stop that one for the test: some appliances accept a single local connection.',
       err_connection: 'The connection failed. If another local integration is connected to this appliance, stop it for the test.',
       err_python_missing: 'Python 3 was not found. The official Homebridge Docker image includes it.',
@@ -496,7 +504,15 @@
       wipeButton: 'احذف البيانات', wipeDone: 'تم حذف: ', wipeNothing: 'لم يوجد ما يُحذف.', wipeType: 'اكتب DELETE للتأكيد.',
       err_no_local_api: 'لم يستجب منفذ محلي على هذا العنوان. تحقق من العنوان، ومن تشغيل الجهاز ووجوده على الشبكة نفسها، ومن أن حاوية Homebridge تعمل بوضع شبكة المضيف.',
       err_auth_rejected: 'رفض الجهاز الشهادة التلقائية. يحتاج بيانات اعتماد إضافية يتعذر على الإضافة الحصول عليها حاليًا.',
-      err_legacy_http: 'هذا الجهاز يوفّر الواجهة الأقدم على TCP 8888 فقط، وهي غير مدعومة بعد.',
+      err_legacy_http: 'هذا الجهاز يوفّر الواجهة الأقدم على TCP 8888 فقط. دعمه تجريبي: اقرنه من الأسفل.',
+      rac_badge: 'دعم تجريبي', rac_title: 'مكيف من جيل أقدم (TCP 8888)',
+      rac_text: 'هذا المكيف يعمل بواجهة أقدم. دعمه تجريبي ونحسّنه معًا، ولا يؤثر في بقية أجهزتك.',
+      rac_s1: 'أطفئ المكيف بالريموت، ثم اضغط «اطلب الرمز»', rac_s2: 'شغّل المكيف بالريموت خلال 60 ثانية', rac_s3: 'يُحفظ الرمز، ويمكن إضافة المكيف',
+      rac_pair: 'اطلب الرمز', rac_wait: 'بانتظارك: شغّل المكيف بالريموت الآن…', rac_cert: 'ملف شهادة خاص بك (اختياري)', rac_certHint: 'فقط إذا رفض المكيف شهادة الإضافة: المسار الكامل على جهاز Homebridge لملف PEM واحد يضم الشهادة ومفتاحها.',
+      rac_report: 'أبلغ عن مشكلة', rac_note: 'تجريبي: أخبرنا بما يعمل وما لا يعمل، مع ملف التشخيص.',
+      err_token_timeout: 'لم يصل الرمز: لم يُشغَّل المكيف بالريموت خلال 60 ثانية. حاول مرة أخرى.',
+      err_token_refused: 'رفض المكيف إعطاء الرمز.', err_token_port: 'تعذّر فتح المنفذ TCP 8889 على جهاز Homebridge. يحتاج ذلك وضع شبكة المضيف.',
+      err_cert_refused: 'رفض المكيف شهادة الإضافة. قد تحتاج ملف شهادة خاصًا بك (في الأسفل).', err_token_rejected: 'لم يعد المكيف يقبل رمزه: اقرنه من جديد.', err_cert_file: 'لم يُعثر على ملف الشهادة في هذا المسار.',
       err_timeout: 'لم يستجب الجهاز في الوقت المحدد. إذا كان LocalThings أو تكامل محلي آخر متصلًا به فأوقفه مؤقتًا للاختبار؛ بعض الأجهزة تقبل اتصالًا محليًا واحدًا.',
       err_connection: 'فشل الاتصال. إذا كان تكامل محلي آخر متصلًا بالجهاز فأوقفه مؤقتًا للاختبار.',
       err_python_missing: 'لم يُعثر على Python 3. صورة Homebridge الرسمية على Docker تتضمنه.',
@@ -787,6 +803,7 @@
       <tr><th>${t('support')}</th><td><span class="sl-pill ${supportClass}">${t('support_' + d.support)}</span></td></tr>
       <tr><th>${t('source')}</th><td>${src}</td></tr></tbody></table>`;
     if (d.reason) { html += `<div class="alert alert-warning mt-2 mb-2">${t('reason_' + d.reason)}</div>`; }
+    if (p.protocol === 'rac8888') { html += `<div class="alert alert-warning mt-2 mb-2"><span class="sl-pill sl-warn">${t('rac_badge')}</span> ${t('rac_note')} <a href="${REPO}/issues/new?title=${encodeURIComponent('TCP 8888 air conditioner: ')}" target="_blank" rel="noopener">${t('rac_report')}</a></div>`; }
     if (d.kind === 'airConditioner') {
       const feats = { ...DEFAULTS, ...(existing?.features || {}) };
       const supported = new Set(d.features.filter((r) => r.device === true).map((r) => r.id));
@@ -971,6 +988,7 @@
       box.querySelectorAll('[data-feat]').forEach((el) => { features[el.dataset.feat] = el.checked; });
       const entry = { host: p.host, id: p.deviceId, enabled: true, features };
       if (p.mac) { entry.mac = p.mac; }
+      if (p.protocol) { entry.protocol = p.protocol; }
       const name = $('sl-name').value.trim();
       if (name) { entry.name = name; }
       if (!existing && suggestedKept(sug, name)) { entry.nameSuggested = true; } // a suggestion left as it was is not remembered
@@ -1175,6 +1193,7 @@
     }
     const entry = { host: p.host, id: p.deviceId, enabled: true, features };
     if (p.mac) { entry.mac = p.mac; }
+    if (p.protocol) { entry.protocol = p.protocol; }
     return entry;
   }
 
@@ -1894,9 +1913,32 @@
       const tech = err?.error?.technical;
       const code = err?.error?.code ?? err?.code ?? 'error';
       const techHtml = `<details class="mt-2" open><summary>${t('techDetails')}</summary><pre dir="ltr" style="white-space:pre-wrap;font-size:.78rem;margin:6px 0 0">${esc(JSON.stringify({ code, ...(tech || { raw: err?.message }) }, null, 1))}</pre></details>`;
+      if (code === 'legacy_http' && /^\d{1,3}(\.\d{1,3}){3}$/.test(host)) { racCard(host); return; }
       $('sl-result').innerHTML = `<div class="alert alert-danger mb-0">${esc(errorText(err))}${techHtml}</div>`;
     } finally { homebridge.hideSpinner(); }
   });
+  /** An older air conditioner on TCP 8888 (experimental): pair it with its remote, here. */
+  function racCard(host, problem = '') {
+    $('sl-result').innerHTML = `<div class="sl-card mb-0">
+      <div class="sl-row"><strong>${t('rac_title')}</strong> <span class="sl-pill sl-warn">${t('rac_badge')}</span></div>
+      <p class="sl-muted mt-2 mb-2">${t('rac_text')}</p>
+      <ol class="mb-2"><li>${t('rac_s1')}</li><li>${t('rac_s2')}</li><li>${t('rac_s3')}</li></ol>
+      ${problem ? `<div class="alert alert-danger mb-2">${esc(problem)}</div>` : ''}
+      <div id="sl-rac-wait" class="sl-muted mb-2"></div>
+      <div class="sl-row"><button class="btn btn-primary" id="sl-rac-pair">${t('rac_pair')}</button>
+        <a href="${REPO}/issues/new?title=${encodeURIComponent('TCP 8888 air conditioner: ')}" target="_blank" rel="noopener">${t('rac_report')}</a></div>
+      <details class="mt-2"><summary>${t('rac_cert')}</summary><p class="sl-muted mb-1">${t('rac_certHint')}</p>
+        <input type="text" class="form-control" id="sl-rac-cert" dir="ltr" placeholder="/homebridge/my-ac.pem"></details></div>`;
+    $('sl-rac-pair').addEventListener('click', async () => {
+      $('sl-rac-pair').disabled = true; $('sl-rac-wait').textContent = t('rac_wait');
+      try {
+        lastProbe = await homebridge.request('/rac-pair', { host, certFile: $('sl-rac-cert').value.trim() || null });
+        await refreshStatus();
+      } catch (err) {
+        racCard(host, errorText(err));
+      }
+    });
+  }
   $('sl-wipe').addEventListener('click', async () => {
     if ($('sl-wipe-confirm').value.trim() !== 'DELETE') { homebridge.toast.warning(t('wipeType')); return; }
     try {

@@ -1,0 +1,436 @@
+/**
+ * Experimental: Samsung air conditioners that only offer the older interface on TCP 8888
+ * (HTTPS with a token, roughly the 2016 to 2018 units).
+ *
+ * Written for this plugin from the protocol facts several independent projects describe the
+ * same way (the paths /devices, /devices/0/mode, /devices/0/temperatures/0, /devices/0/wind,
+ * the token asked at /devicetoken/request and sent back to port 8889 once the unit is switched
+ * on). No code of those projects is used: none of them carries a licence. The Samsung client
+ * certificate they ship is not shipped here either: the plugin makes its own, and the owner may
+ * point to a certificate file of their own when a unit refuses it.
+ *
+ * It runs inside the plugin's own process (plain HTTPS needs no engine), so it works the same
+ * with the Python and the JavaScript engine, and it never touches the connection of any other
+ * appliance. The unit's answer is turned into the same resources a newer unit reports, so the
+ * air-conditioner accessory, its tiles and its rules are the ones already in use.
+ */
+import { EventEmitter } from 'node:events';
+import fs from 'node:fs';
+import https from 'node:https';
+import path from 'node:path';
+import { webcrypto } from 'node:crypto';
+import * as x509 from '@peculiar/x509';
+import { readJson, writeJson, ensureDir } from '../storage.js';
+
+x509.cryptoProvider.set(webcrypto);
+
+export const RAC_PORT = 8888;
+export const TOKEN_PORT = 8889;
+export const PROTOCOL = 'rac8888';
+const V = 'x.com.samsung.da.';
+/** The modes both reference projects offer when the unit does not list its own. */
+const DEFAULT_MODES = ['Cool', 'Heat', 'Dry', 'Wind', 'Auto'];
+/** These units speak an old TLS version with old ciphers; allowed for them only. */
+const TLS = { minVersion: 'TLSv1', ciphers: 'DEFAULT:@SECLEVEL=0', rejectUnauthorized: false };
+
+// ------------------------------------------------------------------ translation
+
+/** The unit's /devices answer, as the resources of a newer air conditioner. */
+export function toResources(json) {
+  const d = json?.Devices?.[0] ?? {};
+  const t = d.Temperatures?.[0] ?? {};
+  const w = d.Wind ?? {};
+  const out = {
+    '/power/vs/0': { [`${V}power`]: d.Operation?.power ?? null },
+    '/mode/vs/0': {
+      [`${V}modes`]: list(d.Mode?.modes),
+      [`${V}supportedModes`]: list(d.Mode?.supportedModes).length ? list(d.Mode.supportedModes) : DEFAULT_MODES,
+      [`${V}options`]: list(d.Mode?.options),
+    },
+    '/temperatures/vs/0': {
+      [`${V}items`]: [{
+        [`${V}id`]: '0',
+        [`${V}current`]: t.current ?? null,
+        [`${V}desired`]: t.desired ?? null,
+        [`${V}unit`]: t.unit ?? 'Celsius',
+        [`${V}minimum`]: t.minimum ?? 16,
+        [`${V}maximum`]: t.maximum ?? 30,
+      }],
+    },
+    '/airflow/vs/0': {
+      [`${V}speedLevel`]: String(w.speedLevel ?? 0),
+      [`${V}direction`]: w.direction ?? 'Fix',
+    },
+  };
+  const name = d.Name ?? d.ModelInformation?.modelNumber ?? null;
+  if (name) {
+    out['/information/vs/0'] = { [`${V}description`]: String(name) };
+  }
+  return out;
+}
+
+/** One write of the air-conditioner rules, as the unit's own request; null when it has none. */
+export function toRequest(writePath, body = {}) {
+  const p = (writePath ?? []).join('/');
+  if (p === 'power/vs/0' && body[`${V}power`]) {
+    return { method: 'PUT', path: '/devices/0', json: { Operation: { power: body[`${V}power`] } } };
+  }
+  if (p === 'mode/vs/0' && Array.isArray(body[`${V}modes`])) {
+    return { method: 'PUT', path: '/devices/0/mode', json: { modes: body[`${V}modes`] } };
+  }
+  if (p === 'mode/vs/0' && Array.isArray(body[`${V}options`])) {
+    return { method: 'PUT', path: '/devices/0/mode', json: { options: body[`${V}options`] } };
+  }
+  if (p === 'temperatures/vs/0') {
+    const desired = Number(body[`${V}items`]?.[0]?.[`${V}desired`]);
+    return Number.isFinite(desired) ? { method: 'PUT', path: '/devices/0/temperatures/0', json: { desired } } : null;
+  }
+  if (p === 'airflow/vs/0' && `${V}speedLevel` in body) {
+    const speedLevel = Number(body[`${V}speedLevel`]);
+    return Number.isFinite(speedLevel) ? { method: 'PUT', path: '/devices/0/wind', json: { speedLevel } } : null;
+  }
+  if (p === 'airflow/vs/0' && body[`${V}direction`]) {
+    return { method: 'PUT', path: '/devices/0/wind', json: { direction: body[`${V}direction`] } };
+  }
+  return null;
+}
+
+/** A stable identity: by MAC address when the network knows it, else by address. */
+export function identityOf(json, { host, mac } = {}) {
+  const tail = mac ? mac.replace(/[^0-9a-fA-F]/g, '').toLowerCase() : String(host ?? '').replace(/[^0-9a-zA-Z]/g, '-');
+  const d = json?.Devices?.[0] ?? {};
+  return {
+    di: `rac-${tail}`,
+    types: ['oic.d.airconditioner'],
+    platformModel: d.ModelInformation?.modelNumber ?? d.Name ?? 'Samsung air conditioner (TCP 8888)',
+    protocol: PROTOCOL,
+  };
+}
+
+function list(v) {
+  return Array.isArray(v) ? v : v === undefined || v === null ? [] : [v];
+}
+
+/** The MAC address the system last saw at this address (Linux), or null. */
+export function arpMac(host, file = '/proc/net/arp') {
+  try {
+    const line = fs.readFileSync(file, 'utf8').split('\n').find((l) => l.split(/\s+/)[0] === host);
+    const mac = line?.split(/\s+/)[3];
+    return mac && mac !== '00:00:00:00:00:00' ? mac.toLowerCase() : null;
+  } catch {
+    return null;
+  }
+}
+
+// ------------------------------------------------------------------ credentials and tokens
+
+/**
+ * The client certificate: the owner's own file when one is set, else one the plugin makes once.
+ * A file holds the certificate and its private key, both in PEM.
+ */
+export async function racCredentials(dir, certFile = null) {
+  if (certFile) {
+    const pem = fs.readFileSync(certFile, 'utf8');
+    return { cert: pem, key: pem, own: true };
+  }
+  const file = path.join(dir, 'rac-client.pem');
+  if (fs.existsSync(file)) {
+    const pem = fs.readFileSync(file, 'utf8');
+    return { cert: pem, key: pem, own: false };
+  }
+  // RSA, which these old TLS versions all take.
+  const alg = { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' };
+  const keys = await webcrypto.subtle.generateKey(alg, true, ['sign', 'verify']);
+  const cert = await x509.X509CertificateGenerator.createSelfSigned({
+    serialNumber: '01',
+    name: 'CN=homebridge-samsung-local',
+    notBefore: new Date(Date.now() - 24 * 3600 * 1000),
+    notAfter: new Date(Date.now() + 20 * 365 * 24 * 3600 * 1000),
+    signingAlgorithm: alg,
+    keys,
+  });
+  const pkcs8 = Buffer.from(await webcrypto.subtle.exportKey('pkcs8', keys.privateKey)).toString('base64');
+  const keyPem = `-----BEGIN PRIVATE KEY-----\n${pkcs8.match(/.{1,64}/g).join('\n')}\n-----END PRIVATE KEY-----\n`;
+  const pem = `${cert.toString('pem')}\n${keyPem}`;
+  ensureDir(dir);
+  fs.writeFileSync(file, pem, { mode: 0o600 });
+  return { cert: pem, key: pem, own: false };
+}
+
+/** Tokens live beside the other credentials, never in the settings or the log. */
+export function readTokens(paths) {
+  return readJson(paths.racTokens, {}) ?? {};
+}
+
+export function saveToken(paths, deviceId, value) {
+  const all = readTokens(paths);
+  all[deviceId] = { ...all[deviceId], ...value, savedAt: Date.now() };
+  writeJson(paths.racTokens, all);
+  try { fs.chmodSync(paths.racTokens, 0o600); } catch { /* best effort */ }
+}
+
+export function tokenFor(paths, { id = null, host = null } = {}) {
+  const all = readTokens(paths);
+  if (id && all[id]) {
+    return { deviceId: id, ...all[id] };
+  }
+  const found = Object.entries(all).find(([, v]) => v.host === host);
+  return found ? { deviceId: found[0], ...found[1] } : null;
+}
+
+// ------------------------------------------------------------------ HTTPS
+
+function fail(code, message) {
+  return Object.assign(new Error(message), { code });
+}
+
+/** One request to the unit. Resolves { status, body }; rejects with a code on no answer. */
+export function racRequest({ host, port = RAC_PORT, method = 'GET', path: p, json = null, token = null, headers = {}, cred, timeoutMs = 8000 }) {
+  return new Promise((resolve, reject) => {
+    const data = json === null ? null : Buffer.from(JSON.stringify(json));
+    const req = https.request({
+      host, port, method, path: p, ...TLS, cert: cred?.cert, key: cred?.key, agent: false, timeout: timeoutMs,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(data ? { 'Content-Length': data.length } : {}),
+        ...headers,
+      },
+    }, (res) => {
+      const chunks = [];
+      res.on('data', (c) => chunks.push(c));
+      res.on('end', () => {
+        const text = Buffer.concat(chunks).toString('utf8');
+        let body = null;
+        try { body = text ? JSON.parse(text) : null; } catch { body = null; }
+        resolve({ status: res.statusCode, body });
+      });
+    });
+    req.on('timeout', () => req.destroy(fail('timeout', 'The air conditioner did not answer in time.')));
+    req.on('error', (err) => {
+      if (err.code === 'timeout') {
+        reject(err);
+      } else if (/ECONNREFUSED|EHOSTUNREACH|ENETUNREACH/.test(err.code ?? '')) {
+        reject(fail('connection', `No answer on TCP ${port}: ${err.code}.`));
+      } else if (/alert|handshake|certificate|SSL|TLS/i.test(err.message)) {
+        reject(fail('cert_refused', `The air conditioner refused the secure connection (${err.message}). A certificate file of your own may be needed.`));
+      } else {
+        reject(fail('connection', err.message));
+      }
+    });
+    if (data) {
+      req.write(data);
+    }
+    req.end();
+  });
+}
+
+/**
+ * Ask the unit for its token. The unit answers once it is switched on with its remote: it sends
+ * the token back to this computer on TCP 8889 (and some send it in the answer itself).
+ */
+export function requestToken({ host, port = RAC_PORT, cred, timeoutMs = 60_000, listenPort = TOKEN_PORT, onListening } = {}) {
+  return new Promise((resolve, reject) => {
+    let done = false;
+    const finish = (err, token) => {
+      if (done) { return; }
+      done = true;
+      clearTimeout(timer);
+      server.close();
+      err ? reject(err) : resolve(token);
+    };
+    const server = https.createServer({ ...TLS, cert: cred.cert, key: cred.key }, (req, res) => {
+      const chunks = [];
+      req.on('data', (c) => chunks.push(c));
+      req.on('end', () => {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end('{}');
+        try {
+          const token = JSON.parse(Buffer.concat(chunks).toString('utf8'))?.DeviceToken;
+          if (token) { finish(null, String(token)); }
+        } catch { /* not the token */ }
+      });
+    });
+    server.on('error', (err) => finish(fail('token_port', `TCP ${listenPort} could not be opened here (${err.code ?? err.message}). Homebridge needs host networking.`)));
+    const timer = setTimeout(() => finish(fail('token_timeout', 'No token came: the air conditioner was not switched on with its remote in time.')), timeoutMs);
+    server.listen(listenPort, () => {
+      onListening?.();
+      racRequest({ host, port, method: 'POST', path: '/devicetoken/request', cred, headers: { DeviceToken: 'xxxxxxxxxxx' }, timeoutMs })
+        .then(({ status, body }) => {
+          if (body?.DeviceToken) {
+            finish(null, String(body.DeviceToken));
+          } else if (status >= 400) {
+            finish(fail('token_refused', `The air conditioner refused to hand out a token (HTTP ${status}).`));
+          }
+        })
+        .catch((err) => { if (err.code !== 'timeout') { finish(err); } });
+    });
+  });
+}
+
+// ------------------------------------------------------------------ the link's other end
+
+const STALL_AFTER = 1; // "No Response" at the first silent reading, as for the other appliances
+const OFFLINE_AFTER = 3;
+
+/**
+ * Speaks the helper's language (probe, open, close, write, refresh; state and status events) for
+ * the units on TCP 8888, so the same DeviceLink and accessory carry them.
+ */
+export class RacHelper extends EventEmitter {
+  constructor({ paths, log = console, timeoutMs = 8000, readAfterWriteMs = 2000 } = {}) {
+    super();
+    this.paths = paths;
+    this.log = log;
+    this.timeoutMs = timeoutMs;
+    this.readAfterWriteMs = readAfterWriteMs;
+    this.running = true;
+    this.workers = new Map();
+  }
+
+  async #cred(auth) {
+    return racCredentials(this.paths.credentials, auth?.certFile ?? null);
+  }
+
+  async request(op, params = {}) {
+    switch (op) {
+      case 'probe': return this.#probe(params);
+      case 'open': return this.#open(params);
+      case 'close': return this.#close(params.key);
+      case 'refresh': {
+        const w = this.workers.get(params.key);
+        if (w) { w.soon(Number(params.delay) * 1000 || 0); }
+        return { scheduled: Boolean(w) };
+      }
+      case 'write': return this.#write(params);
+      default: throw fail('bad_request', `unknown op ${op}`);
+    }
+  }
+
+  async #probe({ host, port = null, id = null }) {
+    const auth = tokenFor(this.paths, { id, host });
+    if (!auth?.token) {
+      throw fail('legacy_http', 'This air conditioner uses the older TCP 8888 interface and is not paired yet: pair it in the plugin settings.');
+    }
+    const cred = await this.#cred(auth);
+    const { status, body } = await racRequest({ host, port: port ?? RAC_PORT, path: '/devices', token: auth.token, cred, timeoutMs: this.timeoutMs });
+    if (status === 401 || status === 403) {
+      throw fail('token_rejected', 'The air conditioner no longer accepts its token: pair it again in the plugin settings.');
+    }
+    if (status >= 400 || !body?.Devices) {
+      throw fail('connection', `The air conditioner answered HTTP ${status} without its state.`);
+    }
+    const mac = arpMac(host);
+    const identity = { ...identityOf(body, { host, mac }), di: auth.deviceId };
+    return { host, port: port ?? RAC_PORT, mac, identity, resources: toResources(body), protocol: PROTOCOL };
+  }
+
+  async #open({ key, host, port = null, pollInterval = 5 }) {
+    await this.#close(key);
+    const worker = new RacWorker(this, { key, host, port: port ?? RAC_PORT, pollMs: Math.max(1, Number(pollInterval) || 5) * 1000 });
+    this.workers.set(key, worker);
+    worker.start();
+    return { opened: key };
+  }
+
+  async #close(key) {
+    const w = this.workers.get(key);
+    if (w) {
+      w.stop();
+      this.workers.delete(key);
+    }
+    return { closed: Boolean(w) };
+  }
+
+  async #write({ key, path: writePath, body }) {
+    const w = this.workers.get(key);
+    if (!w) {
+      throw fail('unknown_device', 'No such device is open.');
+    }
+    const r = toRequest(writePath, body);
+    if (!r) {
+      return { accepted: false, code: 'unsupported', detail: 'not available over the older interface' };
+    }
+    const auth = tokenFor(this.paths, { id: key, host: w.host });
+    const { status } = await racRequest({ host: w.host, port: w.port, ...r, token: auth?.token, cred: await this.#cred(auth), timeoutMs: this.timeoutMs });
+    w.soon(this.readAfterWriteMs);
+    return status < 300 ? { accepted: true, code: String(status) } : { accepted: false, code: String(status) };
+  }
+
+  async stop() {
+    this.running = false;
+    for (const key of [...this.workers.keys()]) {
+      await this.#close(key);
+    }
+  }
+
+  /** Used by the workers. */
+  async read(worker) {
+    const auth = tokenFor(this.paths, { id: worker.key, host: worker.host });
+    const started = Date.now();
+    const { status, body } = await racRequest({ host: worker.host, port: worker.port, path: '/devices', token: auth?.token, cred: await this.#cred(auth), timeoutMs: this.timeoutMs });
+    if (status === 401 || status === 403) {
+      throw fail('token_rejected', 'The air conditioner no longer accepts its token: pair it again in the plugin settings.');
+    }
+    if (!body?.Devices) {
+      throw fail('connection', `HTTP ${status} without the state`);
+    }
+    return { resources: toResources(body), readMs: Date.now() - started };
+  }
+}
+
+class RacWorker {
+  constructor(owner, { key, host, port, pollMs }) {
+    Object.assign(this, { owner, key, host, port, pollMs });
+    this.failures = 0;
+    this.online = false;
+    this.timer = null;
+    this.stopped = false;
+    this.busy = false;
+  }
+
+  start() {
+    this.soon(0);
+  }
+
+  stop() {
+    this.stopped = true;
+    clearTimeout(this.timer);
+  }
+
+  soon(ms) {
+    if (this.stopped) { return; }
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.#tick(), ms);
+    this.timer.unref?.();
+  }
+
+  async #tick() {
+    if (this.stopped || this.busy) { return; }
+    this.busy = true;
+    try {
+      const { resources, readMs } = await this.owner.read(this);
+      if (this.stopped) { return; }
+      this.failures = 0;
+      if (!this.online) {
+        this.online = true;
+        this.owner.emit('status', { ev: 'status', key: this.key, online: true, host: this.host, port: this.port, mac: arpMac(this.host),
+          identity: { di: this.key, types: ['oic.d.airconditioner'], protocol: PROTOCOL } });
+      }
+      this.owner.emit('state', { ev: 'state', key: this.key, resources, readMs });
+    } catch (err) {
+      if (this.stopped) { return; }
+      this.failures += 1;
+      const error = { code: err.code ?? 'connection', message: err.message, stage: 'reading' };
+      if (this.failures === STALL_AFTER && this.online) {
+        this.owner.emit('status', { ev: 'status', key: this.key, online: false, error: { ...error, stalled: true } });
+      } else if (this.failures === OFFLINE_AFTER || (!this.online && this.failures === STALL_AFTER)) {
+        this.owner.emit('status', { ev: 'status', key: this.key, online: false, error });
+      }
+      if (this.failures >= STALL_AFTER) { this.online = false; }
+    } finally {
+      this.busy = false;
+      this.soon(this.pollMs);
+    }
+  }
+}

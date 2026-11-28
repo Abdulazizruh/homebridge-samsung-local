@@ -32,7 +32,7 @@ Local, cloud-free control of Samsung appliances from Apple Home: air conditioner
 
 [العربية](README.ar.md)
 
-> **Status: 1.9.14. Tested on real appliances.** Running daily in one home on five air conditioners from two model families (`ARTIK051_PRAC_20K` and `TP1X_DA-AC-RAC-01001`), one washer (`WA80F16B9CYL`) and four TVs (`UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D`), with Homebridge in Docker on a Raspberry Pi. The plugin shows the features your own appliance reports, so the result depends on the target appliance. See [What has been tested](#what-has-been-tested).
+> **Status: 1.9.15. Tested on real appliances.** Running daily in one home on five air conditioners from two model families (`ARTIK051_PRAC_20K` and `TP1X_DA-AC-RAC-01001`), one washer (`WA80F16B9CYL`) and four TVs (`UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D`), with Homebridge in Docker on a Raspberry Pi. The plugin shows the features your own appliance reports, so the result depends on the target appliance. See [What has been tested](#what-has-been-tested).
 > Unofficial project. Not affiliated with, endorsed by or supported by Samsung.
 
 ## What it does
@@ -63,7 +63,7 @@ Local, cloud-free control of Samsung appliances from Apple Home: air conditioner
 | Robot vacuums | **Trial, not yet tried on a real one** | Battery; the filters in the Eve app. One trial switch: on starts a run, off sends the robot back to its station |
 | Ovens, ranges, microwaves, cooktops | **Trial, shown only** | Door, temperature and a "running" sensor. Never commanded |
 | Any other Samsung appliance | **Whatever it reports that the plugin knows** | Shown the same way; otherwise listed for diagnostics |
-| Older appliances with only TCP 8888 | **Not supported** | Detected and reported |
+| Older air conditioners with only TCP 8888 | **Experimental, not yet tried on a real one** | Paired in the settings with the remote; the same thermostat and fan tiles. See [Older air conditioners](#older-air-conditioners-tcp-8888-experimental) |
 | Appliances that refuse the automatic certificate | **Not supported** | Detected and reported with the reason |
 
 Readings are sensors from the first day. Controls of these new types carry the word **trial** in the settings: they are built from recorded appliances of the same families, and none has been confirmed on a real one by this project yet. Each can be removed from Apple Home by unticking it, and each has a **Not working?** button that opens a ready report.
@@ -200,6 +200,22 @@ The settings list your appliances by kind: air conditioners, laundry, TVs, and t
 The open card holds everything for that appliance: its name with a pencil to rename it in place, address, energy, Options, Change IP, Diagnostics, On, and Remove, which asks twice. A change inside the options is not saved until you press Save or Update; until then a bar at the bottom says so, with Undo.
 
 <p><img src="assets/screenshots/device-card.png" alt="An opened appliance card with its buttons, and below it the bar for changes not saved yet, with Undo and Save" width="320"></p>
+
+### Older air conditioners (TCP 8888, experimental)
+
+Samsung air conditioners from about 2016 to 2018 may offer only an older interface on TCP 8888. The settings say so when you check one, and offer to pair it:
+
+1. Switch the air conditioner off with its remote, then press **Ask for the token**.
+2. Switch it on with its remote within 60 seconds: it hands its token to the plugin.
+3. Add it as usual. It appears with the same thermostat and fan tiles as any air conditioner, and is marked **Experimental support**.
+
+What to know:
+
+- **Experimental, in the official release:** built from the protocol several independent projects describe the same way, tested here against a stand-in unit, and not yet on a real one. We improve it together: **Report a problem** opens a ready report, and the Diagnostics file helps most.
+- **It never affects your other appliances:** it runs on its own, in the plugin's process, for these units only (they speak an old TLS version, allowed for them alone). It works the same with either engine.
+- **Pairing needs TCP 8889 on the Homebridge machine** (host networking), where the unit sends its token. The token is kept with the plugin's credentials, never in the settings or the log.
+- **The certificate:** the plugin first offers a certificate of its own. Older projects ship a client certificate issued by Samsung; this plugin does not, since nothing allows passing it on. If a unit refuses the plugin's certificate, the settings take the path to a certificate file of your own, under **Certificate file of your own**.
+- **The official way:** Samsung's way to control an air conditioner from a phone is the SmartThings app. Some of these older units are not supported there, which is why this option exists.
 
 ### Testing beside LocalThings
 

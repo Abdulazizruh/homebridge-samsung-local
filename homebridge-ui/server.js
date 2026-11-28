@@ -11,6 +11,7 @@ import QRCode from 'qrcode-svg';
 import { scanNetwork, tidyName } from '../src/scan.js';
 import { rememberNames } from '../src/names.js';
 import { matchDevices, mergeImports, readSmartThings } from '../src/smartthings.js';
+import { PROTOCOL as RAC, RacHelper, arpMac, identityOf, racCredentials, racRequest, requestToken, saveToken, toResources, tokenFor } from '../src/legacy/rac.js';
 
 const OLD_PLUGIN = 'homebridge-smartthings-oauth';
 
@@ -27,6 +28,7 @@ class UiServer extends HomebridgePluginUiServer {
     this.onRequest('/wipe', (payload) => this.wipe(payload));
     this.onRequest('/saved-devices', () => this.savedDevices());
     this.onRequest('/tv-pair', (payload) => this.tvPair(payload));
+    this.onRequest('/rac-pair', (payload) => this.racPair(payload));
     this.onRequest('/tv-text', (payload) => this.tvText(payload));
     this.onRequest('/remove-runtime', () => this.removeRuntime());
     this.onRequest('/scan', (payload) => this.scan(payload));
@@ -177,6 +179,7 @@ class UiServer extends HomebridgePluginUiServer {
       pushes: snap.pushes ?? null,
       engine: snap.engine ?? null,
       updatedAt: snap.updatedAt ?? null,
+      protocol: snap.protocol ?? snap.identity?.protocol ?? null,
       source,
       described,
     };
@@ -250,9 +253,59 @@ class UiServer extends HomebridgePluginUiServer {
         host, mac: result.mac ?? typedMac ?? null, identity: result.identity, resources: result.resources, online: true, updatedAt: Date.now(),
       }, 'probe');
     } catch (err) {
+      if (err.code === 'legacy_http') {
+        // The older TCP 8888 interface (experimental): read it directly when it is paired already.
+        return this.racProbe(host, err);
+      }
       return this.fail(err);
     } finally {
       await helper?.stop();
+    }
+  }
+
+  /** An air conditioner on the older TCP 8888 interface: its reading, once it has a token. */
+  async racProbe(host, cause) {
+    if (!tokenFor(this.paths, { host })?.token) {
+      return this.fail(cause); // the page offers to pair it
+    }
+    try {
+      const probe = await new RacHelper({ paths: this.paths }).request('probe', { host });
+      this.lastProbes.set(host, { identity: probe.identity, resources: probe.resources });
+      return this.present({ host, mac: probe.mac, identity: probe.identity, resources: probe.resources, online: true, updatedAt: Date.now(), protocol: RAC }, 'probe');
+    } catch (err) {
+      return this.fail(err);
+    }
+  }
+
+  /**
+   * Pair an air conditioner on the older TCP 8888 interface (experimental): ask for its token, which
+   * it hands out once it is switched on with its remote, then read it once. The token is kept with
+   * the plugin's credentials, never in the settings.
+   */
+  async racPair({ host, certFile = null } = {}) {
+    if (typeof host !== 'string' || !/^\d{1,3}(\.\d{1,3}){3}$/.test(host.trim())) {
+      throw new RequestError('Enter a valid IP address.', { code: 'bad_host' });
+    }
+    host = host.trim();
+    const file = typeof certFile === 'string' && certFile.trim() ? certFile.trim() : null;
+    if (file && !fs.existsSync(file)) {
+      throw new RequestError('The certificate file was not found at that path.', { code: 'cert_file' });
+    }
+    try {
+      const cred = await racCredentials(this.paths.credentials, file);
+      const token = await requestToken({ host, cred, timeoutMs: 60_000 });
+      const { status, body } = await racRequest({ host, path: '/devices', token, cred });
+      if (status >= 400 || !body?.Devices) {
+        throw Object.assign(new Error(`The air conditioner gave a token but answered HTTP ${status} to the first reading.`), { code: 'connection' });
+      }
+      const mac = arpMac(host);
+      const identity = identityOf(body, { host, mac });
+      saveToken(this.paths, identity.di, { host, token, ...(file ? { certFile: file } : {}) });
+      const resources = toResources(body);
+      this.lastProbes.set(host, { identity, resources });
+      return this.present({ host, mac, identity, resources, online: true, updatedAt: Date.now(), protocol: RAC }, 'probe');
+    } catch (err) {
+      return this.fail(err);
     }
   }
 

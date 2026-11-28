@@ -2,6 +2,28 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.9.15
+
+Experimental support for older Samsung air conditioners that offer only the TCP 8888 interface, inside the official release. Nothing changes for the appliances you have. Your settings, pairings and accessories are kept as they are.
+
+- **Pair it in the settings with its remote.** Checking such a unit now offers to pair it: switch it off with the remote, press **Ask for the token**, then switch it on with the remote within 60 seconds. It is added as any air conditioner, with the same thermostat and fan tiles, and is marked **Experimental support**, with **Report a problem** beside it.
+- **Built on the protocol, not on borrowed code.** Several independent projects describe this interface the same way; none carries a licence, so none of their code is used. The Samsung client certificate they ship is not shipped either: the plugin makes its own, and a unit that refuses it can be given a certificate file of your own.
+- **Kept apart.** It runs in the plugin's own process for these units only (plain HTTPS, so it works the same with either engine), with the old TLS version they need allowed for them alone. The engine never sees them, and no other appliance's connection changes.
+- **The same behaviour as the others:** "No Response" at the first silent reading, the second try of a power command, the daily line.
+- **Tested against a stand-in unit**, the old TLS 1.0 with a client certificate included; not yet on a real one. The token is kept with the credentials, never in the settings or the log.
+- **The README** has a section on it, and names the official way: the SmartThings app, where the unit is supported there.
+
+**بالعربية**
+
+دعم تجريبي لمكيفات سامسونج الأقدم التي لا توفر إلا الواجهة على المنفذ TCP 8888، داخل الإصدار الرسمي. لا يتغير شيء في أجهزتك الحالية. إعداداتك واقتراناتك وأجهزتك في Apple Home تبقى كما هي.
+
+- **يُقرن من الإعدادات بالريموت.** فحص مكيف كهذا يعرض الآن اقترانه: أطفئه بالريموت، واضغط **اطلب الرمز**، ثم شغّله بالريموت خلال 60 ثانية. يُضاف كأي مكيف ببطاقتي الثرموستات والمروحة نفسها، وعليه وسم **دعم تجريبي** وبجانبه **أبلغ عن مشكلة**.
+- **مبني على طريقة الاتصال، ولم يُنقل كود من أحد.** عدة مشاريع مستقلة تصف هذه الواجهة بالطريقة نفسها، ولا يحمل أي منها ترخيصًا، فلم يُستخدم شيء من كودها. ولا تُرفق شهادة العميل التي تنشرها تلك المشاريع وهي صادرة من سامسونج، بل تولّد الإضافة شهادتها بنفسها. وإن رفضها المكيف، يمكن إعطاؤه ملف شهادة خاصًا بك.
+- **معزول عن الباقي.** يعمل داخل الإضافة لهذه المكيفات وحدها (اتصال HTTPS عادي، فيعمل بالطريقة نفسها مع أي من المحركين)، ويُسمح بإصدار التشفير القديم الذي تحتاجه لها وحدها. ولا يراها المحرك، ولا يتغير اتصال أي جهاز آخر.
+- **السلوك نفسه كبقية الأجهزة:** «لا يستجيب» عند أول قراءة بلا جواب، والمحاولة الثانية لأمر التشغيل، والسطر اليومي.
+- **اختُبر على جهاز محاكٍ**، ومنه التشفير القديم TLS 1.0 مع شهادة العميل، ولم يُجرَّب بعد على جهاز حقيقي. ويُحفظ الرمز مع بيانات الاقتران، ولا يظهر في الإعدادات ولا في السجل.
+- **الدليل** فيه فقرة عنه، ويذكر الطريقة الرسمية: تطبيق SmartThings، إن كان المكيف مدعومًا فيه.
+
 ## 1.9.14
 
 An appliance that stops answering shows "No Response" within seconds, on every tile, as Apple Home shows any accessory it cannot reach. Your settings, pairings and accessories are kept as they are.

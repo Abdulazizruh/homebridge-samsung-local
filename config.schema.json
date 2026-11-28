@@ -347,6 +347,12 @@
               "title": "Model",
               "type": "string"
             },
+            "protocol": {
+              "title": "Interface (set by the settings page)",
+              "description": "rac8888: an older air conditioner on TCP 8888, experimental. Leave empty for every other appliance.",
+              "type": "string",
+              "enum": ["rac8888"]
+            },
             "cycleStyle": {
               "title": "Laundry: how the cycle tile behaves",
               "type": "string",
