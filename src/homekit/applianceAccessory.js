@@ -305,7 +305,9 @@ export class ApplianceAccessory {
       this.#push();
       return;
     }
-    if (error?.code === 'helper_down') {
+    if (error?.stalled) {
+      this.log.info(`[${this.displayName}] stopped answering; Apple Home shows it as not responding until it answers again.`);
+    } else if (error?.code === 'helper_down') {
       this.log.debug?.(`[${this.displayName}] not reachable${failureText(error)}.`);
     } else if (error?.code === 'timeout' && error?.stage === 'session') {
       this.log.info(`[${this.displayName}] does not answer${failureText(error)}. It may be switched off at the wall; it connects by itself when it is back.`);

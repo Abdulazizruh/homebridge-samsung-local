@@ -750,7 +750,9 @@ export class WasherAccessory {
       this.#push();
       return;
     }
-    if (error?.code === 'helper_down') { // every appliance at once: the platform says it in one line
+    if (error?.stalled) {
+      this.log.info(`[${this.displayName}] stopped answering; Apple Home shows it as not responding until it answers again.`);
+    } else if (error?.code === 'helper_down') { // every appliance at once: the platform says it in one line
       this.log.debug?.(`[${this.displayName}] not reachable${failureText(error)}.`);
     } else if (error?.code === 'timeout' && error?.stage === 'session') {
       // Silence from the start is the everyday case of an appliance switched off at the wall:
@@ -759,14 +761,15 @@ export class WasherAccessory {
     } else {
       this.log.warn(`[${this.displayName}] not reachable${failureText(error)}. Will keep retrying.`);
     }
-    const { Characteristic, HapStatusError, HAPStatus } = this.hap;
-    if (this.cycleStyle !== 'sensor') {
-      this.services.get('cycle')?.updateCharacteristic(Characteristic.Active,
-        new HapStatusError(HAPStatus.SERVICE_COMMUNICATION_FAILURE));
-    }
-    if (!this.services.has('cycle') || this.cycleStyle === 'sensor') {
-      this.services.get('finished')?.updateCharacteristic(Characteristic.OccupancyDetected,
-        new HapStatusError(HAPStatus.SERVICE_COMMUNICATION_FAILURE));
+    // "No Response" on every tile of the washer, as Apple Home shows an accessory it cannot reach;
+    // the next reading puts the real values back.
+    const { Characteristic: C, HapStatusError, HAPStatus } = this.hap;
+    const main = [C.Active, C.LockCurrentState, C.On, C.OccupancyDetected, C.CurrentRelativeHumidity];
+    for (const service of new Set(this.services.values())) {
+      const kind = main.find((c) => service.testCharacteristic(c));
+      if (kind) {
+        service.updateCharacteristic(kind, new HapStatusError(HAPStatus.SERVICE_COMMUNICATION_FAILURE));
+      }
     }
   }
 

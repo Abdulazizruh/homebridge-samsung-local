@@ -697,6 +697,13 @@ class DeviceWorker {
         if (attempt === READ_RETRIES || this.stopping || classify(err).code !== 'timeout') {
           throw err;
         }
+        if (attempt === 0) {
+          // Said at the first silent reading, not after the last: Apple Home then shows
+          // "No Response" within seconds instead of a tile that looks fine while every
+          // command fails. The session is kept; the next answer brings it back.
+          emit({ ev: 'status', key: this.key, online: false,
+            error: { code: 'timeout', stage: 'reading', stalled: true, message: 'no answer to a reading; still trying' } });
+        }
         await sleep(READ_RETRY_PAUSE_MS);
       }
     }

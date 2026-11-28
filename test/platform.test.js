@@ -773,6 +773,22 @@ test('washer choice groups: kept across a restart with the option on, removed wh
   assert.deepEqual(third.platform.api.unregistered.map((a) => a.displayName), ['Washer Rinse']);
 });
 
+test('washer not reachable: every tile says "No Response", as Apple Home shows an accessory it cannot reach', async (t) => {
+  const W = fixture('washer_topload').identity.di;
+  const { platform } = await boot({ devices: [{ host: '10.0.0.9', fixture: fixturePath('washer_topload') }], config: { devices: [{ host: '10.0.0.9', name: 'Washer' }] } });
+  t.after(() => platform.stop());
+  await online(platform, W);
+  const { handler } = platform.devices.get(W);
+  const C = platform.api.hap.Characteristic;
+  const main = [C.Active, C.LockCurrentState, C.On, C.OccupancyDetected, C.CurrentRelativeHumidity];
+  const codes = () => [...new Set(handler.services.values())].map((s) => s.getCharacteristic(main.find((c) => s.testCharacteristic(c))).statusCode);
+  assert.ok(codes().length >= 2);
+  await platform.helper.request('sim', { key: W, action: 'offline' });
+  await waitFor(() => codes().every((c) => c === -70402));
+  await platform.helper.request('sim', { key: W, action: 'online' });
+  await waitFor(() => codes().every((c) => c === 0));
+});
+
 test('washer: extras stay away by default, and the not-used list names only what is not read', async () => {
   const fx = fixture('washer_topload');
   const described = describeDevice(fx.identity, fx.resources);
@@ -1200,6 +1216,8 @@ async function powerRetryCase(t, refuse) {
   const { handler, link } = platform.devices.get(DI);
   const C = platform.api.hap.Characteristic;
   const outcomes = [];
+  const availability = [];
+  link.on('availability', (on, err) => availability.push([on, err]));
   link.on('commandOutcome', (o) => outcomes.push(o));
   const lines = [];
   const info = handler.log.info;
@@ -1213,7 +1231,7 @@ async function powerRetryCase(t, refuse) {
   await (wasOn ? target.handleSetRequest(C.TargetHeatingCoolingState.OFF) : fan.handleSetRequest(1));
   await waitFor(() => handler.model.state.power === !wasOn, 8000);
   await new Promise((r) => setTimeout(r, 2000));
-  return { outcomes, lines, sent: (await writes()) - before, platform };
+  return { outcomes, lines, sent: (await writes()) - before, platform, availability };
 }
 
 test('power: a good link sends one command and nothing more, so nothing waits on a retry', async (t) => {
@@ -1264,8 +1282,10 @@ test('power: changed at the remote while the second try waits, the plugin does n
 });
 
 test('power: a timeout is sent once more by itself, once the appliance answers', async (t) => {
-  const { outcomes, lines, sent } = await powerRetryCase(t, 'timeout-once');
+  const { outcomes, lines, sent, availability } = await powerRetryCase(t, 'timeout-once');
   assert.equal(sent, 2, 'the first timed out, the second went through; no third');
+  // The silence shows at once as "No Response", and the next reading brings the unit back.
+  assert.deepEqual(availability.map(([on, err]) => [on, err?.stage ?? null, err?.stalled ?? null]), [[false, 'command', true], [true, null, null]]);
   assert.deepEqual(outcomes, ['retried-ok']);
   assert.ok(lines.some((m) => /did not get through .*sending it once more/.test(m)));
 });

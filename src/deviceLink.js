@@ -257,6 +257,11 @@ export class DeviceLink extends EventEmitter {
           }
           this.#timed(Date.now() - started);
         } catch (err) {
+          if (err.code === 'timeout' && this.online) {
+            // A command with no answer is the surest sign the appliance is gone for now: shown at
+            // once, so nobody presses again into the silence. The next reading brings it back.
+            this.#setOnline(false, { code: 'timeout', stage: 'command', stalled: true, message: 'no answer to a command; still trying' });
+          }
           throw new CommandError(err.code ?? 'error', err.message);
         }
         if (!result.accepted) {

@@ -855,6 +855,13 @@ class DeviceWorker(threading.Thread):
                 if (attempt == READ_RETRIES or self._stopping.is_set()
                         or classify(exc).get("code") != "timeout"):
                     raise
+                if attempt == 0:
+                    # Said at the first silent reading, not after the last: Apple Home then shows
+                    # "No Response" within seconds instead of a tile that looks fine while every
+                    # command fails. The session is kept; the next answer brings it back.
+                    emit({"ev": "status", "key": self.key, "online": False,
+                          "error": {"code": "timeout", "stage": "reading", "stalled": True,
+                                    "message": "no answer to a reading; still trying"}})
                 if self._sleep(READ_RETRY_PAUSE_S):
                     raise
 

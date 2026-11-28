@@ -237,6 +237,21 @@ test('availability: offline shows No Response; services survive', async () => {
   assert.equal(await get('thermostat', C.CurrentTemperature), 27);
 });
 
+test('unreachable: every tile of the air conditioner says "No Response" at once, and the next reading puts the values back', () => {
+  const { link, handler, C } = setup();
+  const FAIL = -70402; // SERVICE_COMMUNICATION_FAILURE
+  const code = (key, char) => handler.services.get(key).getCharacteristic(char).statusCode;
+  link.setOnline(false);
+  assert.equal(code('thermostat', C.TargetHeatingCoolingState), FAIL);
+  assert.equal(code('fan', C.Active), FAIL);
+  assert.equal(code('windFree', C.On), FAIL);
+  assert.equal(code('light', C.On), FAIL);
+  assert.equal(code('humidity', C.CurrentRelativeHumidity), FAIL);
+  link.setOnline(true);
+  assert.equal(code('fan', C.Active), 0);
+  assert.equal(code('windFree', C.On), 0);
+});
+
 test('energy: W and kWh use Eve characteristics on the thermostat, no fake sensor types', () => {
   const { svc, handler, accessory, api } = setup();
   const t = svc('thermostat');

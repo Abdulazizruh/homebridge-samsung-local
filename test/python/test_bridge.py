@@ -126,11 +126,13 @@ class Reconnect(unittest.TestCase):
              bridge.READ_RETRY_PAUSE_S, bridge.OFFLINE_GRACE_S) = saved
         return [e for e in events if e.get("ev") == "status"]
 
-    def test_a_dropped_session_reconnects_once_without_reporting_offline(self):
+    def test_a_silent_session_says_so_at_once_and_reconnects_once(self):
         first, second = FakeLink(reads=2), FakeLink(reads=50)
         status = self.run_worker([first, second], lambda ev: sum(1 for e in ev if e.get("online")) >= 2)
         self.assertTrue(first.closed)
-        self.assertEqual([e["online"] for e in status], [True, True])
+        # "No Response" from the first silent reading, not after the last; one reconnect, no second report.
+        self.assertEqual([e["online"] for e in status], [True, False, True])
+        self.assertTrue(status[1]["error"]["stalled"])
 
     def test_a_single_timed_out_read_is_retried_on_the_same_session(self):
         class Flaky(FakeLink):
@@ -147,11 +149,14 @@ class Reconnect(unittest.TestCase):
         link, opened = Flaky(), []
         status = self.run_worker([link], lambda ev: sum(1 for e in ev if e.get("ev") == "state") >= 6)
         self.assertGreaterEqual(link.calls, 6)
-        self.assertEqual([e["online"] for e in status], [True], "no reconnect, no offline report")
+        # Said at once, and kept on the same session: the next answer brings it back, no reconnect.
+        self.assertEqual([e["online"] for e in status], [True, False], "no reconnect")
+        self.assertTrue(status[1]["error"]["stalled"])
 
     def test_offline_is_reported_when_the_reconnect_fails_too(self):
         status = self.run_worker([FakeLink(reads=2)], lambda ev: any(e.get("online") is False for e in ev), grace=0.2)
-        self.assertEqual([e["online"] for e in status], [True, False])
+        self.assertEqual([e["online"] for e in status], [True, False, False])
+        self.assertTrue(status[1]["error"]["stalled"])
         self.assertEqual(status[-1]["error"]["code"], "timeout")
 
 

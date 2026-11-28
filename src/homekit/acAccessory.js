@@ -133,7 +133,9 @@ export class AcAccessory {
       this.#push();
       return;
     }
-    if (error?.code === 'helper_down') { // every appliance at once: the platform says it in one line
+    if (error?.stalled) {
+      this.log.info(`[${this.displayName}] stopped answering; Apple Home shows it as not responding until it answers again.`);
+    } else if (error?.code === 'helper_down') { // every appliance at once: the platform says it in one line
       this.log.debug?.(`[${this.displayName}] not reachable${failureText(error)}.`);
     } else if (error?.code === 'timeout' && error?.stage === 'session') {
       // Silence from the start is the everyday case of an appliance switched off at the wall:
@@ -143,10 +145,16 @@ export class AcAccessory {
       this.log.warn(`[${this.displayName}] not reachable${failureText(error)}. Will keep retrying.`);
     }
     const { Characteristic, HapStatusError, HAPStatus } = this.hap;
-    const thermostat = this.services.get('thermostat');
-    // Shows "No Response" in the Home app instead of a stale state.
-    thermostat?.updateCharacteristic(Characteristic.TargetHeatingCoolingState,
-      new HapStatusError(HAPStatus.SERVICE_COMMUNICATION_FAILURE));
+    // Every tile shows "No Response" in the Home app instead of a stale state, so nobody presses
+    // into the silence; the next reading puts the real values back.
+    const main = [Characteristic.TargetHeatingCoolingState, Characteristic.Active, Characteristic.On,
+      Characteristic.CurrentRelativeHumidity, Characteristic.OccupancyDetected, Characteristic.CurrentTemperature];
+    for (const service of this.services.values()) {
+      const kind = main.find((c) => service.testCharacteristic(c));
+      if (kind) {
+        service.updateCharacteristic(kind, new HapStatusError(HAPStatus.SERVICE_COMMUNICATION_FAILURE));
+      }
+    }
   }
 
   /**

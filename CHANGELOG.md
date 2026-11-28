@@ -2,6 +2,26 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.9.14
+
+An appliance that stops answering shows "No Response" within seconds, on every tile, as Apple Home shows any accessory it cannot reach. Your settings, pairings and accessories are kept as they are.
+
+- **"No Response" within about 10–15 seconds, not a minute.** Seen on real units: some air conditioners drop off Wi-Fi for up to a minute now and then. Until now the plugin said so only after three silent readings and a quiet reconnect, so the tiles looked fine through the whole drop while every command failed. Now the first reading or command that gets no answer is enough. The secure session is kept, so a single slow answer does not cost a new handshake, and the next answer brings the real state back at once. No reading is added: the ordinary ones every few seconds are used. Both engines (Python and JavaScript).
+- **Every tile says it**, as Apple Home shows an accessory it cannot reach: on an air conditioner the thermostat, fan, switches, light and sensors, not only the thermostat; on the washer every tile, not only the cycle. A command tapped meanwhile is refused at once, so it is plain that the appliance is away. Other appliances already did this.
+- **A calm line in the log:** `stopped answering; Apple Home shows it as not responding until it answers again.`
+- **The second try of a power command stays** (1.9.13): a command sent in the seconds before the drop is noticed is carried out when the unit is back, unless the remote changed something meanwhile.
+- **Nothing changes while the link is good.**
+
+**بالعربية**
+
+الجهاز الذي يتوقف عن الرد يظهر «لا يستجيب» خلال ثوانٍ وعلى كل بطاقاته، كما يعرض Apple Home أي جهاز لا يصل إليه. إعداداتك واقتراناتك وأجهزتك في Apple Home تبقى كما هي.
+
+- **«لا يستجيب» خلال 10 إلى 15 ثانية تقريبًا بدل دقيقة.** شوهد على مكيفات حقيقية: بعضها ينقطع عن الواي فاي أحيانًا حتى دقيقة. وكانت الإضافة لا تقول ذلك إلا بعد ثلاث قراءات بلا جواب وإعادة اتصال صامتة، فتبدو البطاقات سليمة طوال الانقطاع بينما يفشل كل أمر. الآن تكفي أول قراءة أو أول أمر بلا جواب. وتبقى الجلسة الآمنة مفتوحة، فلا تحتاج إجابة بطيئة واحدة إلى مصافحة جديدة، ويعيد أول جواب الحالة الحقيقية فورًا. ولا تضيف الإضافة أي قراءة، بل تستخدم القراءات العادية كل بضع ثوانٍ. في المحركين (Python وJavaScript).
+- **كل البطاقات تقول ذلك**، كما يعرض Apple Home أي جهاز لا يصل إليه: في المكيف الثرموستات والمروحة والمفاتيح والإضاءة والحساسات، وليس الثرموستات وحده. وفي الغسالة كل البطاقات، وليس بطاقة الدورة وحدها. والأمر الذي يُضغط في الأثناء يُرفض فورًا، فيتضح أن الجهاز غير متصل. أما بقية الأجهزة فكانت تفعل ذلك من قبل.
+- **سطر هادئ في السجل:** `stopped answering; Apple Home shows it as not responding until it answers again.`
+- **تبقى المحاولة الثانية لأمر التشغيل** (من 1.9.13): الأمر المرسل في الثواني التي تسبق اكتشاف الانقطاع يُنفَّذ حين يرجع المكيف، إلا إذا غيّر الريموت شيئًا في الأثناء.
+- **لا يتغير شيء والاتصال جيد.**
+
 ## 1.9.13
 
 The second try of a power command waits for the appliance to come back, and never overrules the remote. Your settings, pairings and accessories are kept as they are.
