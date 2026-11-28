@@ -2,6 +2,20 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.9.17
+
+The guide on npm now has the two new sections already shown on GitHub. Nothing in the plugin changes: your settings, pairings and accessories are kept as they are, and the remote and command speed are untouched.
+
+- **General settings:** what each setting under General does (the reading interval, instant updates, finding an appliance whose address changed, and removing the plugin's data), with a picture of the settings page.
+- **Washer sensors:** every washer sensor in a table, with what Apple Home shows for it and when it is found, and a readable picture of the sensors card.
+
+**بالعربية**
+
+صار الدليل في npm يضم القسمين الجديدين الظاهرين في GitHub. لا يتغير شيء في الإضافة: إعداداتك واقتراناتك وأجهزتك في Apple Home تبقى كما هي، والريموت وسرعة الأوامر لم يُمسّا.
+
+- **الإعدادات العامة:** ما يفعله كل إعداد ضمن «عام» (فترة القراءة الدورية، والتحديثات الفورية، والبحث عن الجهاز إذا تغيّر عنوانه، وحذف بيانات الإضافة)، مع صورة من صفحة الإعدادات.
+- **حساسات الغسالة:** كل حساسات الغسالة في جدول، مع ما يظهر منها في Apple Home ومتى يُكتشف، وصورة مقروءة لبطاقة الحساسات.
+
 ## 1.9.16
 
 A faster automatic scan, and older air conditioners offer only what they support. Nothing else changes: your settings, pairings and accessories are kept as they are, and the remote and command speed are untouched.
