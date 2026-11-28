@@ -378,6 +378,19 @@ With a remote like Apple TV chosen, the touch area of that remote can be swipe l
 
 <p><img src="assets/screenshots/touch-area.png" alt="The choice for the remote's touch area: Swipe like Apple TV, tested, and Pointer like a mouse, trial" width="300"></p>
 
+### General settings
+
+Under the list of appliances, for the whole plugin:
+
+| Setting | What it does |
+|---|---|
+| **Polling interval (s)** | How often each appliance is read. A change made with the remote appears within this time when the appliance sends no push update. Minimum 4 seconds, 5 recommended: one reading takes one to two seconds, and a command waits behind a reading in progress. |
+| **Use push updates** | The appliance tells the plugin about a change itself, so it shows at once. On by default. |
+| **Find an appliance again when its address changes** | When an appliance stops answering for a while, the plugin sends one small question to every address of your home network (the /24 it is on) to see where it went, at most once every five minutes. Nothing leaves your network. Switch it off to keep to the address you entered. |
+| **Delete this plugin's data** | Deletes only the `samsung-local` folder: certificate, cached readings, remembered names, the list imported from SmartThings and the Python runtime. Switch the plugin's child bridge off first; the settings refuse while it runs. Your saved settings, other plugins, the appliances and SmartThings are not touched. See [Remove](#remove). |
+
+<p><img src="assets/screenshots/general-settings.png" alt="General settings in the plugin settings: polling interval, push updates, finding an appliance again when its address changes, and deleting this plugin's data" width="360"></p>
+
 ## What has been tested
 
 | Kind of test | Status |
