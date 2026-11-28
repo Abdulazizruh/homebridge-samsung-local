@@ -2,6 +2,28 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.9.18
+
+A calmer "No Response" and a calmer log. Seen on real units: several appliances stop answering for a few seconds every five minutes, on the clock, and answer again by themselves; since 1.9.14 each such pause showed "No Response" for a moment and wrote two lines, about 900 lines in a day in one home. Your settings, pairings and accessories are kept as they are, no reading is added, and commands are sent as fast as before.
+
+- **"No Response" after about 30 seconds of silence**, not at the first reading without an answer. A shorter pause is not shown, so the tiles no longer flicker; an appliance that is really away (a Wi-Fi drop of a minute, say) is still shown.
+- **A command pressed during a short pause waits** up to 10 seconds and is sent when the appliance answers, instead of being refused.
+- **Said once each way.** One line when an appliance is shown as not responding, and one when it is back, with how long it was away ("answers again after 2m 10s"). The checks in between are quiet, whatever reason each attempt gives.
+- **The daily line counts the short pauses** that were not shown, and the longest of them.
+- **iPhone remote:** a TV that is going off or coming on refuses every press for a while; that is now said once a minute at most, not once per press. The line when the remote closes still counts them all.
+- **Works the same with either engine**, Python or JavaScript: the waiting is done in the plugin itself.
+
+**بالعربية**
+
+«لا يستجيب» أهدأ وسجل أهدأ. لوحظ على أجهزة حقيقية أن عدة أجهزة تتوقف عن الرد بضع ثوانٍ كل خمس دقائق على رأس الساعة، ثم تعود وحدها. ومنذ 1.9.14 كانت كل وقفة كهذه تُظهر «لا يستجيب» لحظة وتكتب سطرين، فبلغ السجل نحو 900 سطر في يوم واحد في بيت واحد. إعداداتك واقتراناتك وأجهزتك في Apple Home تبقى كما هي، ولا تُضاف أي قراءة، وتُرسل الأوامر بالسرعة نفسها.
+
+- **«لا يستجيب» بعد صمت نحو 30 ثانية**، وليس عند أول قراءة بلا جواب. والوقفة الأقصر لا تظهر، فتتوقف البطاقات عن الوميض، ويبقى الجهاز الغائب فعلًا ظاهرًا كما هو، مثل انقطاع الواي فاي دقيقة.
+- **الأمر الذي يُضغط أثناء وقفة قصيرة ينتظر** حتى 10 ثوانٍ ويُرسل حين يرد الجهاز، ولا يُرفض.
+- **سطر واحد في كل اتجاه.** سطر حين يُعرض الجهاز «لا يستجيب»، وسطر حين يعود مع مدة غيابه («answers again after 2m 10s»). ويجري الفحص بينهما بهدوء أيًّا كان سبب كل محاولة.
+- **السطر اليومي يعدّ الوقفات القصيرة** التي لم تظهر، ويذكر أطولها.
+- **ريموت الآيفون:** التلفزيون الذي ينطفئ أو يشتغل يرفض كل ضغطة فترة، وصار ذلك يُكتب مرة في الدقيقة على الأكثر بدل سطر لكل ضغطة، ويبقى سطر إغلاق الريموت يعدّها كلها.
+- **يعمل بالطريقة نفسها مع المحركين** Python وJavaScript، لأن الانتظار يجري داخل الإضافة نفسها.
+
 ## 1.9.17
 
 The guide on npm now has the two new sections already shown on GitHub. Nothing in the plugin changes: your settings, pairings and accessories are kept as they are, and the remote and command speed are untouched.

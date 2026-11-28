@@ -380,7 +380,7 @@ export class TvAccessory {
     try {
       await this.#key(code);
     } catch (err) {
-      this.log.warn(`[${this.displayName}] ${label} failed: ${err.message}`);
+      this.#failed(label, err);
       const { HapStatusError, HAPStatus } = this.hap;
       throw new HapStatusError(HAPStatus.SERVICE_COMMUNICATION_FAILURE);
     }
@@ -414,6 +414,21 @@ export class TvAccessory {
     });
     await this.checking;
     return Boolean(this.on || this.reachable);
+  }
+
+  /**
+   * A press the TV did not take: said once a minute at most. A TV that is going off or coming on
+   * refuses every press for a while; the line when the remote closes counts them all.
+   */
+  #failed(label, err) {
+    if (Date.now() - (this.failedAt ?? 0) < NOT_SENT_LOG_MS) {
+      this.failedQuiet = (this.failedQuiet ?? 0) + 1;
+      return;
+    }
+    const more = this.failedQuiet ? ` (${this.failedQuiet} more since the last such line)` : '';
+    this.failedAt = Date.now();
+    this.failedQuiet = 0;
+    this.log.warn(`[${this.displayName}] ${label} failed: ${err.message}${more}. Further failures in the next minute are counted, not listed.`);
   }
 
   #notSent(label) {

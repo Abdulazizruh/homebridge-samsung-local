@@ -1284,8 +1284,9 @@ test('power: changed at the remote while the second try waits, the plugin does n
 test('power: a timeout is sent once more by itself, once the appliance answers', async (t) => {
   const { outcomes, lines, sent, availability } = await powerRetryCase(t, 'timeout-once');
   assert.equal(sent, 2, 'the first timed out, the second went through; no third');
-  // The silence shows at once as "No Response", and the next reading brings the unit back.
-  assert.deepEqual(availability.map(([on, err]) => [on, err?.stage ?? null, err?.stalled ?? null]), [[false, 'command', true], [true, null, null]]);
+  // A short silence is not shown: the next reading comes well within the grace, so the tiles never
+  // flicker to "No Response"; the power command is still sent once more.
+  assert.deepEqual(availability, []);
   assert.deepEqual(outcomes, ['retried-ok']);
   assert.ok(lines.some((m) => /did not get through .*sending it once more/.test(m)));
 });

@@ -1,4 +1,4 @@
-import { failureText } from '../deviceLink.js';
+import { awayText, failureText } from '../deviceLink.js';
 import { applianceWrites, buildApplianceModel, partWanted } from '../capabilities/appliance.js';
 import { eveCharacteristics } from './eve.js';
 import { markPrimary } from './primary.js';
@@ -301,7 +301,8 @@ export class ApplianceAccessory {
 
   #onAvailability(online, error) {
     if (online) {
-      this.log.info(`[${this.displayName}] connected.`);
+      const away = awayText(this.link?.awayMs);
+      this.log.info(away ? `[${this.displayName}] answers again after ${away}.` : `[${this.displayName}] connected.`);
       this.#push();
       return;
     }

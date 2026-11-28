@@ -47,6 +47,15 @@ export class DeviceLink extends EventEmitter {
   /** Both engines read the appliance 4 s after a write; that reading is the one waited for. */
   static refusedTiming = { freshAfterMs: 3800, giveUpMs: 7000 };
 
+  /**
+   * A short pause is not shown. Seen on real units: several appliances stop answering for a few
+   * seconds every five minutes, on the clock, and answer again by themselves. The engine says
+   * "stalled" after one reading had no answer for 10 s; only when the silence goes on for this much
+   * longer (about 30 s in all) is the appliance shown as not responding. Commands sent meanwhile
+   * wait for it, for at most waitMs.
+   */
+  static pauseTiming = { graceMs: 20_000, waitMs: 10_000 };
+
   constructor({ helper, key, host, port = null, mac = null, expectedDi = null, pollInterval = 5, push = true, follow = true, caps = null, log }) {
     super();
     this.caps = caps; // an older air conditioner (TCP 8888): what the owner said it supports
@@ -68,6 +77,7 @@ export class DeviceLink extends EventEmitter {
     this.closed = false;
     this.queue = Promise.resolve();
     this.queued = 0;
+    this.pause = null; // { since, timer } while a short pause is not yet shown
 
     this.onState = (msg) => {
       if (msg.key !== this.key || this.closed) {
@@ -81,6 +91,7 @@ export class DeviceLink extends EventEmitter {
         this.readMs = Math.round(this.readTimes.reduce((a, b) => a + b, 0) / this.readTimes.length);
       }
       this.lastSeen = Date.now();
+      this.#resume();
       this.#setOnline(true);
       this.emit('update', this.resources);
     };
@@ -100,12 +111,19 @@ export class DeviceLink extends EventEmitter {
         this.timing = msg.timing ?? null;
         this.identity = msg.identity ?? this.identity;
         this.#address(msg.host, msg.mac);
+        this.#resume();
         this.#setOnline(true);
+      } else if (msg.error?.stalled) {
+        this.#stall(msg.error);
       } else {
+        this.#endPause();
         this.#setOnline(false, msg.error ?? null);
       }
     };
-    this.onDown = () => this.#setOnline(false, { code: 'helper_down', message: 'helper stopped' });
+    this.onDown = () => {
+      this.#endPause();
+      this.#setOnline(false, { code: 'helper_down', message: 'helper stopped' });
+    };
     this.onRestarted = () => {
       this.open().catch(() => {});
     };
@@ -143,13 +161,84 @@ export class DeviceLink extends EventEmitter {
     return this.helper.request(op, params, timeout);
   }
 
+  /**
+   * Said once each way: when it goes, and when it is back. While it stays away the checks go on
+   * quietly, whatever the reason given each time; lastError keeps the latest for the settings.
+   */
   #setOnline(online, error = null) {
-    const changed = online !== this.online || (error?.code ?? null) !== (this.lastError?.code ?? null);
+    const changed = online !== this.online || (!online && !this.said);
     this.online = online;
     this.lastError = online ? null : error;
-    if (changed) {
-      this.emit('availability', online, error);
+    if (!changed) {
+      return;
     }
+    this.said = true;
+    if (online) {
+      this.awayMs = this.downSince ? Date.now() - this.downSince : null;
+      this.downSince = null;
+    } else {
+      this.downSince ??= this.everOnline ? Date.now() : null;
+      this.awayMs = null;
+    }
+    this.everOnline ||= online;
+    this.emit('availability', online, error);
+  }
+
+  /** No answer for a while: shown only if the silence lasts (see pauseTiming). */
+  #stall(error) {
+    if (!this.online) {
+      this.#setOnline(false, error);
+      return;
+    }
+    if (this.pause) {
+      return;
+    }
+    const pause = { since: Date.now(), timer: null };
+    pause.timer = setTimeout(() => {
+      if (this.pause === pause) {
+        this.pause = null;
+        this.emit('resumed', false);
+        this.downSince = pause.since; // away since it first went silent, not since it was shown
+        this.#setOnline(false, error);
+      }
+    }, DeviceLink.pauseTiming.graceMs);
+    pause.timer.unref?.();
+    this.pause = pause;
+  }
+
+  /** It answered again within the grace: counted for the daily line, never shown. */
+  #resume() {
+    const pause = this.pause;
+    if (!pause) {
+      return;
+    }
+    this.emit('pause', Date.now() - pause.since);
+    this.#endPause(true);
+  }
+
+  /** Ends a pause: waiting commands go on when it answered, and stop when it did not. */
+  #endPause(answered = false) {
+    if (this.pause) {
+      clearTimeout(this.pause.timer);
+      this.pause = null;
+      this.emit('resumed', answered);
+    }
+  }
+
+  /** Resolves true when a short pause ends with an answer, false when it is shown or waitMs passes. */
+  #afterPause() {
+    if (!this.pause) {
+      return Promise.resolve(true);
+    }
+    return new Promise((resolve) => {
+      const done = (answered) => {
+        clearTimeout(timer);
+        this.off('resumed', done);
+        resolve(answered);
+      };
+      const timer = setTimeout(() => done(false), DeviceLink.pauseTiming.waitMs);
+      this.on('resumed', done);
+    });
   }
 
   /** Remember where the appliance is now; tell listeners when that changed. */
@@ -236,6 +325,9 @@ export class DeviceLink extends EventEmitter {
     }
     this.queued += 1;
     const job = this.queue.then(async () => {
+      if (this.pause && !(await this.#afterPause())) {
+        throw new CommandError('offline', 'The appliance did not answer in time.');
+      }
       for (const write of writes) {
         let result;
         const started = Date.now();
@@ -260,9 +352,8 @@ export class DeviceLink extends EventEmitter {
           this.#timed(Date.now() - started);
         } catch (err) {
           if (err.code === 'timeout' && this.online) {
-            // A command with no answer is the surest sign the appliance is gone for now: shown at
-            // once, so nobody presses again into the silence. The next reading brings it back.
-            this.#setOnline(false, { code: 'timeout', stage: 'command', stalled: true, message: 'no answer to a command; still trying' });
+            // A command with no answer: treated as a pause, shown if the silence lasts.
+            this.#stall({ code: 'timeout', stage: 'command', stalled: true, message: 'no answer to a command; still trying' });
           }
           throw new CommandError(err.code ?? 'error', err.message);
         }
@@ -283,12 +374,26 @@ export class DeviceLink extends EventEmitter {
 
   async close() {
     this.closed = true;
+    if (this.pause) {
+      clearTimeout(this.pause.timer);
+      this.pause = null;
+    }
     const helper = this.helper;
     this.#detach();
     if (helper?.running) {
       await helper.request('close', { key: this.key }, 12_000).catch(() => {});
     }
   }
+}
+
+/** How long an appliance was away, for the line when it is back; empty when it never was. */
+export function awayText(ms) {
+  if (!Number.isFinite(ms)) {
+    return '';
+  }
+  const seconds = Math.max(1, Math.round(ms / 1000));
+  return seconds < 60 ? `${seconds}s` : seconds < 3600 ? `${Math.floor(seconds / 60)}m ${seconds % 60}s`
+    : `${Math.floor(seconds / 3600)}h ${Math.floor((seconds % 3600) / 60)}m`;
 }
 
 const STAGES = {

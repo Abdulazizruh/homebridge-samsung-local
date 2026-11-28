@@ -1,4 +1,4 @@
-import { failureText } from '../deviceLink.js';
+import { awayText, failureText } from '../deviceLink.js';
 import { acCommand, buildAcModel, expectedAfter, intendedState } from '../capabilities/ac.js';
 import { eveCharacteristics } from './eve.js';
 
@@ -129,7 +129,8 @@ export class AcAccessory {
 
   #onAvailability(online, error) {
     if (online) {
-      this.log.info(`[${this.displayName}] connected.`);
+      const away = awayText(this.link?.awayMs);
+      this.log.info(away ? `[${this.displayName}] answers again after ${away}.` : `[${this.displayName}] connected.`);
       this.#push();
       return;
     }

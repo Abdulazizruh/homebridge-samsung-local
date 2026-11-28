@@ -1,4 +1,4 @@
-import { failureText } from '../deviceLink.js';
+import { awayText, failureText } from '../deviceLink.js';
 import { alarmText, buildWasherModel, courseName, remoteControlEnabled, WASHER_CONTROLS, WASHER_STAGES, washerControls, washerToggles } from '../capabilities/washer.js';
 import { eveCharacteristics } from './eve.js';
 import { markPrimary } from './primary.js';
@@ -746,7 +746,8 @@ export class WasherAccessory {
 
   #onAvailability(online, error) {
     if (online) {
-      this.log.info(`[${this.displayName}] connected.`);
+      const away = awayText(this.link?.awayMs);
+      this.log.info(away ? `[${this.displayName}] answers again after ${away}.` : `[${this.displayName}] connected.`);
       this.#push();
       return;
     }

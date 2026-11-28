@@ -1,0 +1,125 @@
+// Short pauses are not shown; a long silence is said once, and the return once, with how long.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
+import { awayText, DeviceLink } from '../src/deviceLink.js';
+import { DropLog } from '../src/dropLog.js';
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+class Helper extends EventEmitter {
+  constructor() {
+    super();
+    this.running = true;
+    this.writes = [];
+  }
+
+  request(op, params) {
+    if (op === 'write') {
+      this.writes.push({ at: Date.now(), path: params.path });
+      return Promise.resolve({ accepted: true, code: '2.04' });
+    }
+    return Promise.resolve({});
+  }
+}
+
+const KEY = 'ac';
+const stalled = { code: 'timeout', stage: 'reading', stalled: true, message: 'no answer to a reading; still trying' };
+
+function setup(t, timing = { graceMs: 120, waitMs: 80 }) {
+  const before = DeviceLink.pauseTiming;
+  DeviceLink.pauseTiming = timing;
+  t.after(() => { DeviceLink.pauseTiming = before; });
+  const helper = new Helper();
+  const link = new DeviceLink({ helper, key: KEY, host: 'h', log: { info() {}, warn() {}, debug() {} } });
+  const seen = [];
+  const pauses = [];
+  link.on('availability', (online, error) => seen.push([online, error?.code ?? null]));
+  link.on('pause', (ms) => pauses.push(ms));
+  const state = () => helper.emit('state', { key: KEY, resources: { '/power/vs/0': {} } });
+  const status = (msg) => helper.emit('status', { key: KEY, ...msg });
+  t.after(() => link.close());
+  return { helper, link, seen, pauses, state, status };
+}
+
+test('a short pause is not shown and is counted', async (t) => {
+  const { seen, pauses, state, status } = setup(t);
+  state();
+  status({ online: false, error: stalled });
+  await sleep(40);
+  state();
+  await sleep(150);
+  assert.deepEqual(seen, [[true, null]], 'no "No Response" for a pause the grace covers');
+  assert.equal(pauses.length, 1);
+});
+
+test('a silence longer than the grace is shown once, and the return once with how long', async (t) => {
+  const { link, seen, pauses, state, status } = setup(t);
+  state();
+  status({ online: false, error: stalled });
+  await sleep(160);
+  // The engine goes on trying and gives other reasons: nothing more is said.
+  status({ online: false, error: { code: 'timeout', stage: 'session', message: 'x' } });
+  status({ online: false, error: { code: 'connection', stage: 'session', message: 'y' } });
+  assert.deepEqual(seen, [[true, null], [false, 'timeout']]);
+  assert.equal(link.lastError.code, 'connection', 'the latest reason is kept for the settings');
+  state();
+  assert.deepEqual(seen, [[true, null], [false, 'timeout'], [true, null]]);
+  assert.ok(link.awayMs >= 150, 'counted from the first silence, not from when it was shown');
+  assert.equal(pauses.length, 0);
+});
+
+test('an appliance that never connected says so once, then once when it does', async (t) => {
+  const { link, seen, state, status } = setup(t);
+  status({ online: false, error: { code: 'timeout', stage: 'session', message: 'x' } });
+  status({ online: false, error: { code: 'connection', stage: 'session', message: 'y' } });
+  state();
+  assert.deepEqual(seen, [[false, 'timeout'], [true, null]]);
+  assert.equal(link.awayMs, null, 'it was never away: the line says connected');
+});
+
+test('a command during a short pause waits and is sent once it answers', async (t) => {
+  const { helper, link, state, status } = setup(t, { graceMs: 400, waitMs: 300 });
+  state();
+  status({ online: false, error: stalled });
+  const sent = link.send([{ path: ['power', 'vs', '0'], body: {} }]);
+  await sleep(50);
+  assert.equal(helper.writes.length, 0, 'held while the appliance is silent');
+  state();
+  await sent;
+  assert.equal(helper.writes.length, 1);
+});
+
+test('a command during a pause that does not end in time is refused', async (t) => {
+  const { helper, link, state, status } = setup(t, { graceMs: 400, waitMs: 60 });
+  state();
+  status({ online: false, error: stalled });
+  await assert.rejects(link.send([{ path: ['power', 'vs', '0'], body: {} }]), (err) => err.code === 'offline');
+  assert.equal(helper.writes.length, 0);
+});
+
+test('the helper stopping is shown at once, without the grace', async (t) => {
+  const { helper, seen, state, status } = setup(t);
+  state();
+  status({ online: false, error: stalled });
+  helper.emit('down');
+  assert.deepEqual(seen, [[true, null], [false, 'helper_down']]);
+});
+
+test('the daily line counts the short pauses', () => {
+  let now = 0;
+  const log = new DropLog({ now: () => now, periodMs: 1000 });
+  log.note('AC', true);
+  log.pause('AC', 3000);
+  log.pause('AC', 7000);
+  now = 1000;
+  const [line] = log.report();
+  assert.match(line, /no connection losses; short pauses not shown in Apple Home: 2 .*longest went on 7s/);
+});
+
+test('away time reads in seconds, minutes or hours', () => {
+  assert.equal(awayText(null), '');
+  assert.equal(awayText(4200), '4s');
+  assert.equal(awayText(130_000), '2m 10s');
+  assert.equal(awayText(3_720_000), '1h 2m');
+});

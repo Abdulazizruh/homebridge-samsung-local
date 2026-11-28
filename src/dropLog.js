@@ -74,6 +74,14 @@ export class DropLog {
     this.#save(this.#state);
   }
 
+  /** Record a short pause: the appliance stopped answering and came back before it was shown. */
+  pause(name, ms) {
+    const entry = this.#entry(name);
+    entry.pauses = (entry.pauses ?? 0) + 1;
+    entry.longestPauseMs = Math.max(entry.longestPauseMs ?? 0, ms);
+    this.#save(this.#state);
+  }
+
   /** True once a full period has passed since the last report. */
   due() {
     return this.#now() - this.#state.periodStart >= this.periodMs;
@@ -99,13 +107,17 @@ export class DropLog {
       const commands = ok + failed === 0 ? ''
         : `; power ${ok + failed === 1 ? 'command' : 'commands'} that did not go through the first time: ${ok + failed}`
           + ` (${[ok ? `${ok} worked when sent again` : '', failed ? `${failed} did not` : ''].filter(Boolean).join(', ')})`;
+      const paused = entry.pauses ?? 0;
+      const pauses = paused === 0 ? ''
+        : `; short ${paused === 1 ? 'pause' : 'pauses'} not shown in Apple Home: ${paused} (each answered again within about 30s${entry.longestPauseMs ? `; the longest went on ${span(entry.longestPauseMs)} after the first unanswered reading` : ''})`;
+      const extra = commands + pauses;
       if (!entry.connected && !open) {
-        lines.push(`[${name}] ${period}: did not connect during the period${commands}.`);
+        lines.push(`[${name}] ${period}: did not connect during the period${extra}.`);
       } else if (entry.drops === 0 && !open && !carried) {
-        lines.push(`[${name}] ${period}: no connection losses${commands}.`);
+        lines.push(`[${name}] ${period}: no connection losses${extra}.`);
       } else {
         const count = `${entry.drops} new connection ${entry.drops === 1 ? 'loss' : 'losses'}`;
-        lines.push(`[${name}] ${period}: ${count}${longest ? `, longest gap ${span(longest)}` : ''}${tail}${commands}.`);
+        lines.push(`[${name}] ${period}: ${count}${longest ? `, longest gap ${span(longest)}` : ''}${tail}${extra}.`);
       }
       if (open) {
         this.#carried.add(name);
