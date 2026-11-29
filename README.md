@@ -292,8 +292,6 @@ A name is changed in place with the pencil beside it. **Remove** asks to be pres
 
 Under the options, **What the appliance reports** lists every function and reading the plugin knows: whether your appliance has it, whether the plugin uses it, where it shows, and its value now. Below that, **Reported but not used yet** lists the parts your appliance reports that the plugin does not use. If you need one of them, [open an issue](https://github.com/Abdulazizruh/homebridge-samsung-local/issues) with the **Diagnostics** file of that appliance (addresses, IDs and keys are removed from it), and it can be added, as the outdoor temperature and the filter alert were.
 
-**Groups of switches as round buttons.** The TV's switches for automations, each of the washer's choice groups (course, temperature, spin and the rest) and the washer's Options are each one accessory holding switches only. In Apple Home, open one of them, tap the settings button and turn off **Show as Separate Tiles**: the group becomes one tile that opens on round buttons, one per switch. Automations and scenes are kept. An air conditioner stays one accessory with its thermostat, so its mode switches keep Apple Home's own layout there.
-
 ### Air conditioner
 
 #### Air conditioner options
