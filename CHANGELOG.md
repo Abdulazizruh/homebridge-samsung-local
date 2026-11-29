@@ -2,6 +2,22 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.10.4
+
+A tap on the air conditioner tile always switches it on and off. Nothing to set, and your settings are kept.
+
+- **Tapping the air conditioner tile switches it on and off, every time.** Seen on real units, and on Sensibo's air conditioner too: Apple Home's tap on a tile repeats the last on/off control used inside its page, so after the swing was used there, a tap meant for power arrived as swing. With the Air conditioner look, up-and-down swing has moved from the air conditioner's page to the fan tile, beside the speed (or to a "Swing U-D" switch of its own when the fan tile is off), so power is the only on/off control left in the page. The fan tile never switches the unit off, so its own tap does no harm.
+- **A tap that reaches a switched-off unit as swing switches it on, with one beep,** and leaves the swing as the unit has it: a switched-off unit does not apply swing anyway.
+- **Works the same with either engine**, Python or JavaScript.
+
+**بالعربية**
+
+الضغط على مربع المكيف يشغّله ويطفئه دائمًا. لا تحتاج إعداد شيء، وتبقى إعداداتك كما هي.
+
+- **الضغط على مربع المكيف يشغّله ويطفئه في كل مرة.** رُصد على أجهزة حقيقية، وعلى مكيف سينسبو أيضًا، أن الضغط على المربع في Apple Home يعيد آخر مفتاح تشغيل وإطفاء استُخدم داخل صفحته، فبعد استخدام حركة الريش هناك كان الضغط بقصد التشغيل أو الإطفاء يصل حركةَ ريش. ومع شكل «مكيف» انتقلت حركة الريش فوق وتحت من صفحة المكيف إلى مربع المروحة بجانب السرعة (أو إلى مفتاح «Swing U-D» خاص بها إذا كان مربع المروحة مطفأً)، فلم يبق داخل الصفحة مفتاح تشغيل وإطفاء غير التشغيل. ومربع المروحة لا يطفئ المكيف أبدًا، فلا يضر الضغط عليه.
+- **الضغط الذي يصل المكيفَ المطفأ حركةَ ريش يشغّله بصوت واحد،** ويترك الريش على حاله في المكيف، لأن المكيف المطفأ لا يطبّق حركة الريش أصلًا.
+- **يعمل بالطريقة نفسها مع المحركين** Python وJavaScript.
+
 ## 1.10.3
 
 A tap on the switched-off air conditioner tile always switches it on. Nothing to set, and your settings are kept.

@@ -40,6 +40,7 @@ const LABELS = {
   twoStep: '2-Step', motionDirect: 'Wind Follows', motionIndirect: 'Wind Avoids',
   light: 'Light Display', beep: 'Beep', autoClean: 'Auto Clean',
   swingLR: 'Swing L-R', // short, so Apple Home does not cut it
+  swingUD: 'Swing U-D',
   humidity: 'Humidity', filter: 'Filter', filterAlert: 'Filter Alert',
   outdoor: 'Out Temp', // short, so Apple Home does not cut the appliance name off the tile
 };
@@ -587,7 +588,12 @@ export class AcAccessory {
     this.#switch('beep', Boolean(s.beep) && f.beep, (st) => st.beep, (on) => this.#command('beep', on));
     this.#switch('autoClean', Boolean(s.autoClean) && f.autoClean, (st) => st.autoClean, (on) => this.#command('autoClean', on, 'auto clean'));
 
-    // Left and right on a switch of its own, beside up and down in the air conditioner page: each moves its axis only.
+    // Up and down on a switch of its own, with the air conditioner look when there is no fan tile to carry it.
+    const fanTile = Boolean(s.fan) && f.fan;
+    this.#switch('swingUD', this.style === 'heaterCooler' && !fanTile && this.#verticalSwing(),
+      (st) => st.power === true && this.#verticalShown(st) === 1, (on) => this.#setVerticalSwing(on));
+
+    // Left and right on a switch of its own; up and down is on the fan tile: each moves its axis only.
     const sideways = Boolean(s.swing?.options.some((o) => o === 'horizontal' || o === 'both'));
     this.#switch('swingLR', sideways && f.swingLR, (st) => st.power === true && (st.swing === 'horizontal' || st.swing === 'both'),
       async (on) => {
@@ -764,27 +770,10 @@ export class AcAccessory {
       .onGet(this.#shown(speed, ['fan'], (st) => this.#rotation(st)))
       .onSet((value) => this.#coolerWrite({ speed: Number(value) }));
 
-    // Swing here is up and down only; left and right keeps its own tile.
-    const vertical = Boolean(s.swing?.options.some((o) => o === 'vertical' || o === 'both'));
-    const swing = this.#optional(service, Characteristic.SwingMode, vertical);
-    swing?.onGet(this.#shown(swing, ['swing'], (st) => (st.swing === 'vertical' || st.swing === 'both' ? 1 : 0)))
-      .onSet(async (value) => {
-        // Seen on real units: Apple Home's tap on the tile repeats the last control used in the page,
-        // so after the swing was used, a tap meant to switch on arrives as swing. A switched-off unit
-        // does not apply swing anyway: the tap switches it on, with one beep, and the swing stays as
-        // the unit has it (as Sensibo does, without changing the swing).
-        if (!this.#intended().power) {
-          await this.#command('power', true, 'power on');
-          setTimeout(() => this.#showAsked(['swing']), AcAccessory.batchMs);
-          return;
-        }
-        const next = axisSwing(s.swing.options, this.#intended().swing, 'vertical', value === 1);
-        if (next === null) {
-          setTimeout(() => this.#push(), 600);
-          return;
-        }
-        await this.#command('swing', next, `swing ${next}`);
-      });
+    // No swing in this page. Seen on real units (and on Sensibo's): Apple Home's tap on the tile
+    // repeats the last on/off control used in the page, so a swing here turned a tap meant for power
+    // into a swing. Up and down sits on the fan tile instead (see #buildFan), else on its own switch.
+    this.#optional(service, Characteristic.SwingMode, false);
 
     const filter = Boolean(s.filter);
     this.#optional(service, Characteristic.FilterChangeIndication, filter)
@@ -796,6 +785,25 @@ export class AcAccessory {
     // Power and energy are not put here: Sensibo's air conditioner, which Apple Home switches on and
     // off with a tap, carries only Apple's own characteristics. They go on another tile (see #eveHost).
     this.#eve(service, false);
+  }
+
+  /**
+   * Up-and-down swing asked for with the air conditioner look (fan tile, or its own switch). A tap
+   * that arrives as swing while the unit is off switches it on, with one beep, and leaves the swing as
+   * the unit has it: a switched-off unit does not apply swing anyway.
+   */
+  async #setVerticalSwing(on) {
+    if (!this.#intended().power) {
+      await this.#command('power', true, 'power on');
+      setTimeout(() => this.#showAsked(['swing']), AcAccessory.batchMs);
+      return;
+    }
+    const next = axisSwing(this.model.supports.swing.options, this.#intended().swing, 'vertical', on);
+    if (next === null) {
+      setTimeout(() => this.#push(), 600);
+      return;
+    }
+    await this.#command('swing', next, `swing ${next}`);
   }
 
   /** Power, mode and speed from one tap of the page, read together (see batchMs). */
@@ -1016,7 +1024,12 @@ export class AcAccessory {
           }
         });
     }
-    if (s.swing) {
+    if (s.swing && this.style === 'heaterCooler' && this.#verticalSwing()) {
+      // With the air conditioner look the fan tile's Oscillate is up and down, beside the speed.
+      service.getCharacteristic(Characteristic.SwingMode)
+        .onGet(this.#shown(service.getCharacteristic(Characteristic.SwingMode), ['swing'], (st) => this.#verticalShown(st)))
+        .onSet((value) => this.#setVerticalSwing(value === 1));
+    } else if (s.swing) {
       service.getCharacteristic(Characteristic.SwingMode)
         .onGet(this.#shown(service.getCharacteristic(Characteristic.SwingMode), ['swing'], (st) => (st.swing && st.swing !== 'off' ? 1 : 0)))
         .onSet(async (value) => {
@@ -1046,6 +1059,14 @@ export class AcAccessory {
   }
 
   // --------------------------------------------------------------- helpers
+
+  #verticalSwing() {
+    return Boolean(this.model.supports.swing?.options.some((o) => o === 'vertical' || o === 'both'));
+  }
+
+  #verticalShown(st) {
+    return st.swing === 'vertical' || st.swing === 'both' ? 1 : 0;
+  }
 
   /** A fan-speed slider position: 0 % is Auto and never powers the unit off, the rest step over the manual speeds. */
   async #setSpeed(value) {
@@ -1248,7 +1269,8 @@ export class AcAccessory {
         }
       }
       if (free('swing') && fan.testCharacteristic(Characteristic.SwingMode)) {
-        fan.updateCharacteristic(Characteristic.SwingMode, st.swing && st.swing !== 'off' ? 1 : 0);
+        const shown = this.style === 'heaterCooler' && this.#verticalSwing() ? this.#verticalShown(st) : (st.swing && st.swing !== 'off' ? 1 : 0);
+        fan.updateCharacteristic(Characteristic.SwingMode, shown);
       }
     }
 
@@ -1304,7 +1326,7 @@ export class AcAccessory {
  * switch off at once, and that must not be undone by a reading taken before the unit reported it.
  */
 function switchKinds(key) {
-  return key === 'dry' || key === 'fanOnly' ? ['power', 'mode'] : key === 'swingLR' ? ['swing', 'power']
+  return key === 'dry' || key === 'fanOnly' ? ['power', 'mode'] : key === 'swingLR' || key === 'swingUD' ? ['swing', 'power']
     : key.startsWith('fan') ? ['fan', 'power'] : PRESET_FEATURES.includes(key) ? ['preset', 'windFreeResource', 'power'] : [key, 'power'];
 }
 

@@ -32,7 +32,7 @@ Local, cloud-free control of Samsung appliances from Apple Home: air conditioner
 
 [العربية](README.ar.md)
 
-> **Status: 1.10.3. Tested on real appliances.** Running daily in one home on five air conditioners from two model families (`ARTIK051_PRAC_20K` and `TP1X_DA-AC-RAC-01001`), one washer (`WA80F16B9CYL`) and four TVs (`UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D`), with Homebridge in Docker on a Raspberry Pi. The plugin shows the features your own appliance reports, so the result depends on the target appliance. See [What has been tested](#what-has-been-tested).
+> **Status: 1.10.4. Tested on real appliances.** Running daily in one home on five air conditioners from two model families (`ARTIK051_PRAC_20K` and `TP1X_DA-AC-RAC-01001`), one washer (`WA80F16B9CYL`) and four TVs (`UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D`), with Homebridge in Docker on a Raspberry Pi. The plugin shows the features your own appliance reports, so the result depends on the target appliance. See [What has been tested](#what-has-been-tested).
 > Unofficial project. Not affiliated with, endorsed by or supported by Samsung.
 
 ## What it does
@@ -182,7 +182,7 @@ Under the list of appliances, for the whole plugin:
 | **Polling interval (s)** | How often each appliance is read. A change made with the remote appears within this time when the appliance sends no push update. Minimum 4 seconds, 5 recommended: one reading takes one to two seconds, and a command waits behind a reading in progress. |
 | **Use push updates** | The appliance tells the plugin about a change itself, so it shows at once. On by default. |
 | **Find an appliance again when its address changes** | When an appliance stops answering for a while, the plugin sends one small question to every address of your home network (the /24 it is on) to see where it went, at most once every five minutes. Nothing leaves your network. Switch it off to keep to the address you entered. |
-| **Air conditioners in Apple Home** | One choice for every air conditioner; only the look changes, the commands stay the same. **Air conditioner** (a new setup): fan speed (0 % is Auto), up-and-down swing, filter and humidity appear inside its page, each where the unit has it. **Thermostat**: the page shows the mode and the temperature only. The separate tiles chosen for each air conditioner stay either way. Air conditioners from an earlier version stay thermostats until you choose Air conditioner: changing it replaces the main tile, and automations and scenes that use it then need picking again. See [An air conditioner in Apple Home](#an-air-conditioner-in-apple-home). |
+| **Air conditioners in Apple Home** | One choice for every air conditioner; only the look changes, the commands stay the same. **Air conditioner** (a new setup): fan speed (0 % is Auto), filter and humidity appear inside its page, each where the unit has it, and up-and-down swing on the fan tile beside the speed. **Thermostat**: the page shows the mode and the temperature only. The separate tiles chosen for each air conditioner stay either way. Air conditioners from an earlier version stay thermostats until you choose Air conditioner: changing it replaces the main tile, and automations and scenes that use it then need picking again. See [An air conditioner in Apple Home](#an-air-conditioner-in-apple-home). |
 | **Delete this plugin's data** | Deletes only the `samsung-local` folder: certificate, cached readings, remembered names, the list imported from SmartThings and the Python runtime. Switch the plugin's child bridge off first; the settings refuse while it runs. Your saved settings, other plugins, the appliances and SmartThings are not touched. See [Remove](#remove). |
 
 <p><img src="assets/screenshots/general-settings.png" alt="General settings in the plugin settings: polling interval, push updates, finding an appliance again when its address changes, and deleting this plugin's data" width="360"></p>
@@ -307,10 +307,10 @@ The filter, and power and energy, show in the free **Eve** app and other HomeKit
 
 Its main tile is chosen once for every air conditioner, under General settings → **Air conditioners in Apple Home**:
 
-- **Air conditioner** (the default for a new setup): power, Cool / Heat / Auto and the target temperature, with fan speed, up-and-down swing, the filter (whether it needs cleaning, and its life left) and humidity inside the same page, each where the unit has it. Tapping the tile switches the unit on or off, as Apple Home does for every air conditioner; holding it opens the page.
+- **Air conditioner** (the default for a new setup): power, Cool / Heat / Auto and the target temperature, with fan speed, the filter (whether it needs cleaning, and its life left) and humidity inside the same page, each where the unit has it. Tapping the tile switches the unit on or off; holding it opens the page. Up-and-down swing is on the fan tile, beside the speed (a switch of its own when the fan tile is off): Apple Home's tap on a tile repeats the last on/off control used in its page, seen on real units and on Sensibo's, so a swing inside the page would turn a tap meant for power into a swing.
 - **Thermostat**: the mode and the temperature, as in the picture below. Tapping the tile opens it.
 
-The same commands go to the unit either way: fan speed 0 % is Auto and never switches it off, the temperature moves in the unit's own step (one degree on the units on record), and left-and-right swing has its own switch, ticked per air conditioner. The separate tiles below stay as chosen for each air conditioner.
+The same commands go to the unit either way: fan speed 0 % is Auto and never switches it off, the temperature moves in the unit's own step (one degree on the units on record), and left-and-right swing has its own switch, ticked per air conditioner. A tap that reaches a switched-off unit as swing switches it on, with one beep. The separate tiles below stay as chosen for each air conditioner.
 
 The thermostat: target temperature, current temperature, humidity and the mode.
 
@@ -328,12 +328,12 @@ One accessory per air conditioner, holding these services (each only if the appl
 
 | Function | HomeKit service | Shown in | Notes |
 |---|---|---|---|
-| Power, Cool / Heat / Auto, target and current temperature | Air conditioner (heater-cooler) or Thermostat, as chosen in General settings | Apple Home | Celsius. Range and step come from the appliance. The air conditioner page also holds fan speed, up-and-down swing, filter and humidity |
+| Power, Cool / Heat / Auto, target and current temperature | Air conditioner (heater-cooler) or Thermostat, as chosen in General settings | Apple Home | Celsius. Range and step come from the appliance. The air conditioner page also holds fan speed, filter and humidity |
 | Dry, Purify (fan only) | Two switches | Apple Home | HomeKit thermostats have no state for these modes. Purify is the unit's fan only mode, named as SmartThings names it |
 | Fan speed Low / Medium / High / Turbo | Fan slider (4 steps) | Apple Home | |
 | Fan **Auto** | A dedicated switch, the fan "Auto" control, and 0 % on the slider | Apple Home | The slider shows Auto as 0 % |
 | Fan **Turbo** | Dedicated switch (and the top slider step) | Apple Home | |
-| Swing | Fan oscillation; up-and-down swing inside the air conditioner page; and a left-right swing switch (optional, off by default) | Apple Home | On the fan tile, on/off. Inside the air conditioner page, up and down only; the left-right switch moves left and right only. Each leaves the other axis as it is |
+| Swing | Fan oscillation; and a left-right swing switch (optional, off by default) | Apple Home | With the Thermostat look, the fan tile's oscillation is on/off. With the Air conditioner look it is up and down only (a "Swing U-D" switch when the fan tile is off), and the left-right switch moves left and right only; each leaves the other axis as it is |
 | WindFree, Fast, Quiet (optional: Sleep, Eco, Comfort, 2-Step, wind follows / avoids people) | Switches | Apple Home | One comfort mode at a time, as on the appliance. Eco is the unit's Smart mode, named as SmartThings names it (seen on a real unit) |
 | Light Display | Light | Apple Home | On/off only. Brightness is not available locally |
 | Humidity | Humidity sensor | Apple Home | Hidden while the appliance reports 0 |

@@ -338,7 +338,7 @@ function cooler(options = {}) {
   return { api, link, accessory, handler, make, C, svc, set, get };
 }
 
-test('air conditioner page: one primary tile holds speed, swing, filter, humidity; separate tiles stay', async () => {
+test('air conditioner page: one primary tile holds speed, filter, humidity; up-and-down swing is on the fan tile', async () => {
   const { handler, accessory, api, C, get, svc } = cooler();
   const S = api.hap.Service;
   assert.ok(accessory.getService(S.HeaterCooler).isPrimaryService);
@@ -347,10 +347,13 @@ test('air conditioner page: one primary tile holds speed, swing, filter, humidit
     assert.ok(handler.services.has(key), key);
   }
   const page = svc('heaterCooler');
-  for (const c of [C.RotationSpeed, C.SwingMode, C.FilterChangeIndication, C.FilterLifeLevel, C.CurrentRelativeHumidity,
+  for (const c of [C.RotationSpeed, C.FilterChangeIndication, C.FilterLifeLevel, C.CurrentRelativeHumidity,
     C.CoolingThresholdTemperature, C.HeatingThresholdTemperature]) {
     assert.ok(page.testCharacteristic(c), c.name);
   }
+  // A tap on the tile repeats the last on/off control used in the page: power must be the only one.
+  assert.ok(!page.testCharacteristic(C.SwingMode), 'no swing in the air conditioner page');
+  assert.ok(svc('fan').testCharacteristic(C.SwingMode), 'up and down on the fan tile');
   const T = C.TargetHeaterCoolerState;
   assert.deepEqual(page.getCharacteristic(T).props.validValues, [T.AUTO, T.HEAT, T.COOL]);
   assert.equal(await get('heaterCooler', C.Active), 1);
@@ -455,10 +458,10 @@ test('left-right swing: an optional switch of its own that moves only that axis'
   const { handler, link, set, get, C } = cooler({ features: { swingLR: true } });
   assert.ok(handler.services.has('swingLR'));
   assert.equal(await get('swingLR', C.On), false);
-  await set('heaterCooler', C.SwingMode, 1);
+  await set('fan', C.SwingMode, 1);
   await set('swingLR', C.On, true);
   assert.equal(handler.model.state.swing, 'both');
-  await set('heaterCooler', C.SwingMode, 0);
+  await set('fan', C.SwingMode, 0);
   assert.equal(handler.model.state.swing, 'horizontal');
   assert.ok(link.sent.length >= 3);
 });
@@ -485,10 +488,11 @@ test('a value asked for shows at once on every tile that carries it, before the 
   assert.equal(svc('fanAuto').getCharacteristic(C.On).value, false);
   await set('fan', C.RotationSpeed, 25);
   assert.equal(svc('heaterCooler').getCharacteristic(C.RotationSpeed).value, 25, 'the page follows the fan tile');
-  await set('heaterCooler', C.SwingMode, 1);
-  assert.equal(svc('fan').getCharacteristic(C.SwingMode).value, 1, 'swing outside follows inside');
+  await set('fan', C.SwingMode, 1);
+  assert.equal(svc('fan').getCharacteristic(C.SwingMode).value, 1);
   await set('swingLR', C.On, true);
-  assert.equal(svc('heaterCooler').getCharacteristic(C.SwingMode).value, 1, 'up and down stays on');
+  assert.equal(svc('swingLR').getCharacteristic(C.On).value, true);
+  assert.equal(svc('fan').getCharacteristic(C.SwingMode).value, 1, 'up and down stays on');
   await set('heaterCooler', C.CoolingThresholdTemperature, 20);
   assert.equal(svc('heaterCooler').getCharacteristic(C.HeatingThresholdTemperature).value, 20);
 });
@@ -548,7 +552,7 @@ test('air conditioner look: the main tile carries Apple\'s characteristics only;
   const eve = handler.eve;
   assert.ok(!svc('heaterCooler').testCharacteristic(eve.Consumption), 'no Eve characteristic on the air conditioner tile');
   assert.ok(svc('fan').testCharacteristic(eve.Consumption), 'on the fan tile instead');
-  assert.ok(svc('heaterCooler').testCharacteristic(C.SwingMode), 'swing stays inside, as on Sensibo');
+  assert.ok(!svc('heaterCooler').testCharacteristic(C.SwingMode), 'and no swing there either');
   const back = make('thermostat');
   assert.ok(back.services.get('thermostat').testCharacteristic(eve.Consumption), 'the thermostat look keeps them on the thermostat, as before');
   assert.ok(!back.services.get('fan').testCharacteristic(eve.Consumption), 'and the fan tile is left clean');
@@ -556,12 +560,28 @@ test('air conditioner look: the main tile carries Apple\'s characteristics only;
 
 test('a tap that arrives as swing while the unit is off switches it on, one command, swing left as it is', async () => {
   const { link, set, svc, C, handler } = cooler({ on: false });
-  await set('heaterCooler', C.SwingMode, 1);
+  await set('fan', C.SwingMode, 1);
   assert.deepEqual(link.sent.map((w) => w.path.join('/')), ['power/vs/0'], 'power only: one beep');
   assert.equal(handler.model.state.power, true);
   await new Promise((r) => setTimeout(r, 120));
-  assert.equal(svc('heaterCooler').getCharacteristic(C.SwingMode).value, 0, 'the swing shown as the unit has it');
+  assert.equal(svc('fan').getCharacteristic(C.SwingMode).value, 0, 'the swing shown as the unit has it');
   // Switched on, the same control is the swing again.
-  await set('heaterCooler', C.SwingMode, 1);
+  await set('fan', C.SwingMode, 1);
   assert.equal(handler.model.state.swing, 'vertical');
+});
+
+test('air conditioner look without a fan tile: up and down on a switch of its own', async () => {
+  const { svc, set, handler, C } = cooler({ features: { fan: false } });
+  assert.ok(!svc('heaterCooler').testCharacteristic(C.SwingMode));
+  assert.ok(svc('swingUD'), 'Swing U-D switch');
+  assert.equal(svc('swingUD').getCharacteristic(C.ConfiguredName).value, 'Test Local Swing U-D');
+  await set('swingUD', C.On, true);
+  assert.equal(handler.model.state.swing, 'vertical');
+});
+
+test('thermostat look: the fan tile keeps its swing as before', async () => {
+  const { svc, set, handler, C } = cooler({ style: 'thermostat' });
+  assert.ok(!svc('swingUD'));
+  await set('fan', C.SwingMode, 1);
+  assert.equal(handler.model.state.swing, 'both', 'the first of both/vertical/horizontal, as before');
 });
