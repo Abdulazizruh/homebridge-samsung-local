@@ -2,6 +2,20 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.10.5
+
+The fan speed reads the same everywhere. Nothing to set, and your settings are kept.
+
+- **A speed slider settles on the speed the unit runs at.** The unit has a few speeds, while a slider stops anywhere: dragged to 37 %, the slider kept 37 % while the fan tile or the air conditioner page showed 25 % (Low), so the two disagreed. Now every slider moves to the speed's own step as soon as the write is answered, and the fan tile, its page and the air conditioner page show the same speed.
+- **Works the same with either engine**, Python or JavaScript.
+
+**بالعربية**
+
+سرعة المروحة تظهر واحدة في كل مكان. لا تحتاج إعداد شيء، وتبقى إعداداتك كما هي.
+
+- **شريط السرعة يستقر على السرعة التي يعمل بها المكيف.** للمكيف سرعات قليلة والشريط يقف في أي مكان: إذا سُحب إلى 37% بقي الشريط على 37% بينما مربع المروحة أو صفحة المكيف يُظهر 25% (Low)، فيختلفان. صار كل شريط ينتقل إلى درجة السرعة نفسها فور الرد على الأمر، فيُظهر مربع المروحة وصفحته وصفحة المكيف السرعة نفسها.
+- **يعمل بالطريقة نفسها مع المحركين** Python وJavaScript.
+
 ## 1.10.4
 
 A tap on the air conditioner tile always switches it on and off. Nothing to set, and your settings are kept.

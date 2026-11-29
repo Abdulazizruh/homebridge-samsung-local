@@ -822,6 +822,14 @@ export class AcAccessory {
         }
         return apply(batch.parts);
       });
+      // A slider stops anywhere, the unit has a few speeds: Apple Home stores the dragged value once
+      // the write is answered, so the speed step is put back on every slider just after that, and the
+      // fan tile and the air conditioner page show the same speed.
+      batch.done.finally(() => {
+        if (batch.parts.speed !== undefined) {
+          setTimeout(() => this.#showAsked(['fan']), 20);
+        }
+      }).catch(() => {});
     }
     Object.assign(batch.parts, part);
     return batch.done;

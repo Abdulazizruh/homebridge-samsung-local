@@ -585,3 +585,16 @@ test('thermostat look: the fan tile keeps its swing as before', async () => {
   await set('fan', C.SwingMode, 1);
   assert.equal(handler.model.state.swing, 'both', 'the first of both/vertical/horizontal, as before');
 });
+
+test('a slider stopped between speeds settles on the speed step, the same on the fan tile and the page', async () => {
+  const { link, set, svc, C } = cooler();
+  link.autoReport = false;
+  await set('fan', C.RotationSpeed, 37);
+  await new Promise((r) => setTimeout(r, 100));
+  assert.equal(svc('fan').getCharacteristic(C.RotationSpeed).value, 25);
+  assert.equal(svc('heaterCooler').getCharacteristic(C.RotationSpeed).value, 25);
+  await set('heaterCooler', C.RotationSpeed, 80);
+  await new Promise((r) => setTimeout(r, 100));
+  assert.equal(svc('heaterCooler').getCharacteristic(C.RotationSpeed).value, 75);
+  assert.equal(svc('fan').getCharacteristic(C.RotationSpeed).value, 75);
+});
