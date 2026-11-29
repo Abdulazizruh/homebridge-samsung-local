@@ -567,3 +567,25 @@ test('TV permission: a press the TV accepts is remembered as allowed; a TV that 
   await remote.handleSetRequest(C.RemoteKey.ARROW_UP).catch(() => {});
   await waitFor(() => readJson(pluginPaths(storage).tvFacts)?.['tv-tv-test-1']?.allowed === false);
 });
+
+test('TV switches as round buttons: outlets that press the TV keys, and switches again when set back', async (t) => {
+  const tv = await fakeTv();
+  t.after(() => tv.close());
+  const storage = tmpDir();
+  let { api, platform } = await bootTv(tv, 'switches', storage, { tvSwitches: ['mute', 'volumeUp'], switchShape: 'round' });
+  const S = api.hap.Service; const C = api.hap.Characteristic;
+  const group = api.registered[0].accessory;
+  const kinds = () => group.services.filter((x) => x.subtype).map((x) => `${x.subtype}:${x.UUID === S.Outlet.UUID ? 'outlet' : 'switch'}`).sort();
+  assert.deepEqual(kinds(), ['mute:outlet', 'volumeUp:outlet']);
+  const handler = platform.tvs[0];
+  await waitFor(() => handler.on);
+  assert.equal(handler.services.get('volumeUp').getCharacteristic(C.OutletInUse).value, true);
+  await handler.services.get('volumeUp').getCharacteristic(C.On).setValue(true);
+  await waitFor(() => tv.keys.includes('KEY_VOLUP'));
+  await platform.stop();
+  ({ api, platform } = await bootTv(tv, 'switches', storage, { tvSwitches: ['mute', 'volumeUp'] }));
+  t.after(() => platform.stop());
+  // Same cached accessory, its buttons back to switches.
+  const again = api.registered[0]?.accessory ?? platform.tvs[0].switchAccessory;
+  assert.deepEqual(again.services.filter((x) => x.subtype).map((x) => `${x.subtype}:${x.UUID === S.Outlet.UUID ? 'outlet' : 'switch'}`).sort(), ['mute:switch', 'volumeUp:switch']);
+});

@@ -1290,3 +1290,27 @@ test('power: a timeout is sent once more by itself, once the appliance answers',
   assert.deepEqual(outcomes, ['retried-ok']);
   assert.ok(lines.some((m) => /did not get through .*sending it once more/.test(m)));
 });
+
+test('washer groups as round buttons: outlets on their own accessories, switches again when set back', async (t) => {
+  const W = fixture('washer_topload').identity.di;
+  const devices = [{ host: '10.0.0.9', fixture: fixturePath('washer_topload') }];
+  const entry = (switchShape) => ({ devices: [{ host: '10.0.0.9', id: W, name: 'Washer', switchShape, features: { ctlRinse: true, ctlSuperSpeed: true } }] });
+  const round = await boot({ devices, config: entry('round') });
+  await online(round.platform, W);
+  const S = round.platform.api.hap.Service; const C = round.platform.api.hap.Characteristic;
+  const cached = round.platform.api.registered.map((r) => r.accessory);
+  const kinds = (accs) => Object.fromEntries(accs.filter((a) => a.displayName !== 'Washer').map((a) => [a.displayName,
+    [...new Set(a.services.filter((x) => x.subtype).map((x) => (x.UUID === S.Outlet.UUID ? 'outlet' : x.UUID === S.Switch.UUID ? 'switch' : 'other')))]]));
+  assert.deepEqual(kinds(cached), { 'Washer Rinse': ['outlet'], 'Washer Options': ['outlet'] });
+  const h = round.platform.devices.get(W).handler;
+  assert.equal(h.services.get('ctlSuperSpeed').getCharacteristic(C.OutletInUse).value, true);
+  assert.equal(h.services.get('ctlRinse:1').getCharacteristic(C.On).value, true, 'the current value is shown on its outlet');
+  // The washer's own accessory keeps no outlet: round buttons are only for groups of their own.
+  assert.equal(h.accessory.services.some((x) => x.UUID === S.Outlet.UUID), false);
+  await round.platform.stop();
+  const back = await boot({ storage: round.storage, devices, config: entry('rect'), cached });
+  t.after(() => back.platform.stop());
+  await online(back.platform, W);
+  assert.deepEqual(kinds(cached), { 'Washer Rinse': ['switch'], 'Washer Options': ['switch'] });
+  assert.equal(back.platform.api.unregistered.length, 0, 'the groups stay; only the kind of their buttons changes');
+});

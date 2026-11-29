@@ -503,7 +503,17 @@ export class TvAccessory {
   #switch(key, suffix) {
     const { Service } = this.hap;
     const name = suffix ? `${this.displayName} ${suffix}` : this.displayName;
-    const service = this.switchAccessory.getServiceById(Service.Switch, key) ?? this.switchAccessory.addService(Service.Switch, name, key);
+    // Round buttons: the switches are outlets, which Apple Home opens on round buttons. The other kind goes.
+    const round = this.entry?.switchShape === 'round';
+    const [kind, other] = round ? [Service.Outlet, Service.Switch] : [Service.Switch, Service.Outlet];
+    const old = this.switchAccessory.getServiceById(other, key);
+    if (old) {
+      this.switchAccessory.removeService(old);
+    }
+    const service = this.switchAccessory.getServiceById(kind, key) ?? this.switchAccessory.addService(kind, name, key);
+    if (round) {
+      service.updateCharacteristic(this.hap.Characteristic.OutletInUse, true);
+    }
     this.#applyName(key, service, name);
     this.services.set(key, service);
     return service.getCharacteristic(this.hap.Characteristic.On);
@@ -514,7 +524,7 @@ export class TvAccessory {
     const { Service, Characteristic } = this.hap;
     // A switch that was chosen before and is no longer leaves Apple Home.
     for (const service of [...this.switchAccessory.services]) {
-      if (service.UUID === Service.Switch.UUID && !this.switches.includes(service.subtype)) {
+      if ((service.UUID === Service.Switch.UUID || service.UUID === Service.Outlet.UUID) && !this.switches.includes(service.subtype)) {
         this.switchAccessory.removeService(service);
       }
     }

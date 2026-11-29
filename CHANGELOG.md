@@ -2,6 +2,24 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.9.20
+
+A choice of shape for groups of switches, and a guide that reads in order. Your settings, pairings and accessories are kept as they are: the new choice starts as before, and nothing changes until you pick it.
+
+- **Round buttons for groups of switches.** In the options of a TV (its switches for automations) and of a washer (its control groups and its Options), "Shape of the switches in Apple Home" offers rectangles (switches, as before) or round buttons (outlets). Round opens each group on round buttons, like a power strip. Apple Home takes them as new accessories, so an automation or scene that uses them is added again once, and the same when going back. Air conditioners are not changed: their modes stay with the thermostat.
+- **The guide reads step by step:** the idea, before you start, install and first start (with the Python engine on its own), general settings, adding appliances, each appliance in one place (its options, then how it looks in Apple Home), daily use and maintenance. Nothing was left out.
+- **Guide:** the washer's options show each card once; Node.js 26 is listed with 22 and 24, all three tested on every change.
+- **Works the same with either engine**, Python or JavaScript.
+
+**بالعربية**
+
+خيار لشكل مجموعات المفاتيح، ودليل يُقرأ بالترتيب. إعداداتك واقتراناتك وأجهزتك في Apple Home تبقى كما هي: الخيار الجديد يبدأ كما كان، ولا يتغير شيء حتى تختاره.
+
+- **أزرار دائرية لمجموعات المفاتيح.** في خيارات التلفزيون (مفاتيحه للأتمتة) والغسالة (مجموعات التحكم والخيارات) صار «شكل المفاتيح في Apple Home» يتيح المستطيلات (مفاتيح، كما كانت) أو الأزرار الدائرية (مقابس). الدائري يفتح كل مجموعة على أزرار دائرية مثل مشترك الكهرباء. ويعدّها Apple Home أجهزة جديدة، فكل أتمتة أو مشهد يستخدمها يحتاج إعادة إضافته مرة واحدة، ومثل ذلك عند الرجوع. المكيفات لم تتغير: أوضاعها تبقى مع الثرموستات.
+- **الدليل يُقرأ خطوة خطوة:** الفكرة، ثم قبل البدء، ثم التثبيت والتشغيل الأول (ومحرك Python في قسم مستقل)، ثم الإعدادات العامة، ثم إضافة الأجهزة، ثم كل جهاز في مكان واحد (خياراته ثم شكله في Apple Home)، ثم الاستخدام اليومي والصيانة. ولم يُحذف شيء.
+- **الدليل:** خيارات الغسالة تعرض كل بطاقة مرة واحدة، وNode.js ‏26 مذكور مع 22 و24، والثلاثة تُختبر مع كل تغيير.
+- **يعمل بالطريقة نفسها مع المحركين** Python وJavaScript.
+
 ## 1.9.19
 
 The washer is given a little longer before "No Response". Seen on a real unit after 1.9.18: a washer often goes silent for about 30 seconds and answers again, which was just past the grace, so its tile still flickered. Your settings, pairings and accessories are kept as they are, no reading is added, and air conditioners are unchanged.

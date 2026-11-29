@@ -285,6 +285,8 @@
       yes: 'yes', no: 'no', unconfirmed: 'reports 0', readOnly: 'read-only', control: 'control',
       whereHome: 'Apple Home', whereEve: 'Eve + this page', gCtl: 'Operation', gCtlSub: 'Power, modes and settings of the appliance in Apple Home', gSens: 'Sensors', gSensSub: 'Readings shown in Apple Home, usable in automations', gEve: 'In the Eve app only', gEveSub: 'Not shown in Apple Home, which has no tile for them. Open them in the free Eve app.', whereUi: 'this page', whereNone: '—',
       testNote: 'Tested on real air conditioners. Available features differ from one model to another.',
+      shape: 'Shape of the switches in Apple Home', shape_rect: 'Rectangles (switches)', shape_round: 'Round buttons (outlets)',
+      shapeNote: 'Round: each group opens on round buttons, like a power strip. Apple Home takes them as new accessories, so an automation or scene that uses them is added again once; going back to rectangles does the same.',
       cycleStyle: 'How the cycle tile behaves', cycleStyle_valve: 'Tile with countdown', cycleStyle_sensor: 'Running sensor, no countdown',
       cycleStyleNote: 'Tile with countdown: Apple Home sends an on/off command when the tile is tapped, and the plugin undoes it at once. Running sensor: no countdown, and a tap does nothing at all.',
       laundryNote: 'Shown for follow-up and notifications. A cycle is started at the appliance itself, not from Apple Home.',
@@ -451,6 +453,8 @@
       yes: 'نعم', no: 'لا يدعم', unconfirmed: 'يُرجع صفرًا', readOnly: 'قراءة فقط', control: 'تحكم',
       whereHome: 'Apple Home', whereEve: 'Eve وهذه الصفحة', gCtl: 'التشغيل والضبط', gCtlSub: 'تشغيل الجهاز وأوضاعه وإعداداته في Apple Home', gSens: 'الحساسات', gSensSub: 'قراءات تظهر في Apple Home وتصلح للأتمتة', gEve: 'في تطبيق Eve فقط', gEveSub: 'لا تظهر في Apple Home لأنه لا يملك بطاقة لها. افتحها في تطبيق Eve المجاني.', whereUi: 'هذه الصفحة', whereNone: '—',
       testNote: 'مجرَّب على مكيفات حقيقية. تختلف المزايا المتاحة من طراز إلى آخر.',
+      shape: 'شكل المفاتيح في Apple Home', shape_rect: 'مستطيلات (مفاتيح)', shape_round: 'أزرار دائرية (مقابس)',
+      shapeNote: 'الدائري: تفتح كل مجموعة على أزرار دائرية مثل مشترك الكهرباء. ويعدّها Apple Home أجهزة جديدة، فكل أتمتة أو مشهد يستخدمها يحتاج إعادة إضافته مرة واحدة، ومثل ذلك عند الرجوع إلى المستطيلات.',
       cycleStyle: 'سلوك بطاقة الدورة', cycleStyle_valve: 'بطاقة مع عدّاد', cycleStyle_sensor: 'حساس تشغيل دون عدّاد',
       cycleStyleNote: 'البطاقة مع العدّاد: يرسل Apple Home أمر تشغيل أو إيقاف عند الضغط عليها، وتلغيه الإضافة فورًا. حساس التشغيل: دون عدّاد، والضغط عليه لا يفعل شيئًا إطلاقًا.',
       laundryNote: 'تظهر للمتابعة والإشعار. تبدأ الدورة من الجهاز نفسه، وليس من Apple Home.',
@@ -812,6 +816,11 @@
   }
   // Options in three cards, always in this order: what works the appliance, what it reads, and what only the Eve app shows.
   // Each option lands in exactly one card, so none can go missing between them; an empty card is left out.
+  // The shape of a group of switches in Apple Home: rectangles (switches) or round buttons (outlets).
+  const shapePick = (existing) => `<div class="mt-2"><strong>${t('shape')}</strong>
+    <select class="form-control sl-pick" id="sl-switch-shape">${['rect', 'round'].map((v) =>
+      `<option value="${v}" ${(existing?.switchShape === 'round' ? 'round' : 'rect') === v ? 'selected' : ''}>${t('shape_' + v)}</option>`).join('')}</select>
+    <div class="sl-muted">${t('shapeNote')}</div></div>`;
   const optCard = (kind, inner, after = '', title = null) => inner
     ? `<div class="sl-group mt-2 ${kind === 'eve' ? 'sl-g-eve' : kind === 'sens' ? 'sl-g-sens' : ''}"><div class="sl-group-title">${title ?? t({ ctl: 'gCtl', sens: 'gSens', eve: 'gEve' }[kind])}<small>${t({ ctl: 'gCtlSub', sens: 'gSensSub', eve: 'gEveSub' }[kind])}</small></div>${inner}${after}</div>` : '';
   const evePill = '<span class="sl-eve">Eve</span>';
@@ -955,7 +964,7 @@
               <span><strong>${t('swOn')}</strong><div class="sl-muted">${t('swNote')}</div></span></label>
             <div class="sl-sub"><div class="mb-1">${t('swPick')}</div>
               ${sw('power')}${sw('mute')}${sw('volumeUp', true)}${sw('volumeDown', true)}${sw('channelUp', true)}${sw('channelDown', true)}${sw('playPause', true)}${sw('home', true)}
-              <div class="sl-muted mt-2">${t('swGroup')}</div></div></div>
+              <div class="sl-muted mt-2">${t('swGroup')}</div>${shapePick(existing)}</div></div>
         </div>
         <div class="sl-muted mt-2">${t('tvNothing')}</div>
         <details class="mt-2"><summary>${t('phTitle')}</summary>
@@ -985,7 +994,7 @@
       html += `<div class="mt-2"><strong>${t('name')}</strong> ${nameSource(sug)}
           <input type="text" class="form-control" id="sl-name" placeholder="${t('namePh')}" value="${esc(existing?.name ?? sug?.name ?? '')}">
           <div class="sl-muted">${t('nameNote')}</div></div>
-        ${ctlBoxes ? `<div id="sl-ctl">${optCard('ctl', `<div class="sl-grid">${ctlBoxes}</div>`, `<div class="sl-muted">${t('ctlNote')}</div>`, t('ctlTitle'))}</div>` : ''}
+        ${ctlBoxes ? `<div id="sl-ctl">${optCard('ctl', `<div class="sl-grid">${ctlBoxes}</div>${shapePick(existing)}`, `<div class="sl-muted">${t('ctlNote')}</div>`, t('ctlTitle'))}</div>` : ''}
         ${optCard('sens', `${boxes ? `<div class="sl-grid">${boxes}</div>` : ''}<div class="mt-2"><strong>${t('cycleStyle')}</strong>
           <select class="form-control sl-pick" id="sl-cycle-style">${['valve', 'sensor'].map((v) =>
             `<option value="${v}" ${(existing?.cycleStyle === 'sensor' ? 'sensor' : 'valve') === v ? 'selected' : ''}>${t('cycleStyle_' + v)}</option>`).join('')}</select>
@@ -1034,6 +1043,7 @@
       entry.name = $('sl-name')?.value.trim() || existing?.name || p.tv.name || 'Samsung TV'; // a known TV is renamed in its card
       if (!existing && suggestedKept(sug, entry.name)) { entry.nameSuggested = true; }
       entry.appleRemote = Boolean($('sl-tv-apple')?.checked);
+      if ($('sl-switch-shape')) { entry.switchShape = $('sl-switch-shape').value; }
       if ($('sl-tv-pin')) {
         const pin = $('sl-tv-pin').value.trim();
         // A typing slip must not change the pairing: only an empty field goes back to 0000.
@@ -1068,6 +1078,7 @@
       if (name) { entry.name = name; }
       if (!existing && suggestedKept(sug, name)) { entry.nameSuggested = true; } // a suggestion left as it was is not remembered
       if ($('sl-cycle-style')) { entry.cycleStyle = $('sl-cycle-style').value; }
+      if ($('sl-switch-shape')) { entry.switchShape = $('sl-switch-shape').value; }
       const caps = p.protocol === 'rac8888' ? capsNow(p) : null; if (caps) { entry.racCaps = caps; }
       done();
       await change(() => {

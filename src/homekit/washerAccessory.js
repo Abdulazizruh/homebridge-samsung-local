@@ -56,12 +56,14 @@ export class WasherAccessory {
   static unloadEveryMs = 30 * 60 * 1000;
   static unloadHoldMs = 5 * 60 * 1000;
 
-  constructor({ api, log, accessory, link, displayName, features = {}, cycleStyle = 'valve', finishedHoldMs = FINISHED_HOLD_MS, groups = null }) {
+  constructor({ api, log, accessory, link, displayName, features = {}, cycleStyle = 'valve', switchShape = 'rect', finishedHoldMs = FINISHED_HOLD_MS, groups = null }) {
     // 'valve':  a valve tile with the countdown; a tap is undone at once
     // 'sensor': a running sensor; never accepts a tap, has no countdown
     // (A valve without write permission was tried: the Home app still sends the
     // tap, gets a refusal and shows "No Response" for some seconds.)
     this.cycleStyle = CYCLE_STYLES.includes(cycleStyle) ? cycleStyle : 'valve';
+    // Round: the switches of a group of its own are outlets, which Apple Home opens on round buttons.
+    this.round = switchShape === 'round';
     this.features = { ...WASHER_FEATURES, ...features };
     this.api = api;
     link.setMaxListeners?.(50); // several control trials may wait for the same report
@@ -108,6 +110,25 @@ export class WasherAccessory {
   }
 
   /** Name a tile, unless the owner renamed it in the Home app. */
+  /**
+   * A switch of a group: an outlet when round buttons are chosen and the group has an accessory of its
+   * own (on the washer's own accessory it stays a switch). The other kind, left from before, goes.
+   */
+  #groupSwitch(acc, key, name) {
+    const { Service, Characteristic } = this.hap;
+    const round = this.round && acc !== this.accessory;
+    const [kind, other] = round ? [Service.Outlet, Service.Switch] : [Service.Switch, Service.Outlet];
+    const old = acc.getServiceById(other, key);
+    if (old) {
+      acc.removeService(old);
+    }
+    const service = acc.getServiceById(kind, key) ?? acc.addService(kind, name, key);
+    if (round) {
+      service.updateCharacteristic(Characteristic.OutletInUse, true);
+    }
+    return service;
+  }
+
   #applyName(key, service, name) {
     const { Characteristic } = this.hap;
     const applied = (this.context.appliedNames ??= {});
@@ -251,7 +272,7 @@ export class WasherAccessory {
         }
         for (const value of choice) {
           const key = `${id}:${value}`;
-          const sw = home.getServiceById(Service.Switch, key) ?? home.addService(Service.Switch, this.#label(key), key);
+          const sw = this.#groupSwitch(home, key, this.#label(key));
           this.#applyName(key, sw, this.#label(key));
           this.services.set(key, sw);
           sw.getCharacteristic(Characteristic.On).onSet((on) => { this.#choose(id, value, Boolean(on)); });
@@ -302,15 +323,16 @@ export class WasherAccessory {
     const optionsHome = options.length ? (this.groups?.get('options', `${this.displayName} Options`) ?? this.accessory) : null;
     for (const id of OPTION_IDS) {
       for (const acc of new Set([this.accessory, optionsHome])) {
-        const old = acc?.getServiceById(Service.Switch, id);
-        if (old && (acc !== optionsHome || !options.includes(id))) {
-          acc.removeService(old); // unticked, or left on the washer's own accessory by 1.9.0-beta.7
+        for (const old of [acc?.getServiceById(Service.Switch, id), acc?.getServiceById(Service.Outlet, id)]) {
+          if (old && (acc !== optionsHome || !options.includes(id))) {
+            acc.removeService(old); // unticked, or left on the washer's own accessory by 1.9.0-beta.7
+          }
         }
       }
       this.services.delete(id);
       if (options.includes(id)) {
         const name = optionsHome === this.accessory ? this.#label(id) : LABELS[id];
-        const sw = optionsHome.getServiceById(Service.Switch, id) ?? optionsHome.addService(Service.Switch, name, id);
+        const sw = this.#groupSwitch(optionsHome, id, name);
         this.#applyName(id, sw, name);
         this.services.set(id, sw);
         sw.getCharacteristic(Characteristic.On).onSet((value) => { this.#tap(id, Boolean(value), 'switch'); });

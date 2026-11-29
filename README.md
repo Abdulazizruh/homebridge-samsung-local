@@ -32,7 +32,7 @@ Local, cloud-free control of Samsung appliances from Apple Home: air conditioner
 
 [العربية](README.ar.md)
 
-> **Status: 1.9.19. Tested on real appliances.** Running daily in one home on five air conditioners from two model families (`ARTIK051_PRAC_20K` and `TP1X_DA-AC-RAC-01001`), one washer (`WA80F16B9CYL`) and four TVs (`UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D`), with Homebridge in Docker on a Raspberry Pi. The plugin shows the features your own appliance reports, so the result depends on the target appliance. See [What has been tested](#what-has-been-tested).
+> **Status: 1.9.20. Tested on real appliances.** Running daily in one home on five air conditioners from two model families (`ARTIK051_PRAC_20K` and `TP1X_DA-AC-RAC-01001`), one washer (`WA80F16B9CYL`) and four TVs (`UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D`), with Homebridge in Docker on a Raspberry Pi. The plugin shows the features your own appliance reports, so the result depends on the target appliance. See [What has been tested](#what-has-been-tested).
 > Unofficial project. Not affiliated with, endorsed by or supported by Samsung.
 
 ## What it does
@@ -392,7 +392,7 @@ What each tick in the **Sensors** card puts in Apple Home, for notifications and
 | Course | a group of switches, one per course the washer lists, named as on the panel where the model's names are known, else by number; a press for the next number where the washer lists none | the course of the switch you turn on |
 | Super Speed, Eco Bubble, Bubble Soak | a switch each, where the washer reports it | that extra on or off |
 
-- Each group is an accessory of its own, so "Show as Single Tile" in Apple Home keeps its switches together in one tile, and each group can be given its own room.
+- Each group is an accessory of its own, so "Show as Single Tile" in Apple Home keeps its switches together in one tile, and each group can be given its own room. **Shape:** rectangles (switches, the default) or round buttons (outlets), chosen in the options. Round opens each group on round buttons, like a power strip; Apple Home takes them as new accessories, so an automation or scene that uses them is added again once, and the same when going back.
 - Using a control sends its command; where a washer may take it in more than one form, each form is tried once, in order.
 - The log shows what was sent, what the washer answered and what it reports afterwards, in lines that start with `control trial`.
 - Models differ. If a control does nothing on yours after you tick it, go back to the settings and untick it.
@@ -450,7 +450,7 @@ The remote is in Control Centre: open the remote and choose the TV at the top. V
 
 **The touch area: swipe like Apple TV, or a pointer like a mouse (trial, tried on two newer TVs).** Swipe like Apple TV is the default and works on every TV: a slide moves the selection step by step. Pointer like a mouse moves a pointer on the screen and works on newer TVs only: older Samsung TVs (2016 models among them) show no pointer, so for them the choice is greyed out with a note, decided by what the TV itself reports. The pointer shows in the TV's browser and in some apps; elsewhere nothing moves. A tap right after moving clicks the item under the pointer; once the pointer has been still for 8 seconds, a tap is Select again.
 
-**Switches for automations (optional).** Power, mute, volume up and down, channel up and down, play/pause and home can each be shown as a switch, grouped under one accessory in the bridge, for use in automations and scenes. They work with any remote choice.
+**Switches for automations (optional).** Power, mute, volume up and down, channel up and down, play/pause and home can each be shown as a switch, grouped under one accessory in the bridge, for use in automations and scenes. They work with any remote choice. **Shape:** rectangles (switches, the default) or round buttons (outlets), chosen in the options. Round opens each group on round buttons, like a power strip; Apple Home takes them as new accessories, so an automation or scene that uses them is added again once, and the same when going back.
 
 Apple wants every TV tile added on its own. After you add the TV in the plugin settings, its code appears beside it in the list of configured appliances (see [the TV options](#tv-options) above).
 

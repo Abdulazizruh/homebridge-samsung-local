@@ -380,6 +380,25 @@
                   ]
                 }
               ]
+            },
+            "switchShape": {
+              "title": "TV switches and washer control groups: shape in Apple Home",
+              "type": "string",
+              "default": "rect",
+              "oneOf": [
+                {
+                  "title": "Rectangles (switches)",
+                  "enum": [
+                    "rect"
+                  ]
+                },
+                {
+                  "title": "Round buttons (outlets); automations that use them are added again once",
+                  "enum": [
+                    "round"
+                  ]
+                }
+              ]
             }
           }
         }
