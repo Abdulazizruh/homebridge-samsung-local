@@ -2,6 +2,20 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.10.6
+
+The log says how long each command took. Nothing to set, and your settings are kept.
+
+- **Each "sent" line in the log carries the time the air conditioner took to acknowledge it**, for example "sent: fan medium (0.6 s)". When a tap feels slow, the log now shows whether the time went in the appliance's answer or before it.
+- **Works the same with either engine**, Python or JavaScript.
+
+**بالعربية**
+
+يذكر السجل كم استغرق كل أمر. لا تحتاج إعداد شيء، وتبقى إعداداتك كما هي.
+
+- **كل سطر «sent» في السجل يحمل الوقت الذي احتاجه المكيف ليؤكد الأمر،** مثل «sent: fan medium (0.6 s)». فإذا بدا الضغط بطيئًا، يبيّن السجل هل ذهب الوقت في رد الجهاز أم قبله.
+- **يعمل بالطريقة نفسها مع المحركين** Python وJavaScript.
+
 ## 1.10.5
 
 The fan speed reads the same everywhere. Nothing to set, and your settings are kept.

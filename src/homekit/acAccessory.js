@@ -271,13 +271,15 @@ export class AcAccessory {
     // nothing. In Auto a refused option is not sent a second time, and the log says why.
     const autoOption = kind === 'preset' && this.model.state.mode === 'auto';
     const toSend = autoOption ? writes.map((w) => ({ ...w, once: true })) : writes;
+    const startedAt = Date.now();
     const sent = this.link.send(toSend).finally(() => {
       if (this.inflight.get(key) === same) { this.inflight.delete(key); }
     }).then(() => {
       hold();
       // One short line per command that reached the appliance: each one is a beep, and when a
       // switch-on is heard as several beeps this shows which commands they were.
-      this.log.info(`[${this.displayName}] sent: ${label}.`);
+      // With how long the appliance took to acknowledge it, so a slow answer shows where the time went.
+      this.log.info(`[${this.displayName}] sent: ${label} (${((Date.now() - startedAt) / 1000).toFixed(1)} s).`);
     }, (err) => {
       // Power is the one command sent once more by itself: a timeout on a weak link must not leave
       // someone pressing three times. Nothing changes while the link is good: this runs only on a failure.
