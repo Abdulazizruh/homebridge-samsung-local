@@ -81,7 +81,7 @@ What your Homebridge needs, what the plugin contacts, what has been tried, and w
 | Requirement | Detail |
 |---|---|
 | Homebridge | 2.x (tested on 2.5). 1.8+ is expected to work but is untested |
-| Node.js | 22.12 or newer, or 24 |
+| Node.js | 22.12 or newer, 24 or 26 (all three are tested on every change) |
 | Connection engine | Chosen in the plugin settings. **JavaScript** works as installed and needs nothing else. **Python** needs Python **3.11 or newer** with `venv` and `pip` |
 | CPU | 64-bit ARM (Raspberry Pi 4/5 with a 64-bit OS) or x86-64. **32-bit systems are not supported** (no prebuilt packages) |
 | Network | The Homebridge host must reach the appliances directly. In Docker use `network_mode: host` |
