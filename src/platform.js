@@ -567,6 +567,7 @@ export class SamsungLocalPlatform {
       // every address of the home network; the owner can switch that off.
       follow: this.config.followAddress !== false,
       ...(entry.protocol === RAC && entry.racCaps ? { caps: entry.racCaps } : {}),
+      ...(laundry ? { graceMs: DeviceLink.laundryGraceMs } : {}),
       log: this.log,
     });
     const handler = family === 'appliance'

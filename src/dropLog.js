@@ -109,7 +109,7 @@ export class DropLog {
           + ` (${[ok ? `${ok} worked when sent again` : '', failed ? `${failed} did not` : ''].filter(Boolean).join(', ')})`;
       const paused = entry.pauses ?? 0;
       const pauses = paused === 0 ? ''
-        : `; short ${paused === 1 ? 'pause' : 'pauses'} not shown in Apple Home: ${paused} (each answered again within about 30s${entry.longestPauseMs ? `; the longest went on ${span(entry.longestPauseMs)} after the first unanswered reading` : ''})`;
+        : `; short ${paused === 1 ? 'pause' : 'pauses'} not shown in Apple Home: ${paused} (each answered again before it was shown as not responding${entry.longestPauseMs ? `; the longest went on ${span(entry.longestPauseMs)} after the first unanswered reading` : ''})`;
       const extra = commands + pauses;
       if (!entry.connected && !open) {
         lines.push(`[${name}] ${period}: did not connect during the period${extra}.`);

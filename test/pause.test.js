@@ -26,12 +26,12 @@ class Helper extends EventEmitter {
 const KEY = 'ac';
 const stalled = { code: 'timeout', stage: 'reading', stalled: true, message: 'no answer to a reading; still trying' };
 
-function setup(t, timing = { graceMs: 120, waitMs: 80 }) {
+function setup(t, timing = { graceMs: 120, waitMs: 80 }, extra = {}) {
   const before = DeviceLink.pauseTiming;
   DeviceLink.pauseTiming = timing;
   t.after(() => { DeviceLink.pauseTiming = before; });
   const helper = new Helper();
-  const link = new DeviceLink({ helper, key: KEY, host: 'h', log: { info() {}, warn() {}, debug() {} } });
+  const link = new DeviceLink({ helper, key: KEY, host: 'h', ...extra, log: { info() {}, warn() {}, debug() {} } });
   const seen = [];
   const pauses = [];
   link.on('availability', (online, error) => seen.push([online, error?.code ?? null]));
@@ -76,6 +76,19 @@ test('an appliance that never connected says so once, then once when it does', a
   state();
   assert.deepEqual(seen, [[false, 'timeout'], [true, null]]);
   assert.equal(link.awayMs, null, 'it was never away: the line says connected');
+});
+
+test('a link given its own grace (a washer) waits longer before showing a pause', async (t) => {
+  const { seen, pauses, state, status } = setup(t, { graceMs: 60, waitMs: 40 }, { graceMs: 200 });
+  state();
+  status({ online: false, error: stalled });
+  await sleep(120); // past the general grace, within its own
+  assert.deepEqual(seen, [[true, null]]);
+  state();
+  assert.equal(pauses.length, 1);
+  status({ online: false, error: stalled });
+  await sleep(240);
+  assert.deepEqual(seen, [[true, null], [false, 'timeout']], 'shown once its own grace has passed');
 });
 
 test('a command during a short pause waits and is sent once it answers', async (t) => {

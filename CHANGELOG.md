@@ -2,6 +2,24 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.9.19
+
+The washer is given a little longer before "No Response". Seen on a real unit after 1.9.18: a washer often goes silent for about 30 seconds and answers again, which was just past the grace, so its tile still flickered. Your settings, pairings and accessories are kept as they are, no reading is added, and air conditioners are unchanged.
+
+- **Washers and dryers: "No Response" after about 40 seconds of silence**, not 30. What matters there is the state (running, done, still full), and a few more seconds of quiet cost nothing.
+- **Air conditioners stay at about 30 seconds**, so a unit that is really away is still shown soon.
+- **The daily line** now says the short pauses each "answered again before it was shown as not responding", which holds for both.
+- **Works the same with either engine**, Python or JavaScript.
+
+**بالعربية**
+
+صارت الغسالة تُمهل وقتًا أطول قليلًا قبل «لا يستجيب». لوحظ على غسالة حقيقية بعد 1.9.18 أنها كثيرًا ما تصمت نحو 30 ثانية ثم ترد، وهذا يتجاوز مهلة السماح بقليل، فبقيت بطاقتها تومض. إعداداتك واقتراناتك وأجهزتك في Apple Home تبقى كما هي، ولا تُضاف أي قراءة، ولم يتغير شيء في المكيفات.
+
+- **الغسالة والمجففة: «لا يستجيب» بعد صمت نحو 40 ثانية** بدل 30. المهم فيهما الحالة (تعمل، انتهت، الغسيل ما زال داخلها)، وبضع ثوانٍ زائدة من الصمت لا تضر.
+- **المكيفات تبقى على نحو 30 ثانية**، فيظهر المكيف الغائب فعلًا سريعًا.
+- **السطر اليومي** صار يقول إن كل وقفة قصيرة «عاد الجهاز فيها قبل أن يظهر غير مستجيب»، وهذا يصح للنوعين.
+- **يعمل بالطريقة نفسها مع المحركين** Python وJavaScript.
+
 ## 1.9.18
 
 A calmer "No Response" and a calmer log. Seen on real units: several appliances stop answering for a few seconds every five minutes, on the clock, and answer again by themselves; since 1.9.14 each such pause showed "No Response" for a moment and wrote two lines, about 900 lines in a day in one home. Your settings, pairings and accessories are kept as they are, no reading is added, and commands are sent as fast as before.

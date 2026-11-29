@@ -56,8 +56,15 @@ export class DeviceLink extends EventEmitter {
    */
   static pauseTiming = { graceMs: 20_000, waitMs: 10_000 };
 
-  constructor({ helper, key, host, port = null, mac = null, expectedDi = null, pollInterval = 5, push = true, follow = true, caps = null, log }) {
+  /**
+   * A washer or dryer is given longer: what matters there is its state (running, done, still full),
+   * and a minute of silence costs nothing; seen on real units, its pauses run a little longer.
+   */
+  static laundryGraceMs = 30_000;
+
+  constructor({ helper, key, host, port = null, mac = null, expectedDi = null, pollInterval = 5, push = true, follow = true, caps = null, graceMs = null, log }) {
     super();
+    this.graceMs = graceMs; // how long a pause may last before it is shown; null: pauseTiming.graceMs
     this.caps = caps; // an older air conditioner (TCP 8888): what the owner said it supports
     this.follow = follow;
     this.helper = null;
@@ -201,7 +208,7 @@ export class DeviceLink extends EventEmitter {
         this.downSince = pause.since; // away since it first went silent, not since it was shown
         this.#setOnline(false, error);
       }
-    }, DeviceLink.pauseTiming.graceMs);
+    }, this.graceMs ?? DeviceLink.pauseTiming.graceMs);
     pause.timer.unref?.();
     this.pause = pause;
   }
