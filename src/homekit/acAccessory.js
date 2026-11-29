@@ -51,9 +51,12 @@ const LEGACY_LABELS = { ...LABELS, light: 'Display Light', outdoor: 'Outdoor Tem
 
 const SETTLE_MS = 10000; // how long a just-written value is shielded from stale reads: an appliance that applies a command but reports it late must not make the tile flip back and forth
 const CONFIRM_MS = 12000; // after this an unconfirmed write is reported and dropped
-// HomeKit must be answered quickly. If the appliance has not acknowledged a
-// write by then, HomeKit gets its answer and the write carries on behind it.
-const QUICK_REPLY_MS = 1200;
+// Apple Home holds a switch or picker until it is answered. The answer comes once the appliance
+// acknowledges, or after this, whichever is first; the write carries on behind it, and a later
+// failure puts the real state back on the tiles. Short enough that a tap settles at once (a unit
+// takes 0.6 to 1.2 s to acknowledge), long enough that a command refused straight away
+// (the appliance away, too many waiting) is still answered as a failure.
+const QUICK_REPLY_MS = 150;
 const PRESET_FEATURES = ['windFree', 'fast', 'quiet', 'sleep', 'smart', 'comfort', 'twoStep', 'motionDirect', 'motionIndirect'];
 
 /** What a remote changes: compared before and after a dropped power command. */
@@ -83,7 +86,7 @@ export class AcAccessory {
   /** An "inactive" this soon after the page's speed was dragged to 0 % belongs to that drag. */
   static dragMs = 5000;
   /** How long after the last slider write the slider is moved to the speed's own step. */
-  static snapMs = 1500;
+  static snapMs = 500;
 
   constructor({ api, log, accessory, link, displayName, features = {}, style = 'thermostat' }) {
     this.api = api;

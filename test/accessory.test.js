@@ -629,3 +629,27 @@ test('a slider dragged over several speeds sends the first and the last, not eve
   const fans = link.sent.filter((w) => w.path.join('/').includes('wind') || w.path.join('/').includes('fan'));
   assert.equal(fans.length, 2, JSON.stringify(fans));
 });
+
+test('a slow acknowledgement does not hold the switch; a late refusal puts the real state back', async () => {
+  const { link, set, svc, C } = cooler();
+  link.autoReport = false;
+  const plain = link.send.bind(link);
+  let refuse = false;
+  link.send = async (writes) => {
+    await new Promise((r) => setTimeout(r, 600));
+    if (refuse) { throw Object.assign(new Error('refused'), { code: 'refused' }); }
+    return plain(writes);
+  };
+  let started = Date.now();
+  await set('fan', C.SwingMode, 1);
+  assert.ok(Date.now() - started < 400, 'Apple Home is answered before the unit acknowledges');
+  assert.equal(svc('fan').getCharacteristic(C.SwingMode).value, 1);
+  await new Promise((r) => setTimeout(r, 700));
+  refuse = true;
+  started = Date.now();
+  await set('fan', C.SwingMode, 0);
+  assert.ok(Date.now() - started < 400);
+  assert.equal(svc('fan').getCharacteristic(C.SwingMode).value, 0, 'shown at once');
+  await new Promise((r) => setTimeout(r, 700));
+  assert.equal(svc('fan').getCharacteristic(C.SwingMode).value, 1, 'refused later: back to what the unit has');
+});

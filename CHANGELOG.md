@@ -2,6 +2,22 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.10.7
+
+A tap on an air conditioner switch settles at once, and the fan slider takes its step sooner. Nothing to set, and your settings are kept.
+
+- **Switches and pickers settle at once.** Apple Home holds a switch (Oscillate, Swing L-R, Light Display), the Manual/Auto picker and the other air conditioner controls until the plugin answers. The plugin answered once the unit acknowledged, up to 1.2 s later, so a tap seemed to hang for a second. It now answers within 0.15 s and the command carries on behind it. A command refused straight away (the unit away, too many waiting) is still shown as a failure; one refused later puts the unit's real state back on the tiles, as before. Both looks, air conditioner and thermostat.
+- **The fan slider takes its speed step 0.5 s after it is let go**, instead of 1.5 s.
+- **Works the same with either engine**, Python or JavaScript.
+
+**بالعربية**
+
+يثبت مفتاح المكيف فور الضغط، ويأخذ شريط المروحة درجته أسرع. لا تحتاج إعداد شيء، وتبقى إعداداتك كما هي.
+
+- **المفاتيح والاختيارات تثبت فورًا.** يُبقي Apple Home المفتاح (Oscillate وSwing L-R وLight Display) واختيار Manual/Auto وباقي أزرار المكيف معلقًا حتى يرد البلقن. كان البلقن يرد بعد تأكيد المكيف، وقد يصل ذلك إلى 1.2 ثانية، فيبدو الضغط معلقًا ثانية. صار يرد خلال 0.15 ثانية ويكمل الأمر خلفه. الأمر المرفوض فورًا (المكيف غير متصل أو أوامر كثيرة تنتظر) يظهر فشله كما هو، والمرفوض لاحقًا ترجع المربعات معه إلى حالة المكيف الحقيقية كما كان. يشمل الشكلين: المكيف والثرموستات.
+- **يأخذ شريط المروحة درجة السرعة بعد ترك الشريط بنصف ثانية** بدل ثانية ونصف.
+- **يعمل بالطريقة نفسها مع المحركين** Python وJavaScript.
+
 ## 1.10.6
 
 The fan slider follows the finger again, and the log says how long each command took. Nothing to set, and your settings are kept.
