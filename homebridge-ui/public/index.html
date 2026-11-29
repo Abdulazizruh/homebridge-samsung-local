@@ -296,7 +296,7 @@
       online: 'connected', offline: 'not reachable', unknownState: 'not contacted yet',
       thFeature: 'Function / reading', thDevice: 'Appliance', thPlugin: 'Plugin', thWhere: 'Shown in', thNote: 'Value / limits',
       yes: 'yes', no: 'no', unconfirmed: 'reports 0', readOnly: 'read-only', control: 'control',
-      whereHome: 'Apple Home', whereEve: 'Eve + this page', gCtl: 'Operation', gCtlSub: 'Power, modes and settings of the appliance in Apple Home', gSens: 'Sensors', gSensSub: 'Readings shown in Apple Home, usable in automations', gEve: 'In the Eve app only', gEveSub: 'Not shown in Apple Home, which has no tile for them. Open them in the free Eve app.', whereUi: 'this page', whereNone: '—',
+      whereHome: 'Apple Home', whereEve: 'Eve + this page', gCtl: 'Operation', gCtlSub: 'Power, modes and settings of the appliance in Apple Home', gSens: 'Sensors', gSensSub: 'Readings shown in Apple Home, usable in automations', gEve: 'In the Eve app only', gEveSub: 'Not shown in Apple Home, which has no tile for them. Open them in the free Eve app.', eveFilterAc: 'With the Air conditioner look (General settings), the filter and its life also show inside the air conditioner\'s page in Apple Home, whatever this box says. This box adds only the separate filter for Eve.', whereUi: 'this page', whereNone: '—',
       testNote: 'Tested on real air conditioners. Available features differ from one model to another.',
       shape: 'Shape of the switches in Apple Home', shape_rect: 'Rectangles (switches)', shape_round: 'Round buttons (outlets)',
       shapeNote: 'Round: each group opens on round buttons, like a power strip. Apple Home takes them as new accessories, so an automation or scene that uses them is added again once; going back to rectangles does the same.',
@@ -469,7 +469,7 @@
       online: 'متصل', offline: 'غير متاح', unknownState: 'لم يُتصل به بعد',
       thFeature: 'الوظيفة أو القياس', thDevice: 'الجهاز', thPlugin: 'الإضافة', thWhere: 'مكان الظهور', thNote: 'القيمة والقيود',
       yes: 'نعم', no: 'لا يدعم', unconfirmed: 'يُرجع صفرًا', readOnly: 'قراءة فقط', control: 'تحكم',
-      whereHome: 'Apple Home', whereEve: 'Eve وهذه الصفحة', gCtl: 'التشغيل والضبط', gCtlSub: 'تشغيل الجهاز وأوضاعه وإعداداته في Apple Home', gSens: 'الحساسات', gSensSub: 'قراءات تظهر في Apple Home وتصلح للأتمتة', gEve: 'في تطبيق Eve فقط', gEveSub: 'لا تظهر في Apple Home لأنه لا يملك بطاقة لها. افتحها في تطبيق Eve المجاني.', whereUi: 'هذه الصفحة', whereNone: '—',
+      whereHome: 'Apple Home', whereEve: 'Eve وهذه الصفحة', gCtl: 'التشغيل والضبط', gCtlSub: 'تشغيل الجهاز وأوضاعه وإعداداته في Apple Home', gSens: 'الحساسات', gSensSub: 'قراءات تظهر في Apple Home وتصلح للأتمتة', gEve: 'في تطبيق Eve فقط', gEveSub: 'لا تظهر في Apple Home لأنه لا يملك بطاقة لها. افتحها في تطبيق Eve المجاني.', eveFilterAc: 'مع شكل «مكيف» (الإعدادات العامة) يظهر الفلتر وعمره أيضًا داخل صفحة المكيف في Apple Home، أيًّا كان اختيارك هنا. وهذا المربع يضيف الفلتر المنفصل لتطبيق Eve فقط.', whereUi: 'هذه الصفحة', whereNone: '—',
       testNote: 'مجرَّب على مكيفات حقيقية. تختلف المزايا المتاحة من طراز إلى آخر.',
       shape: 'شكل المفاتيح في Apple Home', shape_rect: 'مستطيلات (مفاتيح)', shape_round: 'أزرار دائرية (مقابس)',
       shapeNote: 'الدائري: تفتح كل مجموعة على أزرار دائرية مثل مشترك الكهرباء. ويعدّها Apple Home أجهزة جديدة، فكل أتمتة أو مشهد يستخدمها يحتاج إعادة إضافته مرة واحدة، ومثل ذلك عند الرجوع إلى المستطيلات.',
@@ -593,9 +593,9 @@
   };
   const LAUNDRY_DEFAULTS = { cycleTile: true, finishedSensor: true, energyEve: true, stageSensors: true, drumCleanSensor: true, progressTile: false, kidsLockSensor: false, alertSensor: false, unloadSensor: false, smartControlSensor: false, ctlPower: false, ctlRun: false, ctlStop: false, ctlKidsLock: false, ctlBuzzer: false, ctlSpin: false, ctlRinse: false, ctlWaterTemp: false, ctlWaterLevel: false, ctlWashTime: false, ctlCourse: false, ctlSuperSpeed: false, ctlBubbleSoak: false, ctlBubbleStorm: false };
   const LAUNDRY_CONTROLS = ['ctlPower', 'ctlRun', 'ctlStop', 'ctlKidsLock', 'ctlBuzzer', 'ctlSpin', 'ctlRinse', 'ctlWaterTemp', 'ctlWaterLevel', 'ctlWashTime', 'ctlCourse', 'ctlSuperSpeed', 'ctlBubbleSoak', 'ctlBubbleStorm'];
-  const DEFAULTS = { fan: true, fanAutoSwitch: true, fanTurboSwitch: true, fanSpeedSwitches: false, drySwitch: true, fanOnlySwitch: true,
+  const DEFAULTS = { fan: true, swingLR: false, fanAutoSwitch: true, fanTurboSwitch: true, fanSpeedSwitches: false, drySwitch: true, fanOnlySwitch: true,
     windFree: true, fast: true, quiet: true, sleep: false, smart: false, comfort: false, twoStep: false, motionDirect: false, motionIndirect: false,
-    light: true, beep: false, autoClean: false, swingLR: false, humidity: true, filter: true, filterAlert: false, outdoorTemperature: false, energyEve: true };
+    light: true, beep: false, autoClean: false, humidity: true, filter: true, filterAlert: false, outdoorTemperature: false, energyEve: true };
   // Which appliance feature rows make a HomeKit option meaningful.
   const NEEDS = { fan: ['fan.low', 'fan.auto'], fanAutoSwitch: ['fan.auto'], fanTurboSwitch: ['fan.turbo'], fanSpeedSwitches: ['fan.low', 'fan.medium', 'fan.high'],
     drySwitch: ['mode.dry'], fanOnlySwitch: ['mode.fan'], windFree: ['preset.windFree'], fast: ['preset.fast'], quiet: ['preset.quiet'], sleep: ['preset.sleep'],
@@ -919,7 +919,7 @@
         ${p.protocol === 'rac8888' ? capsBox(p, existing) : ''}
         ${optCard('ctl', grid(acCtl))}
         ${optCard('sens', grid(offered.filter((k) => AC_SENSORS.includes(k))))}
-        ${optCard('eve', grid(offered.filter((k) => EVE_ONLY.includes(k))))}
+        ${optCard('eve', grid(offered.filter((k) => EVE_ONLY.includes(k))), offered.includes('filter') ? `<div class="sl-muted mt-1">${t('eveFilterAc')}</div>` : '')}
         <button class="btn btn-success mt-2" id="sl-add">${existing ? t('update') : t('add')}</button>`;
     }
     if (d.kind === 'tv' && p.tv) {

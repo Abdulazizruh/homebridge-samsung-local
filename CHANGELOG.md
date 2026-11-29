@@ -2,6 +2,24 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.9.21
+
+Clearer air conditioner settings. Nothing changes in Apple Home, and your settings are kept.
+
+- **The look of air conditioners is a clear choice** in General settings, framed like the other choices of the page.
+- **The left-right swing switch sits right under the fan tile** in an air conditioner's options, with the other air and fan parts.
+- **The filter note says where the filter shows:** with the Air conditioner look the filter and its life are inside the air conditioner's page in Apple Home whatever the Eve box says; that box adds only the separate filter for Eve.
+- **Works the same with either engine**, Python or JavaScript.
+
+**بالعربية**
+
+إعدادات المكيف أوضح. لا يتغير شيء في Apple Home، وتبقى إعداداتك كما هي.
+
+- **خيار طريقة عرض المكيفات صار واضحًا** في الإعدادات العامة، بإطار مثل بقية الخيارات في الصفحة.
+- **مفتاح حركة الريش يمين ويسار صار تحت بطاقة المروحة مباشرة** في خيارات المكيف، مع بقية أجزاء الهواء والمروحة.
+- **ملاحظة الفلتر توضح مكان ظهوره:** مع شكل «مكيف» يظهر الفلتر وعمره داخل صفحة المكيف في Apple Home أيًّا كان اختيار مربع Eve، وهذا المربع يضيف الفلتر المنفصل لتطبيق Eve فقط.
+- **يعمل بالطريقة نفسها مع المحركين** Python وJavaScript.
+
 ## 1.9.20
 
 Air conditioners can show as air conditioners, a choice of shape for groups of switches, and a guide that reads in order. Your settings, pairings and accessories are kept as they are: air conditioners already set up stay thermostats, the new choices start as before, and nothing changes until you pick it.
