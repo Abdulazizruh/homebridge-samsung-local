@@ -22,6 +22,7 @@ export const DEFAULT_FEATURES = Object.freeze({
   light: true,
   beep: false,
   autoClean: false,
+  swingLR: false, // left-and-right swing as its own switch; up-and-down is inside the air conditioner page
   humidity: true,
   filter: true,
   filterAlert: false,
@@ -34,7 +35,7 @@ const LABELS = {
   fanLow: 'Fan Low', fanMedium: 'Fan Medium', fanHigh: 'Fan High',
   windFree: 'WindFree', fast: 'Fast', quiet: 'Quiet', sleep: 'Sleep', smart: 'Smart', comfort: 'Comfort',
   twoStep: '2-Step', motionDirect: 'Wind Follows', motionIndirect: 'Wind Avoids',
-  light: 'Light Display', beep: 'Beep', autoClean: 'Auto Clean', humidity: 'Humidity', filter: 'Filter', filterAlert: 'Filter Alert',
+  light: 'Light Display', beep: 'Beep', autoClean: 'Auto Clean', swingLR: 'Swing Left-Right', humidity: 'Humidity', filter: 'Filter', filterAlert: 'Filter Alert',
   outdoor: 'Outdoor Temperature',
 };
 
@@ -575,6 +576,18 @@ export class AcAccessory {
     this.#switch('beep', Boolean(s.beep) && f.beep, (st) => st.beep, (on) => this.#command('beep', on));
     this.#switch('autoClean', Boolean(s.autoClean) && f.autoClean, (st) => st.autoClean, (on) => this.#command('autoClean', on, 'auto clean'));
 
+    // Left and right on a switch of its own, beside up and down in the air conditioner page: each moves its axis only.
+    const sideways = Boolean(s.swing?.options.some((o) => o === 'horizontal' || o === 'both'));
+    this.#switch('swingLR', sideways && f.swingLR, (st) => st.power === true && (st.swing === 'horizontal' || st.swing === 'both'),
+      async (on) => {
+        const next = axisSwing(s.swing.options, this.#intended().swing, 'horizontal', on);
+        if (next === null) {
+          setTimeout(() => this.#push(), 600);
+          return;
+        }
+        await this.#command('swing', next, `swing ${next}`);
+      });
+
     const light = this.#service('light', Service.Lightbulb, this.#label('light'), Boolean(s.light) && f.light);
     const lightOn = light?.getCharacteristic(Characteristic.On);
     lightOn?.onGet(this.#shown(lightOn, ['light', 'power'], lightShown))
@@ -725,7 +738,7 @@ export class AcAccessory {
     const swing = this.#optional(service, Characteristic.SwingMode, vertical);
     swing?.onGet(this.#shown(swing, ['swing'], (st) => (st.swing === 'vertical' || st.swing === 'both' ? 1 : 0)))
       .onSet(async (value) => {
-        const next = verticalSwing(s.swing.options, this.#intended().swing, value === 1);
+        const next = axisSwing(s.swing.options, this.#intended().swing, 'vertical', value === 1);
         if (next === null) {
           setTimeout(() => this.#push(), 600);
           return;
@@ -1165,24 +1178,31 @@ export class AcAccessory {
  * switch off at once, and that must not be undone by a reading taken before the unit reported it.
  */
 function switchKinds(key) {
-  return key === 'dry' || key === 'fanOnly' ? ['power', 'mode']
+  return key === 'dry' || key === 'fanOnly' ? ['power', 'mode'] : key === 'swingLR' ? ['swing', 'power']
     : key.startsWith('fan') ? ['fan', 'power'] : PRESET_FEATURES.includes(key) ? ['preset', 'windFreeResource', 'power'] : [key, 'power'];
 }
 
 /**
- * Up-and-down swing switched on or off without touching left-and-right: on adds the vertical axis
- * (left-right becomes both), off takes it away (both becomes left-right). Null when nothing changes.
+ * One swing axis switched on or off without touching the other: up and down inside the air
+ * conditioner page, left and right on its own switch. On adds the axis (the other one moving
+ * becomes both), off takes it away (both becomes the other). Null when nothing changes.
  */
-export function verticalSwing(options, now, on) {
+export function axisSwing(options, now, axis, on) {
+  const other = axis === 'vertical' ? 'horizontal' : 'vertical';
   const has = (o) => options.includes(o);
-  const up = now === 'vertical' || now === 'both';
-  if (on === up) {
+  const moving = now === axis || now === 'both';
+  if (on === moving) {
     return null;
   }
   if (on) {
-    return now === 'horizontal' && has('both') ? 'both' : has('vertical') ? 'vertical' : has('both') ? 'both' : null;
+    return now === other && has('both') ? 'both' : has(axis) ? axis : has('both') ? 'both' : null;
   }
-  return now === 'both' && has('horizontal') ? 'horizontal' : 'off';
+  return now === 'both' && has(other) ? other : 'off';
+}
+
+/** Up and down, as inside the air conditioner page. */
+export function verticalSwing(options, now, on) {
+  return axisSwing(options, now, 'vertical', on);
 }
 
 function lightShown(state) {

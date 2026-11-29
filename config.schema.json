@@ -144,6 +144,11 @@
                   "type": "boolean",
                   "default": false
                 },
+                "swingLR": {
+                  "title": "Left-right swing switch",
+                  "type": "boolean",
+                  "default": false
+                },
                 "humidity": {
                   "title": "Humidity sensor",
                   "type": "boolean",

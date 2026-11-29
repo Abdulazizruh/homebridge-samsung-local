@@ -297,7 +297,7 @@ Under the options, **What the appliance reports** lists every function and readi
 
 #### Air conditioner options
 
-Fan tile, mode switches, WindFree, Fast, Quiet, Light Display, humidity, filter alert, outdoor temperature, filter, power and energy.
+Fan tile, mode switches, WindFree, Fast, Quiet, Light Display, left-right swing switch (optional), humidity, filter alert, outdoor temperature, filter, power and energy.
 
 The filter, and power and energy, show in the free **Eve** app and other HomeKit apps, not in Apple Home: Apple Home has no tile for them. The settings keep them in their own card, "In the Eve app only", each marked Eve, so a part that does not show in Apple Home is not mistaken for a fault.
 
@@ -310,7 +310,7 @@ Its main tile is chosen once for every air conditioner, under General settings â
 - **Air conditioner** (the default for a new setup): power, Cool / Heat / Auto and the target temperature, with fan speed, up-and-down swing, the filter (whether it needs cleaning, and its life left) and humidity inside the same page, each where the unit has it. Tapping the tile switches the unit on or off, as Apple Home does for every air conditioner; holding it opens the page.
 - **Thermostat**: the mode and the temperature, as in the picture below. Tapping the tile opens it.
 
-The same commands go to the unit either way: fan speed 0 % is Auto and never switches it off, the temperature moves in the unit's own step (one degree on the units on record), and left-and-right swing keeps its own place on the fan tile. The separate tiles below stay as chosen for each air conditioner.
+The same commands go to the unit either way: fan speed 0 % is Auto and never switches it off, the temperature moves in the unit's own step (one degree on the units on record), and left-and-right swing has its own switch, ticked per air conditioner. The separate tiles below stay as chosen for each air conditioner.
 
 The thermostat: target temperature, current temperature, humidity and the mode.
 
@@ -333,7 +333,7 @@ One accessory per air conditioner, holding these services (each only if the appl
 | Fan speed Low / Medium / High / Turbo | Fan slider (4 steps) | Apple Home | |
 | Fan **Auto** | A dedicated switch, the fan "Auto" control, and 0 % on the slider | Apple Home | The slider shows Auto as 0 % |
 | Fan **Turbo** | Dedicated switch (and the top slider step) | Apple Home | |
-| Swing | Fan oscillation; and up-and-down swing inside the air conditioner page | Apple Home | On the fan tile, on/off. Inside the air conditioner page, up and down only: switching it leaves left-and-right as it is |
+| Swing | Fan oscillation; up-and-down swing inside the air conditioner page; and a left-right swing switch (optional, off by default) | Apple Home | On the fan tile, on/off. Inside the air conditioner page, up and down only; the left-right switch moves left and right only. Each leaves the other axis as it is |
 | WindFree, Fast, Quiet (optional: Sleep, Smart, Comfort, 2-Step, wind follows / avoids people) | Switches | Apple Home | One comfort mode at a time, as on the appliance |
 | Light Display | Light | Apple Home | On/off only. Brightness is not available locally |
 | Humidity | Humidity sensor | Apple Home | Hidden while the appliance reports 0 |

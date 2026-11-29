@@ -442,3 +442,30 @@ test('air conditioner page: unreachable shows No Response; the temperature moves
   assert.ok(svc('heaterCooler').getCharacteristic(C.Active).value instanceof Error || !handler.online);
   await assert.rejects(() => svc('heaterCooler').getCharacteristic(C.Active).handleGetRequest());
 });
+
+test('left-right swing: an optional switch of its own that moves only that axis', async () => {
+  const { axisSwing } = await import('../src/homekit/acAccessory.js');
+  const all = ['off', 'both', 'vertical', 'horizontal'];
+  assert.equal(axisSwing(all, 'off', 'horizontal', true), 'horizontal');
+  assert.equal(axisSwing(all, 'vertical', 'horizontal', true), 'both');
+  assert.equal(axisSwing(all, 'both', 'horizontal', false), 'vertical');
+  assert.equal(axisSwing(all, 'horizontal', 'horizontal', false), 'off');
+  assert.equal(axisSwing(all, 'vertical', 'horizontal', false), null);
+  assert.ok(!cooler().handler.services.has('swingLR'), 'off unless ticked');
+  const { handler, link, set, get, C } = cooler({ features: { swingLR: true } });
+  assert.ok(handler.services.has('swingLR'));
+  assert.equal(await get('swingLR', C.On), false);
+  await set('heaterCooler', C.SwingMode, 1);
+  await set('swingLR', C.On, true);
+  assert.equal(handler.model.state.swing, 'both');
+  await set('heaterCooler', C.SwingMode, 0);
+  assert.equal(handler.model.state.swing, 'horizontal');
+  assert.ok(link.sent.length >= 3);
+});
+
+test('naming: the main tile carries the appliance name either way, each part the appliance name and its own', () => {
+  const { svc, C } = cooler({ features: { swingLR: true } });
+  assert.equal(svc('heaterCooler').getCharacteristic(C.ConfiguredName).value, 'Test Local');
+  assert.equal(svc('swingLR').getCharacteristic(C.ConfiguredName).value, 'Test Local Swing Left-Right');
+  assert.equal(svc('fan').getCharacteristic(C.ConfiguredName).value, 'Test Local Fan');
+});
