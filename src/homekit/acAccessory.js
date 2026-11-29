@@ -621,6 +621,26 @@ export class AcAccessory {
     outdoor?.getCharacteristic(Characteristic.CurrentTemperature)
       .setProps({ minValue: -55, maxValue: 100 })
       .onGet(() => this.#requireOnline().outdoorTemperature ?? 0);
+
+    this.#eveHost();
+  }
+
+  /**
+   * With the air conditioner look, Eve's power and energy readings sit on another tile of the same
+   * air conditioner (the fan tile, else the filter, humidity or outdoor tile), so the main tile keeps
+   * Apple's characteristics only. Without any such tile they show on the plugin's settings page.
+   */
+  #eveHost() {
+    const host = this.style === 'thermostat' ? this.services.get('thermostat')
+      : ['fan', 'filter', 'humidity', 'outdoor'].map((key) => this.services.get(key)).find(Boolean) ?? null;
+    for (const service of this.services.values()) {
+      if (service !== host && service.testCharacteristic(this.eve.Consumption) + service.testCharacteristic(this.eve.TotalConsumption)) {
+        this.#eve(service, false);
+      }
+    }
+    if (host) {
+      this.#eve(host);
+    }
   }
 
   /**
@@ -764,7 +784,9 @@ export class AcAccessory {
       ?.onGet(() => this.#filterLife(this.#requireOnline()));
     this.#optional(service, Characteristic.CurrentRelativeHumidity, s.humidity === true)
       ?.onGet(() => this.#requireOnline().humidity ?? 0);
-    this.#eve(service);
+    // Power and energy are not put here: Sensibo's air conditioner, which Apple Home switches on and
+    // off with a tap, carries only Apple's own characteristics. They go on another tile (see #eveHost).
+    this.#eve(service, false);
   }
 
   /** Power, mode and speed from one tap of the page, read together (see batchMs). */
@@ -930,9 +952,9 @@ export class AcAccessory {
    * Energy readings for apps that understand Eve's characteristics. Apple's
    * Home app has no power or energy type, so they are not forced into one.
    */
-  #eve(service) {
+  #eve(service, here = true) {
     const s = this.model.supports;
-    const eveWanted = this.features.energyEve;
+    const eveWanted = this.features.energyEve && here;
     for (const [key, Char, supported] of [
       ['powerWatts', this.eve.Consumption, s.powerWatts], ['energyKWh', this.eve.TotalConsumption, s.energyKWh],
     ]) {
@@ -1248,6 +1270,15 @@ export class AcAccessory {
     }
     if (st.outdoorTemperature !== undefined) {
       get('outdoor')?.updateCharacteristic(Characteristic.CurrentTemperature, st.outdoorTemperature);
+    }
+    for (const key of ['fan', 'filter', 'humidity', 'outdoor']) {
+      const service = get(key);
+      if (service?.testCharacteristic(this.eve.Consumption) && st.powerWatts !== undefined) {
+        service.updateCharacteristic(this.eve.Consumption, st.powerWatts ?? 0);
+      }
+      if (service?.testCharacteristic(this.eve.TotalConsumption) && st.energyKWh) {
+        service.updateCharacteristic(this.eve.TotalConsumption, st.energyKWh);
+      }
     }
     // The outdoor unit reports a new figure only while it runs; switched off, it keeps the last one.
     // Apps that read StatusActive (Eve) then show the reading as not current.

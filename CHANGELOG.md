@@ -2,6 +2,20 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.10.2
+
+A tap on the air conditioner tile switches it on and off. Nothing to set, and your settings are kept.
+
+- **Tapping the air conditioner tile switches it on and off** with the Air conditioner look. Seen on a real unit: a tap on the tile sent up-and-down swing instead of power. The tile now carries Apple's own characteristics only, as Sensibo's air conditioner does, which Apple Home switches with a tap: Eve's power and energy readings moved to the fan tile (else the filter, humidity or outdoor tile). They still show in Eve and on the plugin's settings page, and the thermostat look keeps them on the thermostat as before.
+- **Works the same with either engine**, Python or JavaScript.
+
+**بالعربية**
+
+الضغط على مربع المكيف يشغّله ويطفئه. لا تحتاج إعداد شيء، وتبقى إعداداتك كما هي.
+
+- **الضغط على مربع المكيف يشغّله ويطفئه** مع شكل «مكيف». رُصد على جهاز حقيقي أن الضغط على المربع كان يرسل حركة الريش فوق وتحت بدل التشغيل. صار المربع يحمل خصائص Apple وحدها، كما يفعل مكيف سينسبو الذي يشغّله Apple Home ويطفئه بالضغط: انتقلت قراءات القدرة والطاقة الخاصة بتطبيق Eve إلى مربع المروحة (وإلا الفلتر أو الرطوبة أو الحرارة الخارجية). وتبقى ظاهرة في Eve وفي صفحة إعدادات الإضافة، وشكل «ثرموستات» يبقيها على الثرموستات كما كان.
+- **يعمل بالطريقة نفسها مع المحركين** Python وJavaScript.
+
 ## 1.10.1
 
 Tiles of the same air conditioner move together. Nothing to set, and your settings are kept.
