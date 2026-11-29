@@ -39,12 +39,12 @@ const LABELS = {
   comfort: 'Comfort',
   twoStep: '2-Step', motionDirect: 'Wind Follows', motionIndirect: 'Wind Avoids',
   light: 'Light Display', beep: 'Beep', autoClean: 'Auto Clean', swingLR: 'Swing Left-Right', humidity: 'Humidity', filter: 'Filter', filterAlert: 'Filter Alert',
-  outdoor: 'Outdoor Temperature',
+  outdoor: 'Out Temp', // short, so Apple Home does not cut the appliance name off the tile
 };
 
 // What earlier versions called each part, before the appliance name was put
 // in front. Used once, to tell a name the plugin gave from one the user typed.
-const LEGACY_LABELS = { ...LABELS, light: 'Display Light' };
+const LEGACY_LABELS = { ...LABELS, light: 'Display Light', outdoor: 'Outdoor Temperature' };
 
 const SETTLE_MS = 10000; // how long a just-written value is shielded from stale reads: an appliance that applies a command but reports it late must not make the tile flip back and forth
 const CONFIRM_MS = 12000; // after this an unconfirmed write is reported and dropped
@@ -244,6 +244,7 @@ export class AcAccessory {
     this.asked.set(key, same);
     this.askedOrder = (this.askedOrder ?? 0) + 1;
     this.askedAt.set(key, { kind, value, order: this.askedOrder });
+    this.#showAsked([kind]);
     const newest = () => this.asked.get(key) === same;
     // What the unit was before a switch-on or switch-off: if it is anything else when the second
     // try is due, someone used the remote meanwhile, and the plugin does not overrule them.
@@ -296,6 +297,9 @@ export class AcAccessory {
           this.#showRealState();
         }
         return;
+      }
+      if (newest()) {
+        this.#showRealState(); // the value was shown at once on the other tiles: put theirs back too
       }
       throw new HapStatusError(HAPStatus.SERVICE_COMMUNICATION_FAILURE);
     });
@@ -779,6 +783,9 @@ export class AcAccessory {
       // Any other "inactive" (the tile, Siri, a scene) switches off.
       if (speed === 0 && target === undefined) {
         await this.#setSpeed(0);
+        // Apple Home takes the tile for switched off as soon as it sends "inactive". The unit stays
+        // on, so that is put right at once, after Apple Home has stored its own value.
+        setTimeout(() => this.#showAsked(['power']), AcAccessory.batchMs);
         return;
       }
       await this.#command('power', false, 'power off');
@@ -1054,10 +1061,33 @@ export class AcAccessory {
     if (!this.online) {
       return;
     }
-    const { Characteristic } = this.hap;
-    const st = this.model.state;
     const held = this.#heldKinds();
-    const free = (...kinds) => !kinds.some((k) => held.has(k));
+    this.#render(this.model.state, (...kinds) => !kinds.some((k) => held.has(k)), true);
+  }
+
+  /**
+   * A command just asked for is shown at once on every tile that carries it: fan speed inside the
+   * air conditioner page and on the fan tile, swing inside and outside, the speed switches, and so
+   * on. The appliance's own report then confirms it, as before; a command that fails puts the real
+   * state back.
+   */
+  #showAsked(kinds) {
+    try {
+      if (!this.online) {
+        return;
+      }
+      const asked = new Set(kinds);
+      this.#render(this.#intended(), (...k) => k.some((x) => asked.has(x)), false);
+    } catch { /* only the look; the next reading puts everything right */ }
+  }
+
+  /**
+   * Writes a state to the tiles. `pick` says which kinds of value to write; `live` adds the
+   * readings (temperatures, humidity, filter, energy), which only the appliance itself reports.
+   */
+  #render(st, pick, live) {
+    const { Characteristic } = this.hap;
+    const free = pick;
     const get = (key) => this.services.get(key);
 
     const thermostat = get('thermostat');
@@ -1066,16 +1096,16 @@ export class AcAccessory {
         thermostat.updateCharacteristic(Characteristic.TargetHeatingCoolingState, this.#targetState(st));
         thermostat.updateCharacteristic(Characteristic.CurrentHeatingCoolingState, this.#currentState(st));
       }
-      if (st.currentTemperature !== null) {
+      if (live && st.currentTemperature !== null) {
         thermostat.updateCharacteristic(Characteristic.CurrentTemperature, st.currentTemperature);
       }
       if (free('targetTemperature') && st.targetTemperature !== null) {
         thermostat.updateCharacteristic(Characteristic.TargetTemperature, this.#clampTarget(st.targetTemperature));
       }
-      if (thermostat.testCharacteristic(this.eve.Consumption) && st.powerWatts !== undefined) {
+      if (live && thermostat.testCharacteristic(this.eve.Consumption) && st.powerWatts !== undefined) {
         thermostat.updateCharacteristic(this.eve.Consumption, st.powerWatts ?? 0);
       }
-      if (thermostat.testCharacteristic(this.eve.TotalConsumption) && st.energyKWh) {
+      if (live && thermostat.testCharacteristic(this.eve.TotalConsumption) && st.energyKWh) {
         thermostat.updateCharacteristic(this.eve.TotalConsumption, st.energyKWh);
       }
     }
@@ -1092,7 +1122,7 @@ export class AcAccessory {
       if (free('mode')) {
         cooler.updateCharacteristic(Characteristic.TargetHeaterCoolerState, this.#coolerTarget(st));
       }
-      if (st.currentTemperature !== null) {
+      if (live && st.currentTemperature !== null) {
         cooler.updateCharacteristic(Characteristic.CurrentTemperature, st.currentTemperature);
       }
       if (free('targetTemperature') && st.targetTemperature !== null) {
@@ -1108,17 +1138,17 @@ export class AcAccessory {
       if (free('swing') && has(Characteristic.SwingMode)) {
         cooler.updateCharacteristic(Characteristic.SwingMode, st.swing === 'vertical' || st.swing === 'both' ? 1 : 0);
       }
-      if (has(Characteristic.FilterChangeIndication)) {
+      if (live && has(Characteristic.FilterChangeIndication)) {
         cooler.updateCharacteristic(Characteristic.FilterChangeIndication, this.#filterIndication(st));
         cooler.updateCharacteristic(Characteristic.FilterLifeLevel, this.#filterLife(st));
       }
-      if (has(Characteristic.CurrentRelativeHumidity) && st.humidity !== null && st.humidity !== undefined) {
+      if (live && has(Characteristic.CurrentRelativeHumidity) && st.humidity !== null && st.humidity !== undefined) {
         cooler.updateCharacteristic(Characteristic.CurrentRelativeHumidity, st.humidity);
       }
-      if (has(this.eve.Consumption) && st.powerWatts !== undefined) {
+      if (live && has(this.eve.Consumption) && st.powerWatts !== undefined) {
         cooler.updateCharacteristic(this.eve.Consumption, st.powerWatts ?? 0);
       }
-      if (has(this.eve.TotalConsumption) && st.energyKWh) {
+      if (live && has(this.eve.TotalConsumption) && st.energyKWh) {
         cooler.updateCharacteristic(this.eve.TotalConsumption, st.energyKWh);
       }
     }
@@ -1148,6 +1178,9 @@ export class AcAccessory {
     }
     if (free('light', 'power')) {
       get('light')?.updateCharacteristic(Characteristic.On, lightShown(st));
+    }
+    if (!live) {
+      return;
     }
     if (st.humidity !== null && st.humidity !== undefined) {
       get('humidity')?.updateCharacteristic(Characteristic.CurrentRelativeHumidity, st.humidity);

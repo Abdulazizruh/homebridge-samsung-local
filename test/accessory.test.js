@@ -468,6 +468,37 @@ test('naming: the main tile carries the appliance name either way, each part the
   assert.equal(svc('heaterCooler').getCharacteristic(C.ConfiguredName).value, 'Test Local');
   assert.equal(svc('swingLR').getCharacteristic(C.ConfiguredName).value, 'Test Local Swing Left-Right');
   assert.equal(svc('fan').getCharacteristic(C.ConfiguredName).value, 'Test Local Fan');
+  const outdoor = cooler({ features: { outdoorTemperature: true } });
+  if (outdoor.svc('outdoor')) {
+    assert.equal(outdoor.svc('outdoor').getCharacteristic(C.ConfiguredName).value, 'Test Local Out Temp');
+  }
   assert.equal(svc('fanAuto').getCharacteristic(C.ConfiguredName).value, 'Test Local Fan Auto');
   assert.equal(svc('fanTurbo').getCharacteristic(C.ConfiguredName).value, 'Test Local Turbo');
+});
+
+test('a value asked for shows at once on every tile that carries it, before the appliance reports', async () => {
+  const { link, set, svc, C } = cooler({ features: { swingLR: true, fanSpeedSwitches: true } });
+  link.autoReport = false; // the appliance has not answered yet
+  await set('heaterCooler', C.RotationSpeed, 100);
+  assert.equal(svc('fan').getCharacteristic(C.RotationSpeed).value, 100, 'fan tile follows the page');
+  assert.equal(svc('fanTurbo').getCharacteristic(C.On).value, true, 'Turbo switch follows');
+  assert.equal(svc('fanAuto').getCharacteristic(C.On).value, false);
+  await set('fan', C.RotationSpeed, 25);
+  assert.equal(svc('heaterCooler').getCharacteristic(C.RotationSpeed).value, 25, 'the page follows the fan tile');
+  await set('heaterCooler', C.SwingMode, 1);
+  assert.equal(svc('fan').getCharacteristic(C.SwingMode).value, 1, 'swing outside follows inside');
+  await set('swingLR', C.On, true);
+  assert.equal(svc('heaterCooler').getCharacteristic(C.SwingMode).value, 1, 'up and down stays on');
+  await set('heaterCooler', C.CoolingThresholdTemperature, 20);
+  assert.equal(svc('heaterCooler').getCharacteristic(C.HeatingThresholdTemperature).value, 20);
+});
+
+test('fan speed dragged to 0 inside the page: Auto, and the tile shows on again at once', async () => {
+  const { link, set, svc, C } = cooler();
+  link.autoReport = false; // no reading comes to put it right
+  await set('heaterCooler', C.RotationSpeed, 50);
+  await Promise.all([set('heaterCooler', C.RotationSpeed, 0), set('heaterCooler', C.Active, 0)]);
+  await new Promise((r) => setTimeout(r, 120));
+  assert.equal(svc('heaterCooler').getCharacteristic(C.Active).value, 1, 'shown on, as the unit is');
+  assert.ok(!link.sent.some((w) => w.path.join('/') === 'power/vs/0'), 'never switched off');
 });

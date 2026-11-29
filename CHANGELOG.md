@@ -2,6 +2,24 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.10.1
+
+Tiles of the same air conditioner move together. Nothing to set, and your settings are kept.
+
+- **A change shows at once on every tile that carries it.** Fan speed set inside the air conditioner page moves the fan tile and the speed switches straight away, and the other way round; the same for swing, mode, temperature and the comfort switches. Until now the other tiles waited for the air conditioner's next report. The report still confirms it, and a command that does not go through puts every tile back.
+- **The outdoor temperature tile is called "Out Temp"** after the air conditioner's name, so Apple Home no longer cuts the name short. A name typed in the Home app is kept.
+- **Fan speed dragged to 0 inside the air conditioner page** no longer shows the air conditioner as off for a few seconds: 0 is Auto, the unit stays on, and the tile shows it at once.
+- **Works the same with either engine**, Python or JavaScript.
+
+**بالعربية**
+
+مربعات المكيف الواحد تتحرك معًا. لا تحتاج إعداد شيء، وتبقى إعداداتك كما هي.
+
+- **التغيير يظهر فورًا في كل مربع يحمله.** تغيير السرعة داخل صفحة المكيف يحرك مربع المروحة ومفاتيح السرعة مباشرة، والعكس كذلك، ومثله حركة الريش والوضع والحرارة ومفاتيح الراحة. كانت المربعات الأخرى تنتظر قراءة المكيف التالية. وتبقى قراءة المكيف تؤكد التغيير، وإذا لم يصل الأمر ترجع كل المربعات إلى حالتها.
+- **مربع الحرارة الخارجية صار اسمه «Out Temp»** بعد اسم المكيف، فلا يقص Apple Home الاسم. والاسم الذي كتبته في تطبيق المنزل يبقى.
+- **سحب السرعة إلى صفر داخل صفحة المكيف** لم يعد يُظهر المكيف مطفأً ثواني: الصفر يعني تلقائي، والمكيف يبقى يعمل، ويظهر ذلك في المربع فورًا.
+- **يعمل بالطريقة نفسها مع المحركين** Python وJavaScript.
+
 ## 1.10.0
 
 Clearer air conditioner settings. Nothing changes in Apple Home, and your settings are kept.
