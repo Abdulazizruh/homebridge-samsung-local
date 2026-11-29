@@ -182,6 +182,7 @@ Under the list of appliances, for the whole plugin:
 | **Polling interval (s)** | How often each appliance is read. A change made with the remote appears within this time when the appliance sends no push update. Minimum 4 seconds, 5 recommended: one reading takes one to two seconds, and a command waits behind a reading in progress. |
 | **Use push updates** | The appliance tells the plugin about a change itself, so it shows at once. On by default. |
 | **Find an appliance again when its address changes** | When an appliance stops answering for a while, the plugin sends one small question to every address of your home network (the /24 it is on) to see where it went, at most once every five minutes. Nothing leaves your network. Switch it off to keep to the address you entered. |
+| **Air conditioners in Apple Home** | One choice for every air conditioner; only the look changes, the commands stay the same. **Air conditioner** (a new setup): fan speed (0 % is Auto), up-and-down swing, filter and humidity appear inside its page, each where the unit has it. **Thermostat**: the page shows the mode and the temperature only. The separate tiles chosen for each air conditioner stay either way. Air conditioners from an earlier version stay thermostats until you choose Air conditioner: changing it replaces the main tile, and automations and scenes that use it then need picking again. See [An air conditioner in Apple Home](#an-air-conditioner-in-apple-home). |
 | **Delete this plugin's data** | Deletes only the `samsung-local` folder: certificate, cached readings, remembered names, the list imported from SmartThings and the Python runtime. Switch the plugin's child bridge off first; the settings refuse while it runs. Your saved settings, other plugins, the appliances and SmartThings are not touched. See [Remove](#remove). |
 
 <p><img src="assets/screenshots/general-settings.png" alt="General settings in the plugin settings: polling interval, push updates, finding an appliance again when its address changes, and deleting this plugin's data" width="360"></p>
@@ -304,6 +305,13 @@ The filter, and power and energy, show in the free **Eve** app and other HomeKit
 
 #### An air conditioner in Apple Home
 
+Its main tile is chosen once for every air conditioner, under General settings → **Air conditioners in Apple Home**:
+
+- **Air conditioner** (the default for a new setup): power, Cool / Heat / Auto and the target temperature, with fan speed, up-and-down swing, the filter (whether it needs cleaning, and its life left) and humidity inside the same page, each where the unit has it. Tapping the tile switches the unit on or off, as Apple Home does for every air conditioner; holding it opens the page.
+- **Thermostat**: the mode and the temperature, as in the picture below. Tapping the tile opens it.
+
+The same commands go to the unit either way: fan speed 0 % is Auto and never switches it off, the temperature moves in the unit's own step (one degree on the units on record), and left-and-right swing keeps its own place on the fan tile. The separate tiles below stay as chosen for each air conditioner.
+
 The thermostat: target temperature, current temperature, humidity and the mode.
 
 <p><img src="assets/screenshots/ac-thermostat.png" alt="Air conditioner in Apple Home: target temperature, current temperature, humidity and mode" width="280"></p>
@@ -320,16 +328,16 @@ One accessory per air conditioner, holding these services (each only if the appl
 
 | Function | HomeKit service | Shown in | Notes |
 |---|---|---|---|
-| Power, Cool / Heat / Auto, target and current temperature | Thermostat | Apple Home | Celsius. Range and step come from the appliance |
+| Power, Cool / Heat / Auto, target and current temperature | Air conditioner (heater-cooler) or Thermostat, as chosen in General settings | Apple Home | Celsius. Range and step come from the appliance. The air conditioner page also holds fan speed, up-and-down swing, filter and humidity |
 | Dry, Purify (fan only) | Two switches | Apple Home | HomeKit thermostats have no state for these modes. Purify is the unit's fan only mode, named as SmartThings names it |
 | Fan speed Low / Medium / High / Turbo | Fan slider (4 steps) | Apple Home | |
 | Fan **Auto** | A dedicated switch, the fan "Auto" control, and 0 % on the slider | Apple Home | The slider shows Auto as 0 % |
 | Fan **Turbo** | Dedicated switch (and the top slider step) | Apple Home | |
-| Swing | Fan oscillation | Apple Home | On/off only; HomeKit has no vertical/horizontal choice |
+| Swing | Fan oscillation; and up-and-down swing inside the air conditioner page | Apple Home | On the fan tile, on/off. Inside the air conditioner page, up and down only: switching it leaves left-and-right as it is |
 | WindFree, Fast, Quiet (optional: Sleep, Smart, Comfort, 2-Step, wind follows / avoids people) | Switches | Apple Home | One comfort mode at a time, as on the appliance |
 | Light Display | Light | Apple Home | On/off only. Brightness is not available locally |
 | Humidity | Humidity sensor | Apple Home | Hidden while the appliance reports 0 |
-| Filter | Filter maintenance | Eve and other HomeKit apps | Change indication and remaining life. Apple Home does not show this service type |
+| Filter | Filter maintenance; and inside the air conditioner page | Eve and other HomeKit apps; Apple Home inside the air conditioner page | Change indication and remaining life. Apple Home does not show the separate service type |
 | Outdoor temperature (optional, off by default) | Temperature sensor | Apple Home | From the outdoor unit's own sensor. It is updated only while the unit runs, and then reads warmer than the weather (the unit's own heat: 28 °C off, 37 °C running, seen on a real unit). Switched off, it keeps the last reading. A sign of how the outdoor unit works, not the weather |
 | Filter alert (optional, off by default) | Occupancy sensor | Apple Home | On while the filter needs cleaning: a notification and an automation trigger. Off again once the filter is cleaned and its counter reset. Apple Home calls its state "detected" and may count it in the room's occupancy; it has nothing to do with people, so leave it out of automations that are meant to follow people |
 | Beep, Auto Clean | Switches (off by default) | Apple Home | |

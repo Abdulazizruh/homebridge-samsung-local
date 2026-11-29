@@ -28,7 +28,8 @@ function helperFactory(devices, extraEnv = {}) {
 
 async function boot({ storage = tmpDir(), devices, config, cached = [], overrides = {} }) {
   const api = makeApi(storage);
-  const platform = new SamsungLocalPlatform(quietLog, { platform: PLATFORM_NAME, ...config }, api,
+  // The tests written for the thermostat tile keep it; the default choice has tests of its own.
+  const platform = new SamsungLocalPlatform(quietLog, { platform: PLATFORM_NAME, acStyle: 'thermostat', ...config }, api,
     { createHelper: helperFactory(devices), startGapMs: 0, startSettleMs: 0, ...overrides });
   cached.forEach((a) => platform.configureAccessory(a));
   await platform.start();
@@ -1313,4 +1314,33 @@ test('washer groups as round buttons: outlets on their own accessories, switches
   await online(back.platform, W);
   assert.deepEqual(kinds(cached), { 'Washer Rinse': ['switch'], 'Washer Options': ['switch'] });
   assert.equal(back.platform.api.unregistered.length, 0, 'the groups stay; only the kind of their buttons changes');
+});
+
+test('air conditioner style, not chosen: a new setup shows air conditioners, a setup from before keeps thermostats', async () => {
+  const storage = tmpDir();
+  const conf = { acStyle: undefined, devices: [{ host: '10.0.0.5', id: DI, name: 'Bedroom' }] };
+  const old = await boot({ storage, devices: [ac('10.0.0.5')], config: { ...conf, acStyle: 'thermostat' } });
+  await online(old.platform);
+  const cachedAccessory = old.api.registered[0].accessory;
+  await old.platform.stop();
+
+  const fresh = await boot({ storage: tmpDir(), devices: [ac('10.0.0.5')], config: conf });
+  await online(fresh.platform);
+  const S = fresh.api.hap.Service;
+  assert.ok(fresh.platform.devices.get(DI).handler.services.has('heaterCooler'));
+  assert.equal(fresh.api.registered[0].accessory.getService(S.Thermostat), undefined);
+  await fresh.platform.stop();
+
+  const upgraded = await boot({ storage, devices: [ac('10.0.0.5')], config: conf, cached: [cachedAccessory] });
+  await online(upgraded.platform);
+  assert.ok(upgraded.platform.devices.get(DI).handler.services.has('thermostat'));
+  const saved = JSON.parse(fs.readFileSync(pluginPaths(storage).acStyle, 'utf8'));
+  assert.deepEqual(saved, { style: 'thermostat', chosen: false, fromBefore: true });
+  await upgraded.platform.stop();
+
+  const chosen = await boot({ storage, devices: [ac('10.0.0.5')], config: { ...conf, acStyle: 'heaterCooler' }, cached: [cachedAccessory] });
+  await online(chosen.platform);
+  assert.ok(chosen.platform.devices.get(DI).handler.services.has('heaterCooler'));
+  assert.equal(cachedAccessory.getService(chosen.api.hap.Service.Thermostat), undefined, 'the thermostat tile is replaced, not doubled');
+  await chosen.platform.stop();
 });

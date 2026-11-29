@@ -244,6 +244,26 @@ export class SamsungLocalPlatform {
   }
 
   /** The side that speaks to air conditioners on the older TCP 8888 interface; made on first use. */
+  /**
+   * How every air conditioner is shown: as an air conditioner (fan speed, swing and filter inside its
+   * page) or as a thermostat. Chosen once for all of them in the general settings. Not chosen yet: a
+   * home whose air conditioners are already in Apple Home as thermostats keeps them so, so an update
+   * never breaks its automations; a new setup gets the air conditioner.
+   */
+  #acStyle() {
+    if (this.acStyleNow) {
+      return this.acStyleNow;
+    }
+    const asked = this.config.acStyle;
+    const { Service } = this.api.hap;
+    const legacy = [...this.cached.values()].some((a) => a.getServiceById?.(Service.Thermostat, 'sl-thermostat'));
+    this.acStyleNow = asked === 'thermostat' || asked === 'heaterCooler' ? asked : legacy ? 'thermostat' : 'heaterCooler';
+    try {
+      writeJson(this.paths.acStyle, { style: this.acStyleNow, chosen: asked === 'thermostat' || asked === 'heaterCooler', fromBefore: legacy && !asked });
+    } catch { /* the settings page then shows the choice as saved */ }
+    return this.acStyleNow;
+  }
+
   #racHelper() {
     this.rac ??= this.overrides.createRacHelper?.(this.paths) ?? new RacHelper({ paths: this.paths, log: this.log });
     return this.rac;
@@ -574,7 +594,7 @@ export class SamsungLocalPlatform {
       ? new ApplianceAccessory({ api: this.api, log: this.log, accessory, link, displayName: name, features: entry.features, kind })
       : laundry
       ? new WasherAccessory({ api: this.api, log: this.log, accessory, link, displayName: name, features: entry.features, cycleStyle: entry.cycleStyle, switchShape: entry.switchShape, groups: this.#groups(deviceId) })
-      : new AcAccessory({ api: this.api, log: this.log, accessory, link, displayName: name, features: entry.features });
+      : new AcAccessory({ api: this.api, log: this.log, accessory, link, displayName: name, features: entry.features, style: this.#acStyle() });
     link.on('retried', (path, accepted) => {
       this.log.info(`[${name}] the appliance answered 4.00 to "${path}"; asked again: ${accepted ? 'accepted' : 'refused again'}.`);
     });

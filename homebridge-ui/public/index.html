@@ -216,6 +216,15 @@
       <label class="mb-0"><input type="checkbox" id="sl-follow"> <span data-t="follow"></span></label>
     </div>
     <div class="sl-muted" data-t="followNote"></div>
+    <div class="sl-row mt-2">
+      <label class="mb-0" for="sl-ac-style" data-t="acStyle"></label>
+      <select class="form-control" id="sl-ac-style" style="max-width:220px">
+        <option value="heaterCooler" data-t="acStyle_cooler"></option>
+        <option value="thermostat" data-t="acStyle_thermo"></option>
+      </select>
+    </div>
+    <div class="sl-muted" data-t="acStyleNote"></div>
+    <div class="sl-muted" id="sl-ac-style-before" data-t="acStyleBefore" hidden></div>
 
   </div>
 
@@ -265,6 +274,11 @@
       engineNote: 'Same features with either engine. Python: one download of its runtime, in use the longest. JavaScript: no download, newer. After a command, each appliance below shows its measured response time with the engine in use, so you can compare the two on your own appliances. Restart the bridge after changing the engine.',
       commandMs: 'Command response (average)', readMs: 'State read (average)', pushOn: 'changes made elsewhere arrive at once', pushOff: 'changes made elsewhere arrive at the next read',
       badgeVerified: 'Homebridge Verified', badgeVersion: 'Version', badgeEngine: 'Engine', badgeConnected: 'connected', badgeOf: 'of',
+      acStyle: 'Air conditioners in Apple Home',
+      acStyle_cooler: 'Air conditioner',
+      acStyle_thermo: 'Thermostat',
+      acStyleNote: 'One choice for every air conditioner; only the look changes, the commands stay the same. Air conditioner: fan speed (0 % is Auto), up-and-down swing, filter and humidity appear inside its page, where the unit has them. Thermostat: the page shows mode and temperature only. The separate tiles chosen for each air conditioner stay either way. Changing it replaces the main tile, so automations and scenes that use it need picking again.',
+      acStyleBefore: 'Your air conditioners came from an earlier version as thermostats and stay so until you choose Air conditioner here, so nothing you set up in Apple Home breaks by itself.',
       follow: 'Find an appliance again when its address changes',
       followNote: 'When an appliance stops answering for a while, the plugin sends one small question to every address of your home network (the /24 it is on) to see where it went, at most once every five minutes. Nothing leaves your network. Switch this off to keep to the address you entered.',
       engineJsReady: 'JavaScript engine: nothing to prepare',
@@ -433,6 +447,11 @@
       engineNote: 'المزايا نفسها مع المحركين. Python: ينزّل بيئته مرة واحدة، وهو الأقدم استخدامًا. JavaScript: دون تنزيل، وهو الأحدث. بعد أي أمر يظهر تحت كل جهاز زمن استجابته المقاس مع المحرك المستخدم، فتقارن بينهما على أجهزتك أنت. أعد تشغيل الجسر بعد تغيير المحرك.',
       commandMs: 'زمن استجابة الأمر (متوسط)', readMs: 'زمن قراءة الحالة (متوسط)', pushOn: 'التغيير من مكان آخر يصل فورًا', pushOff: 'التغيير من مكان آخر يصل مع القراءة التالية',
       badgeVerified: 'موثقة من Homebridge', badgeVersion: 'الإصدار', badgeEngine: 'المحرك', badgeConnected: 'متصل', badgeOf: 'من',
+      acStyle: 'طريقة عرض المكيفات في تطبيق المنزل',
+      acStyle_cooler: 'مكيف',
+      acStyle_thermo: 'ثرموستات',
+      acStyleNote: 'خيار واحد لكل المكيفات، يتغير به الشكل فقط وتبقى الأوامر كما هي. «مكيف»: تظهر داخل صفحته سرعة المروحة (صفر يعني تلقائي) وحركة الريش فوق وتحت والفلتر والرطوبة، كلٌّ منها إذا كان الجهاز يدعمه. «ثرموستات»: تعرض الصفحة الوضع والحرارة فقط. تبقى المربعات المنفصلة التي اخترتها لكل مكيف في الحالتين. يستبدل التغيير المربع الرئيسي، فتحتاج الأتمتة والمشاهد التي تستخدمه إلى اختياره من جديد.',
+      acStyleBefore: 'وصلت مكيفاتك من إصدار سابق بشكل ثرموستات، وتبقى كذلك حتى تختار «مكيف» هنا، فلا يتعطل شيء أعددته في تطبيق المنزل من تلقاء نفسه.',
       follow: 'ابحث عن الجهاز من جديد إذا تغيّر عنوانه',
       followNote: 'عندما يتوقف جهاز عن الاستجابة مدة، ترسل الإضافة سؤالًا صغيرًا واحدًا إلى كل عنوان في شبكة منزلك (نطاق /24 الذي هو فيه) لتعرف أين صار، مرة كل خمس دقائق على الأكثر. لا يخرج شيء من شبكتك. أطفئ هذا الخيار للالتزام بالعنوان الذي أدخلته.',
       engineJsReady: 'محرك JavaScript: لا يحتاج تجهيزًا',
@@ -692,7 +711,7 @@
       const saved = await homebridge.request('/saved-devices');
       if (Array.isArray(saved?.devices)) {
         config.devices = saved.devices;
-        for (const k of ['pollInterval', 'pushUpdates', 'engine', 'followAddress']) { if (saved[k] !== undefined) { config[k] = saved[k]; } }
+        for (const k of ['pollInterval', 'pushUpdates', 'engine', 'followAddress', 'acStyle']) { if (saved[k] !== undefined) { config[k] = saved[k]; } }
         if (Number(config.pollInterval) > 0 && Number(config.pollInterval) < 4) { config.pollInterval = 4; } // stored as 4 with this save
       }
     } catch { /* keep the copy in memory */ }
@@ -1919,6 +1938,9 @@
     $('sl-poll-floor').hidden = !(below || pollWasBelow);
     $('sl-push').checked = config.pushUpdates !== false;
     $('sl-follow').checked = config.followAddress !== false;
+    // Not chosen yet: show what the plugin uses now (thermostat for a setup from before, air conditioner for a new one).
+    $('sl-ac-style').value = config.acStyle ?? status.acStyle?.style ?? 'heaterCooler';
+    $('sl-ac-style-before').hidden = !(!config.acStyle && status.acStyle?.fromBefore);
     $('sl-engine').value = config.engine ?? (config.devices.length ? (status.engine ?? 'python') : '');
     renderRuntime(); renderDevices(); renderResult(); renderScan(); renderStBox(); renderStOpen();
   }
@@ -1935,6 +1957,7 @@
   $('sl-poll').addEventListener('change', async (e) => { const v = Math.min(300, Math.max(4, Number(e.target.value) || 5)); e.target.value = v; pollWasBelow = null; await change(() => { config.pollInterval = v; }, false); render(); });
   $('sl-engine').addEventListener('change', async (e) => { const v = e.target.value; if (!v) { return; } await change(() => { config.engine = v; }, false); await refreshStatus(); });
   $('sl-follow').addEventListener('change', async (e) => { const v = e.target.checked; await change(() => { config.followAddress = v; }, false); });
+  $('sl-ac-style').addEventListener('change', async (e) => { const v = e.target.value; await change(() => { config.acStyle = v; }, false); });
   $('sl-push').addEventListener('change', async (e) => { const v = e.target.checked; await change(() => { config.pushUpdates = v; }, false); });
   $('sl-scan-btn').addEventListener('click', startScan);
   $('sl-scan').addEventListener('click', (e) => { if (e.target.closest('[data-stop]') && scan) { scan.stop = true; renderProgress(); } });

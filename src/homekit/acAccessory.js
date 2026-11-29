@@ -67,8 +67,14 @@ export class AcAccessory {
   static retryWaitMs = 2000;
   /** How long the second try waits for the unit to answer again: seen on real units, a Wi-Fi drop lasts up to about a minute. */
   static retryOnlineMs = 90000;
+  /**
+   * Apple Home sends power, mode and fan speed of the air conditioner page as separate writes in
+   * one go. They are read together after this short wait, so a scene that switches off is never
+   * taken for a switch-on, and one tap sends one command.
+   */
+  static batchMs = 40;
 
-  constructor({ api, log, accessory, link, displayName, features = {} }) {
+  constructor({ api, log, accessory, link, displayName, features = {}, style = 'thermostat' }) {
     this.api = api;
     this.hap = api.hap;
     this.log = log;
@@ -76,6 +82,9 @@ export class AcAccessory {
     this.link = link;
     this.displayName = displayName;
     this.features = { ...DEFAULT_FEATURES, ...features };
+    // How Apple Home shows the unit: an air conditioner (fan speed, swing and filter in its own page)
+    // or a thermostat. Only the look differs: the same commands go to the unit either way.
+    this.style = style === 'heaterCooler' ? 'heaterCooler' : 'thermostat';
     this.model = null;
     this.pending = new Map(); // kind -> {check, settleUntil, confirmUntil, label}
     this.inflight = new Map(); // kind -> value being sent right now
@@ -307,11 +316,14 @@ export class AcAccessory {
   #showRequestedPower(on) {
     const { Characteristic } = this.hap;
     this.services.get('fan')?.updateCharacteristic(Characteristic.Active, on ? 1 : 0);
+    this.services.get('heaterCooler')?.updateCharacteristic(Characteristic.Active, on ? 1 : 0);
     if (on) {
       return;
     }
     this.services.get('thermostat')?.updateCharacteristic(
       Characteristic.CurrentHeatingCoolingState, Characteristic.CurrentHeatingCoolingState.OFF);
+    this.services.get('heaterCooler')?.updateCharacteristic(
+      Characteristic.CurrentHeaterCoolerState, Characteristic.CurrentHeaterCoolerState.INACTIVE);
     for (const service of this.services.values()) {
       if (service.sl?.isOn) {
         service.updateCharacteristic(Characteristic.On, false);
@@ -500,7 +512,7 @@ export class AcAccessory {
       .setCharacteristic(Characteristic.SerialNumber, `local-${String(this.context.deviceId ?? '').slice(-12) || 'unknown'}`)
       .setCharacteristic(Characteristic.FirmwareRevision, /^\d+(\.\d+){0,2}$/.test(this.model.firmware ?? '') ? this.model.firmware : '0.0.0');
 
-    this.#buildThermostat();
+    this.#buildMain();
     this.#buildFan(Boolean(s.fan) && f.fan);
 
     // Dry and Fan Only have no HomeKit thermostat state, so they are switches.
@@ -587,6 +599,217 @@ export class AcAccessory {
       .onGet(() => this.#requireOnline().outdoorTemperature ?? 0);
   }
 
+  /**
+   * The unit's own tile: an air conditioner or a thermostat, as chosen for all of them. Switching
+   * replaces the one tile with the other; a name typed for it in the Home app goes along.
+   */
+  #buildMain() {
+    const { Service, Characteristic } = this.hap;
+    const cooler = this.style === 'heaterCooler';
+    const [key, other, Type, OtherType] = cooler
+      ? ['heaterCooler', 'thermostat', Service.HeaterCooler, Service.Thermostat]
+      : ['thermostat', 'heaterCooler', Service.Thermostat, Service.HeaterCooler];
+    const old = this.accessory.getServiceById(OtherType, `sl-${other}`);
+    if (old) {
+      const applied = (this.context.appliedNames ??= {});
+      const given = applied[other] ?? (other === 'thermostat' ? this.context.appliedName : undefined);
+      const typed = old.testCharacteristic(Characteristic.ConfiguredName)
+        ? old.getCharacteristic(Characteristic.ConfiguredName).value : undefined;
+      this.accessory.removeService(old);
+      this.services.delete(other);
+      if (typed && given !== undefined && typed !== given && !this.accessory.getServiceById(Type, `sl-${key}`)) {
+        const fresh = this.accessory.addService(Type, this.displayName, `sl-${key}`);
+        fresh.addOptionalCharacteristic(Characteristic.ConfiguredName);
+        fresh.setCharacteristic(Characteristic.ConfiguredName, typed);
+        applied[key] = given; // still the plugin's name, so the typed one is kept
+      }
+    }
+    if (cooler) {
+      this.#buildHeaterCooler();
+    } else {
+      this.#buildThermostat();
+    }
+  }
+
+  /** Adds or removes an optional characteristic; returns it when wanted. */
+  #optional(service, Char, wanted) {
+    const has = service.testCharacteristic(Char);
+    if (!wanted) {
+      if (has) {
+        service.removeCharacteristic(service.getCharacteristic(Char));
+      }
+      return null;
+    }
+    if (!has) {
+      service.addOptionalCharacteristic(Char);
+    }
+    return service.getCharacteristic(Char);
+  }
+
+  /** A temperature characteristic moved into the unit's range, widening first so no step rejects the stored value. */
+  #temperatureRange(char, range) {
+    char.setProps({ minValue: Math.min(range.min, char.props.minValue), maxValue: Math.max(range.max, char.props.maxValue) });
+    if (typeof char.value !== 'number' || char.value < range.min || char.value > range.max) {
+      char.updateValue(Math.min(range.max, Math.max(range.min, this.model.state.targetTemperature ?? 24)));
+    }
+    return char.setProps({ minValue: range.min, maxValue: range.max, minStep: range.step });
+  }
+
+  /**
+   * The air conditioner page, as Apple Home draws it for a heater-cooler: power, mode and the target
+   * temperature, with fan speed, up-and-down swing, filter and humidity inside the same page, each
+   * only when the unit has it. The separate tiles chosen per appliance stay as they are.
+   */
+  #buildHeaterCooler() {
+    const { Service, Characteristic } = this.hap;
+    const s = this.model.supports;
+    const T = Characteristic.TargetHeaterCoolerState;
+    const service = this.#service('heaterCooler', Service.HeaterCooler, this.displayName, true);
+    service.setPrimaryService(true);
+
+    const active = service.getCharacteristic(Characteristic.Active);
+    active.onGet(this.#shown(active, ['power'], (st) => (st.power ? 1 : 0)))
+      .onSet((value) => this.#coolerWrite({ active: Number(value) }));
+
+    const valid = [];
+    if (s.modes?.auto) {
+      valid.push(T.AUTO);
+    }
+    if (s.modes?.heat) {
+      valid.push(T.HEAT);
+    }
+    if (s.modes?.cool || !valid.length) {
+      valid.push(T.COOL);
+    }
+    const target = service.getCharacteristic(T);
+    if (!valid.includes(target.value)) {
+      target.updateValue(valid[valid.length - 1]);
+    }
+    target.setProps({ validValues: valid })
+      .onGet(this.#shown(target, ['mode'], (st) => this.#coolerTarget(st)))
+      .onSet((value) => this.#coolerWrite({ target: Number(value) }));
+    const current = service.getCharacteristic(Characteristic.CurrentHeaterCoolerState);
+    current.onGet(this.#shown(current, ['power', 'mode'], (st) => this.#coolerCurrent(st)));
+    service.getCharacteristic(Characteristic.CurrentTemperature)
+      .setProps({ minValue: -40, maxValue: 100, minStep: 0.1 })
+      .onGet(() => this.#requireOnline().currentTemperature ?? 0);
+
+    // One target temperature on the unit: each threshold Apple Home shows is that same target.
+    // Cooling when the unit cools, heating when it heats (a unit with Auto only gets one of them).
+    const range = s.temperatureRange ?? { min: 16, max: 30, step: 1 };
+    const cools = Boolean(s.modes?.cool) || !s.modes?.heat;
+    for (const [Char, wanted] of [
+      [Characteristic.CoolingThresholdTemperature, cools], [Characteristic.HeatingThresholdTemperature, Boolean(s.modes?.heat)],
+    ]) {
+      const char = this.#optional(service, Char, wanted);
+      if (char) {
+        this.#temperatureRange(char, range)
+          .onGet(this.#shown(char, ['targetTemperature'], (st) => this.#clampTarget(st.targetTemperature)))
+          .onSet((value) => this.#command('targetTemperature', Number(value), `target ${value}°C`));
+      }
+    }
+    service.getCharacteristic(Characteristic.TemperatureDisplayUnits)
+      .setProps({ validValues: [Characteristic.TemperatureDisplayUnits.CELSIUS] })
+      .onGet(() => Characteristic.TemperatureDisplayUnits.CELSIUS)
+      .onSet(() => {});
+
+    // Fan speed: the same steps as the fan tile, 0 % is Auto.
+    const manual = this.#manualSpeeds();
+    const speed = this.#optional(service, Characteristic.RotationSpeed, manual.length > 0);
+    speed?.setProps({ minValue: 0, maxValue: 100, minStep: 100 / manual.length })
+      .onGet(this.#shown(speed, ['fan'], (st) => this.#rotation(st)))
+      .onSet((value) => this.#coolerWrite({ speed: Number(value) }));
+
+    // Swing here is up and down only; left and right keeps its own tile.
+    const vertical = Boolean(s.swing?.options.some((o) => o === 'vertical' || o === 'both'));
+    const swing = this.#optional(service, Characteristic.SwingMode, vertical);
+    swing?.onGet(this.#shown(swing, ['swing'], (st) => (st.swing === 'vertical' || st.swing === 'both' ? 1 : 0)))
+      .onSet(async (value) => {
+        const next = verticalSwing(s.swing.options, this.#intended().swing, value === 1);
+        if (next === null) {
+          setTimeout(() => this.#push(), 600);
+          return;
+        }
+        await this.#command('swing', next, `swing ${next}`);
+      });
+
+    const filter = Boolean(s.filter);
+    this.#optional(service, Characteristic.FilterChangeIndication, filter)
+      ?.onGet(() => this.#filterIndication(this.#requireOnline()));
+    this.#optional(service, Characteristic.FilterLifeLevel, filter)
+      ?.onGet(() => this.#filterLife(this.#requireOnline()));
+    this.#optional(service, Characteristic.CurrentRelativeHumidity, s.humidity === true)
+      ?.onGet(() => this.#requireOnline().humidity ?? 0);
+    this.#eve(service);
+  }
+
+  /** Power, mode and speed from one tap of the page, read together (see batchMs). */
+  #coolerWrite(part) {
+    const batch = (this.coolerBatch ??= { parts: {} });
+    Object.assign(batch.parts, part);
+    batch.done ??= new Promise((resolve) => { setTimeout(resolve, AcAccessory.batchMs); }).then(() => {
+      if (this.coolerBatch === batch) {
+        this.coolerBatch = null;
+      }
+      return this.#coolerApply(batch.parts);
+    });
+    return batch.done;
+  }
+
+  async #coolerApply({ active, target, speed }) {
+    const T = this.hap.Characteristic.TargetHeaterCoolerState;
+    if (active === 0) {
+      // The speed slider dragged to the bottom with nothing else asked: Auto, as on the fan tile.
+      // Any other "inactive" (the tile, Siri, a scene) switches off.
+      if (speed === 0 && target === undefined) {
+        await this.#setSpeed(0);
+        return;
+      }
+      await this.#command('power', false, 'power off');
+      return;
+    }
+    const mode = target === undefined ? undefined : target === T.HEAT ? 'heat' : target === T.COOL ? 'cool' : 'auto';
+    if (mode && this.model?.supports.modes?.[mode]) {
+      await this.#setMode(mode);
+    } else if (active === 1 && !this.#intended().power) {
+      await this.#command('power', true, 'power on');
+    }
+    if (speed !== undefined) {
+      await this.#setSpeed(speed);
+    }
+  }
+
+  #coolerTarget(st) {
+    const T = this.hap.Characteristic.TargetHeaterCoolerState;
+    const has = (m) => Boolean(this.model.supports.modes?.[m]);
+    if (st.mode === 'heat' && has('heat')) {
+      return T.HEAT;
+    }
+    if (st.mode === 'cool' && has('cool')) {
+      return T.COOL;
+    }
+    // Auto, and Dry or Fan Only (their own switches show which one is on).
+    return has('auto') ? T.AUTO : has('cool') || !has('heat') ? T.COOL : T.HEAT;
+  }
+
+  #coolerCurrent(st) {
+    const C = this.hap.Characteristic.CurrentHeaterCoolerState;
+    if (!st.power) {
+      return C.INACTIVE;
+    }
+    if (st.mode === 'heat') {
+      return C.HEATING;
+    }
+    if (st.mode === 'cool' || st.mode === 'dry') {
+      return C.COOLING;
+    }
+    if (st.mode === 'fan' || st.currentTemperature === null || st.targetTemperature === null) {
+      return C.IDLE;
+    }
+    return st.currentTemperature > st.targetTemperature ? C.COOLING
+      : st.currentTemperature < st.targetTemperature ? C.HEATING : C.IDLE;
+  }
+
   #buildThermostat() {
     const { Service, Characteristic } = this.hap;
     const s = this.model.supports;
@@ -636,8 +859,15 @@ export class AcAccessory {
       .onGet(() => Characteristic.TemperatureDisplayUnits.CELSIUS)
       .onSet(() => {});
 
-    // Energy readings for apps that understand Eve's characteristics. Apple's
-    // Home app has no power or energy type, so they are not forced into one.
+    this.#eve(service);
+  }
+
+  /**
+   * Energy readings for apps that understand Eve's characteristics. Apple's
+   * Home app has no power or energy type, so they are not forced into one.
+   */
+  #eve(service) {
+    const s = this.model.supports;
     const eveWanted = this.features.energyEve;
     for (const [key, Char, supported] of [
       ['powerWatts', this.eve.Consumption, s.powerWatts], ['energyKWh', this.eve.TotalConsumption, s.energyKWh],
@@ -682,20 +912,7 @@ export class AcAccessory {
       service.getCharacteristic(Characteristic.RotationSpeed)
         .setProps({ minValue: 0, maxValue: 100, minStep: step })
         .onGet(this.#shown(service.getCharacteristic(Characteristic.RotationSpeed), ['fan'], (st) => this.#rotation(st)))
-        .onSet(async (value) => {
-          if (Number(value) <= 0) {
-            // Zero on the slider means Auto, as in homebridge-smartthings-oauth.
-            // It never powers the unit off.
-            if (s.fan.speeds.auto !== undefined && this.#intended().fan !== 'auto') {
-              await this.#command('fan', 'auto', 'fan auto');
-            } else {
-              setTimeout(() => this.#push(), 600);
-            }
-            return;
-          }
-          const index = Math.min(manual.length - 1, Math.max(0, Math.round(Number(value) / step) - 1));
-          await this.#command('fan', manual[index], `fan ${manual[index]}`);
-        });
+        .onSet((value) => this.#setSpeed(Number(value)));
     }
     if (s.fan.speeds.auto !== undefined) {
       service.getCharacteristic(Characteristic.TargetFanState)
@@ -725,6 +942,23 @@ export class AcAccessory {
   }
 
   // --------------------------------------------------------------- helpers
+
+  /** A fan-speed slider position: 0 % is Auto and never powers the unit off, the rest step over the manual speeds. */
+  async #setSpeed(value) {
+    const manual = this.#manualSpeeds();
+    if (value <= 0 || !manual.length) {
+      // Zero on the slider means Auto, as in homebridge-smartthings-oauth.
+      if (this.model.supports.fan?.speeds.auto !== undefined && this.#intended().fan !== 'auto') {
+        await this.#command('fan', 'auto', 'fan auto');
+      } else {
+        setTimeout(() => this.#push(), 600);
+      }
+      return;
+    }
+    const step = 100 / manual.length;
+    const index = Math.min(manual.length - 1, Math.max(0, Math.round(value / step) - 1));
+    await this.#command('fan', manual[index], `fan ${manual[index]}`);
+  }
 
   #manualSpeeds() {
     const speeds = this.model.supports.fan?.speeds ?? {};
@@ -830,6 +1064,49 @@ export class AcAccessory {
       }
     }
 
+    const cooler = get('heaterCooler');
+    if (cooler) {
+      const has = (c) => cooler.testCharacteristic(c);
+      if (free('power')) {
+        cooler.updateCharacteristic(Characteristic.Active, st.power ? 1 : 0);
+      }
+      if (free('power', 'mode')) {
+        cooler.updateCharacteristic(Characteristic.CurrentHeaterCoolerState, this.#coolerCurrent(st));
+      }
+      if (free('mode')) {
+        cooler.updateCharacteristic(Characteristic.TargetHeaterCoolerState, this.#coolerTarget(st));
+      }
+      if (st.currentTemperature !== null) {
+        cooler.updateCharacteristic(Characteristic.CurrentTemperature, st.currentTemperature);
+      }
+      if (free('targetTemperature') && st.targetTemperature !== null) {
+        for (const c of [Characteristic.CoolingThresholdTemperature, Characteristic.HeatingThresholdTemperature]) {
+          if (has(c)) {
+            cooler.updateCharacteristic(c, this.#clampTarget(st.targetTemperature));
+          }
+        }
+      }
+      if (free('fan') && has(Characteristic.RotationSpeed)) {
+        cooler.updateCharacteristic(Characteristic.RotationSpeed, this.#rotation(st));
+      }
+      if (free('swing') && has(Characteristic.SwingMode)) {
+        cooler.updateCharacteristic(Characteristic.SwingMode, st.swing === 'vertical' || st.swing === 'both' ? 1 : 0);
+      }
+      if (has(Characteristic.FilterChangeIndication)) {
+        cooler.updateCharacteristic(Characteristic.FilterChangeIndication, this.#filterIndication(st));
+        cooler.updateCharacteristic(Characteristic.FilterLifeLevel, this.#filterLife(st));
+      }
+      if (has(Characteristic.CurrentRelativeHumidity) && st.humidity !== null && st.humidity !== undefined) {
+        cooler.updateCharacteristic(Characteristic.CurrentRelativeHumidity, st.humidity);
+      }
+      if (has(this.eve.Consumption) && st.powerWatts !== undefined) {
+        cooler.updateCharacteristic(this.eve.Consumption, st.powerWatts ?? 0);
+      }
+      if (has(this.eve.TotalConsumption) && st.energyKWh) {
+        cooler.updateCharacteristic(this.eve.TotalConsumption, st.energyKWh);
+      }
+    }
+
     const fan = get('fan');
     if (fan) {
       if (free('power')) {
@@ -890,6 +1167,22 @@ export class AcAccessory {
 function switchKinds(key) {
   return key === 'dry' || key === 'fanOnly' ? ['power', 'mode']
     : key.startsWith('fan') ? ['fan', 'power'] : PRESET_FEATURES.includes(key) ? ['preset', 'windFreeResource', 'power'] : [key, 'power'];
+}
+
+/**
+ * Up-and-down swing switched on or off without touching left-and-right: on adds the vertical axis
+ * (left-right becomes both), off takes it away (both becomes left-right). Null when nothing changes.
+ */
+export function verticalSwing(options, now, on) {
+  const has = (o) => options.includes(o);
+  const up = now === 'vertical' || now === 'both';
+  if (on === up) {
+    return null;
+  }
+  if (on) {
+    return now === 'horizontal' && has('both') ? 'both' : has('vertical') ? 'vertical' : has('both') ? 'both' : null;
+  }
+  return now === 'both' && has('horizontal') ? 'horizontal' : 'off';
 }
 
 function lightShown(state) {

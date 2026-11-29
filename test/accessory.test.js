@@ -318,3 +318,127 @@ test('modes: Dry and straight back, before the appliance reports, ends in the mo
   const modes = link.sent.filter((w) => w.path.join('/') === 'mode/vs/0' && w.body[`${V}modes`]).map((w) => w.body[`${V}modes`][0]);
   assert.deepEqual(modes, ['Dry', 'Cool']);
 });
+
+// ------------------------------------------------- air conditioner page style
+
+function cooler(options = {}) {
+  const api = makeApi();
+  const res = structuredClone(options.resources ?? wf.resources);
+  res['/power/vs/0'][`${V}power`] = options.on === false ? 'Off' : 'On';
+  res['/mode/vs/0'][`${V}modes`] = ['Cool'];
+  const link = new FakeLink(res, apply);
+  const accessory = options.accessory ?? new api.platformAccessory('Test Local', api.hap.uuid.generate(`${UUID_NAMESPACE}test`));
+  accessory.context.deviceId = wf.identity.di;
+  const make = (style) => new AcAccessory({ api: options.api ?? api, log: quietLog, accessory, link, displayName: 'Test Local', features: options.features, style });
+  const handler = make(options.style ?? 'heaterCooler');
+  const C = api.hap.Characteristic;
+  const svc = (key) => handler.services.get(key);
+  const set = (key, char, value) => svc(key).getCharacteristic(char).handleSetRequest(value);
+  const get = (key, char) => svc(key).getCharacteristic(char).handleGetRequest();
+  return { api, link, accessory, handler, make, C, svc, set, get };
+}
+
+test('air conditioner page: one primary tile holds speed, swing, filter, humidity; separate tiles stay', async () => {
+  const { handler, accessory, api, C, get, svc } = cooler();
+  const S = api.hap.Service;
+  assert.ok(accessory.getService(S.HeaterCooler).isPrimaryService);
+  assert.equal(accessory.getService(S.Thermostat), undefined);
+  for (const key of ['fan', 'humidity', 'filter', 'light', 'dry', 'windFree']) {
+    assert.ok(handler.services.has(key), key);
+  }
+  const page = svc('heaterCooler');
+  for (const c of [C.RotationSpeed, C.SwingMode, C.FilterChangeIndication, C.FilterLifeLevel, C.CurrentRelativeHumidity,
+    C.CoolingThresholdTemperature, C.HeatingThresholdTemperature]) {
+    assert.ok(page.testCharacteristic(c), c.name);
+  }
+  const T = C.TargetHeaterCoolerState;
+  assert.deepEqual(page.getCharacteristic(T).props.validValues, [T.AUTO, T.HEAT, T.COOL]);
+  assert.equal(await get('heaterCooler', C.Active), 1);
+  assert.equal(await get('heaterCooler', T), T.COOL);
+  assert.equal(await get('heaterCooler', C.CurrentHeaterCoolerState), C.CurrentHeaterCoolerState.COOLING);
+  assert.equal(await get('heaterCooler', C.CoolingThresholdTemperature), 26);
+  assert.equal(await get('heaterCooler', C.RotationSpeed), 0); // Auto
+});
+
+test('air conditioner page: a cool-only unit gets one temperature and no unsupported parts', () => {
+  const res = structuredClone(wf.resources);
+  res['/mode/vs/0'][`${V}supportedModes`] = ['Cool', 'Dry'];
+  delete res['/humidity/vs/0'];
+  const { svc, C } = cooler({ resources: res });
+  const page = svc('heaterCooler');
+  assert.ok(page.testCharacteristic(C.CoolingThresholdTemperature));
+  assert.ok(!page.testCharacteristic(C.HeatingThresholdTemperature));
+  assert.ok(!page.testCharacteristic(C.CurrentRelativeHumidity));
+  assert.deepEqual(page.getCharacteristic(C.TargetHeaterCoolerState).props.validValues, [C.TargetHeaterCoolerState.COOL]);
+});
+
+test('air conditioner page: switching on with a mode sends power then mode, once', async () => {
+  const { link, set, C } = cooler({ on: false });
+  await Promise.all([
+    set('heaterCooler', C.Active, 1),
+    set('heaterCooler', C.TargetHeaterCoolerState, C.TargetHeaterCoolerState.HEAT),
+  ]);
+  assert.deepEqual(link.sent.map((w) => w.path.join('/')), ['power/vs/0', 'mode/vs/0']);
+  assert.deepEqual(link.sent[1].body, { [`${V}modes`]: ['Heat'] });
+});
+
+test('air conditioner page: a scene that switches off is never taken for a switch-on', async () => {
+  const { link, set, C } = cooler();
+  await Promise.all([
+    set('heaterCooler', C.TargetHeaterCoolerState, C.TargetHeaterCoolerState.COOL),
+    set('heaterCooler', C.Active, 0),
+    set('heaterCooler', C.RotationSpeed, 0),
+  ]);
+  assert.deepEqual(link.sent.map((w) => [w.path.join('/'), w.body[`${V}power`]]), [['power/vs/0', 'Off']]);
+});
+
+test('air conditioner page: fan speed 0 is Auto and never switches off, the same as the fan tile', async () => {
+  const { link, set, C } = cooler();
+  const fan = () => JSON.stringify(link.sent.at(-1).body);
+  await set('heaterCooler', C.RotationSpeed, 100);
+  const fast = fan();
+  await Promise.all([set('heaterCooler', C.RotationSpeed, 0), set('heaterCooler', C.Active, 0)]);
+  assert.ok(!link.sent.some((w) => w.path.join('/') === 'power/vs/0'), 'not powered off');
+  assert.notDeepEqual(fan(), fast); // back to Auto
+  assert.equal(link.sent.at(-1).path.join('/'), link.sent.at(-2).path.join('/'));
+});
+
+test('air conditioner page: swing inside moves up and down only, left and right is kept', async () => {
+  const { verticalSwing } = await import('../src/homekit/acAccessory.js');
+  const all = ['off', 'both', 'vertical', 'horizontal'];
+  assert.equal(verticalSwing(all, 'off', true), 'vertical');
+  assert.equal(verticalSwing(all, 'horizontal', true), 'both');
+  assert.equal(verticalSwing(all, 'both', false), 'horizontal');
+  assert.equal(verticalSwing(all, 'vertical', false), 'off');
+  assert.equal(verticalSwing(all, 'both', true), null);
+  assert.equal(verticalSwing(all, 'horizontal', false), null);
+  assert.equal(verticalSwing(['off', 'both'], 'off', true), 'both');
+  assert.equal(verticalSwing(['off', 'both'], 'both', false), 'off');
+});
+
+test('air conditioner style: switching replaces the main tile and keeps a name typed in the Home app', () => {
+  const { accessory, api, make, C } = cooler({ style: 'thermostat' });
+  const S = api.hap.Service;
+  accessory.getService(S.Thermostat).setCharacteristic(C.ConfiguredName, 'Bedroom');
+  make('heaterCooler');
+  assert.equal(accessory.getService(S.Thermostat), undefined);
+  assert.equal(accessory.getService(S.HeaterCooler).getCharacteristic(C.ConfiguredName).value, 'Bedroom');
+  make('thermostat');
+  assert.equal(accessory.getService(S.HeaterCooler), undefined);
+  assert.equal(accessory.getService(S.Thermostat).getCharacteristic(C.ConfiguredName).value, 'Bedroom');
+});
+
+test('air conditioner style: a name the plugin gave follows the appliance name', () => {
+  const { accessory, api, make, C } = cooler({ style: 'thermostat' });
+  make('heaterCooler');
+  assert.equal(accessory.getService(api.hap.Service.HeaterCooler).getCharacteristic(C.ConfiguredName).value, 'Test Local');
+});
+
+test('air conditioner page: unreachable shows No Response; the temperature moves one degree a step', async () => {
+  const { handler, svc, C, link } = cooler();
+  assert.equal(svc('heaterCooler').getCharacteristic(C.CoolingThresholdTemperature).props.minStep, 1);
+  link.online = false;
+  link.emit('availability', false, { code: 'timeout' });
+  assert.ok(svc('heaterCooler').getCharacteristic(C.Active).value instanceof Error || !handler.online);
+  await assert.rejects(() => svc('heaterCooler').getCharacteristic(C.Active).handleGetRequest());
+});

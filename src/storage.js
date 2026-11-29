@@ -25,6 +25,8 @@ export function pluginPaths(homebridgeStoragePath) {
     appleRemote: path.join(root, 'apple-remote.json'),
     // Connection losses counted for the daily line in the log.
     stability: path.join(root, 'stability.json'),
+    // How air conditioners are shown in Apple Home now, for the settings page (thermostat or air conditioner).
+    acStyle: path.join(root, 'ac-style.json'),
     // The last name given to each appliance in the settings, kept after it is removed.
     names: path.join(root, 'names.json'),
     // The appliance list imported once from SmartThings (names, rooms, models, IDs; never the token).

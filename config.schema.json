@@ -422,6 +422,15 @@
         "default": true,
         "description": "When an appliance stops answering, the plugin asks every address of the home network (/24) where it went, at most once every five minutes. Nothing leaves your network."
       },
+      "acStyle": {
+        "title": "How air conditioners are shown",
+        "type": "string",
+        "oneOf": [
+          { "title": "Air conditioner: fan speed, swing and filter inside its page", "enum": ["heaterCooler"] },
+          { "title": "Thermostat", "enum": ["thermostat"] }
+        ],
+        "description": "One choice for every air conditioner; only the look in Apple Home changes. Left empty, a new setup shows air conditioners and an earlier setup keeps its thermostats."
+      },
       "engine": {
         "title": "Connection engine",
         "type": "string",

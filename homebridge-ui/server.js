@@ -114,6 +114,8 @@ class UiServer extends HomebridgePluginUiServer {
       arch: process.arch,
       devices: listSnapshots(this.paths).map((snap) => this.present(snap)),
       tvSetup: this.tvSetup(),
+      // How air conditioners are shown now, as the plugin decided at its last start.
+      acStyle: readJson(this.paths.acStyle),
       // Whether each TV allows this plugin: what it last answered, else whether a key from it is kept.
       tvAllowed: (() => {
         const facts = readJson(this.paths.tvFacts) ?? {};
@@ -532,6 +534,7 @@ class UiServer extends HomebridgePluginUiServer {
         pushUpdates: block.pushUpdates,
         engine: block.engine,
         followAddress: block.followAddress,
+        acStyle: block.acStyle,
       };
     } catch {
       return {};

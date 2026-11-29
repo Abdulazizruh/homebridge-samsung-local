@@ -238,7 +238,8 @@ test('8888: configured, it is an air-conditioner accessory with the same tiles, 
   await waitFor(() => platform.devices.get('rac-test')?.link.online && platform.devices.get('rac-test').link.resources, 8000);
   const { handler } = platform.devices.get('rac-test');
   const C = api.hap.Characteristic;
-  assert.equal(handler.services.get('thermostat').getCharacteristic(C.CurrentTemperature).value, 27);
+  // A new setup shows it as an air conditioner, as any other unit.
+  assert.equal(handler.services.get('heaterCooler').getCharacteristic(C.CurrentTemperature).value, 27);
   await handler.services.get('fan').getCharacteristic(C.Active).handleSetRequest(1);
   await waitFor(() => unit.puts.some((p) => p.url === '/devices/0' && p.body.Operation.power === 'On'), 8000);
   assert.ok(!JSON.stringify(platform.config).includes(unit.token), 'the token is never in the settings');
