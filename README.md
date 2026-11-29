@@ -334,7 +334,7 @@ One accessory per air conditioner, holding these services (each only if the appl
 | Fan **Auto** | A dedicated switch, the fan "Auto" control, and 0 % on the slider | Apple Home | The slider shows Auto as 0 % |
 | Fan **Turbo** | Dedicated switch (and the top slider step) | Apple Home | |
 | Swing | Fan oscillation; up-and-down swing inside the air conditioner page; and a left-right swing switch (optional, off by default) | Apple Home | On the fan tile, on/off. Inside the air conditioner page, up and down only; the left-right switch moves left and right only. Each leaves the other axis as it is |
-| WindFree, Fast, Quiet (optional: Sleep, Smart, Comfort, 2-Step, wind follows / avoids people) | Switches | Apple Home | One comfort mode at a time, as on the appliance |
+| WindFree, Fast, Quiet (optional: Sleep, Eco, Comfort, 2-Step, wind follows / avoids people) | Switches | Apple Home | One comfort mode at a time, as on the appliance. Eco is the unit's Smart mode, named as SmartThings names it (seen on a real unit) |
 | Light Display | Light | Apple Home | On/off only. Brightness is not available locally |
 | Humidity | Humidity sensor | Apple Home | Hidden while the appliance reports 0 |
 | Filter | Filter maintenance; and inside the air conditioner page | Eve and other HomeKit apps; Apple Home inside the air conditioner page | Change indication and remaining life. Apple Home does not show the separate service type |

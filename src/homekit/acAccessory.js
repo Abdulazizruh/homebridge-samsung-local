@@ -35,7 +35,8 @@ const LABELS = {
   fanOnly: 'Purify', // the unit's Wind (fan only) mode, named as SmartThings names it
   fanAuto: 'Fan Auto', fanTurbo: 'Turbo',
   fanLow: 'Fan Low', fanMedium: 'Fan Medium', fanHigh: 'Fan High',
-  windFree: 'WindFree', fast: 'Fast', quiet: 'Quiet', sleep: 'Sleep', smart: 'Smart', comfort: 'Comfort',
+  windFree: 'WindFree', fast: 'Fast', quiet: 'Quiet', sleep: 'Sleep', smart: 'Eco', // the unit's Smart comfort mode, which SmartThings shows as Eco
+  comfort: 'Comfort',
   twoStep: '2-Step', motionDirect: 'Wind Follows', motionIndirect: 'Wind Avoids',
   light: 'Light Display', beep: 'Beep', autoClean: 'Auto Clean', swingLR: 'Swing Left-Right', humidity: 'Humidity', filter: 'Filter', filterAlert: 'Filter Alert',
   outdoor: 'Outdoor Temperature',

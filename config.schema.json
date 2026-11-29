@@ -105,7 +105,7 @@
                   "default": false
                 },
                 "smart": {
-                  "title": "Smart switch",
+                  "title": "Eco switch (the unit's Smart mode, as SmartThings names it)",
                   "type": "boolean",
                   "default": false
                 },
