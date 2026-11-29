@@ -632,13 +632,13 @@ export class AcAccessory {
   }
 
   /**
-   * With the air conditioner look, Eve's power and energy readings sit on another tile of the same
-   * air conditioner (the fan tile, else the filter, humidity or outdoor tile), so the main tile keeps
-   * Apple's characteristics only. Without any such tile they show on the plugin's settings page.
+   * Eve's power and energy readings sit on the air conditioner's main tile, thermostat or air
+   * conditioner alike. 1.10.2 had moved them to the fan tile while a tap on the tile sent swing; the
+   * cause turned out to be Apple Home repeating the last control used, so they are back. Any other
+   * tile that still carries them is cleared.
    */
   #eveHost() {
-    const host = this.style === 'thermostat' ? this.services.get('thermostat')
-      : ['fan', 'filter', 'humidity', 'outdoor'].map((key) => this.services.get(key)).find(Boolean) ?? null;
+    const host = this.services.get(this.style === 'thermostat' ? 'thermostat' : 'heaterCooler') ?? null;
     for (const service of this.services.values()) {
       if (service !== host && service.testCharacteristic(this.eve.Consumption) + service.testCharacteristic(this.eve.TotalConsumption)) {
         this.#eve(service, false);
@@ -782,9 +782,7 @@ export class AcAccessory {
       ?.onGet(() => this.#filterLife(this.#requireOnline()));
     this.#optional(service, Characteristic.CurrentRelativeHumidity, s.humidity === true)
       ?.onGet(() => this.#requireOnline().humidity ?? 0);
-    // Power and energy are not put here: Sensibo's air conditioner, which Apple Home switches on and
-    // off with a tap, carries only Apple's own characteristics. They go on another tile (see #eveHost).
-    this.#eve(service, false);
+    // Power and energy for Eve sit on this tile too, as on the thermostat (see #eveHost).
   }
 
   /**

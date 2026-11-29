@@ -8,6 +8,7 @@ A tap on the air conditioner tile always switches it on and off. Nothing to set,
 
 - **Tapping the air conditioner tile switches it on and off, every time.** Seen on real units, and on Sensibo's air conditioner too: Apple Home's tap on a tile repeats the last on/off control used inside its page, so after the swing was used there, a tap meant for power arrived as swing. With the Air conditioner look, up-and-down swing has moved from the air conditioner's page to the fan tile, beside the speed (or to a "Swing U-D" switch of its own when the fan tile is off), so power is the only on/off control left in the page. The fan tile never switches the unit off, so its own tap does no harm.
 - **A tap that reaches a switched-off unit as swing switches it on, with one beep,** and leaves the swing as the unit has it: a switched-off unit does not apply swing anyway.
+- **Power and energy for Eve are back on the air conditioner tile.** 1.10.2 had moved them to the fan tile while looking for the cause of the tap; the cause was the one above, so they return where they were, on the main tile, as with the Thermostat look.
 - **Works the same with either engine**, Python or JavaScript.
 
 **بالعربية**
@@ -16,6 +17,7 @@ A tap on the air conditioner tile always switches it on and off. Nothing to set,
 
 - **الضغط على مربع المكيف يشغّله ويطفئه في كل مرة.** رُصد على أجهزة حقيقية، وعلى مكيف سينسبو أيضًا، أن الضغط على المربع في Apple Home يعيد آخر مفتاح تشغيل وإطفاء استُخدم داخل صفحته، فبعد استخدام حركة الريش هناك كان الضغط بقصد التشغيل أو الإطفاء يصل حركةَ ريش. ومع شكل «مكيف» انتقلت حركة الريش فوق وتحت من صفحة المكيف إلى مربع المروحة بجانب السرعة (أو إلى مفتاح «Swing U-D» خاص بها إذا كان مربع المروحة مطفأً)، فلم يبق داخل الصفحة مفتاح تشغيل وإطفاء غير التشغيل. ومربع المروحة لا يطفئ المكيف أبدًا، فلا يضر الضغط عليه.
 - **الضغط الذي يصل المكيفَ المطفأ حركةَ ريش يشغّله بصوت واحد،** ويترك الريش على حاله في المكيف، لأن المكيف المطفأ لا يطبّق حركة الريش أصلًا.
+- **عادت القدرة والطاقة الخاصة بتطبيق Eve إلى مربع المكيف.** نقلها 1.10.2 إلى مربع المروحة أثناء البحث عن سبب الضغط، وتبيّن أن السبب هو المذكور أعلاه، فرجعت إلى مكانها على المربع الرئيسي، كما في شكل «ثرموستات».
 - **يعمل بالطريقة نفسها مع المحركين** Python وJavaScript.
 
 ## 1.10.3

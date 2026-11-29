@@ -547,11 +547,11 @@ test('an "inactive" that comes a little after the speed was dragged to 0 does no
   assert.ok(link.sent.some((w) => w.path.join('/') === 'power/vs/0'), 'the next off is an off');
 });
 
-test('air conditioner look: the main tile carries Apple\'s characteristics only; Eve readings sit on the fan tile', () => {
+test('Eve readings sit on the air conditioner tile, either look, and nowhere else', () => {
   const { svc, C, handler, make } = cooler();
   const eve = handler.eve;
-  assert.ok(!svc('heaterCooler').testCharacteristic(eve.Consumption), 'no Eve characteristic on the air conditioner tile');
-  assert.ok(svc('fan').testCharacteristic(eve.Consumption), 'on the fan tile instead');
+  assert.ok(svc('heaterCooler').testCharacteristic(eve.Consumption), 'on the air conditioner tile');
+  assert.ok(!svc('fan').testCharacteristic(eve.Consumption), 'not on the fan tile');
   assert.ok(!svc('heaterCooler').testCharacteristic(C.SwingMode), 'and no swing there either');
   const back = make('thermostat');
   assert.ok(back.services.get('thermostat').testCharacteristic(eve.Consumption), 'the thermostat look keeps them on the thermostat, as before');

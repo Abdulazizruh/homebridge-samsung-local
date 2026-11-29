@@ -341,7 +341,7 @@ One accessory per air conditioner, holding these services (each only if the appl
 | Outdoor temperature (optional, off by default) | Temperature sensor | Apple Home | From the outdoor unit's own sensor. It is updated only while the unit runs, and then reads warmer than the weather (the unit's own heat: 28 °C off, 37 °C running, seen on a real unit). Switched off, it keeps the last reading. A sign of how the outdoor unit works, not the weather |
 | Filter alert (optional, off by default) | Occupancy sensor | Apple Home | On while the filter needs cleaning: a notification and an automation trigger. Off again once the filter is cleaned and its counter reset. Apple Home calls its state "detected" and may count it in the room's occupancy; it has nothing to do with people, so leave it out of automations that are meant to follow people |
 | Beep, Auto Clean | Switches (off by default) | Apple Home | |
-| Power now (W), energy total (kWh) | Eve characteristics on the thermostat; with the Air conditioner look, on the fan tile (else the filter, humidity or outdoor tile), so the air conditioner tile keeps Apple's characteristics only | Eve-compatible apps and the plugin settings page | Apple Home has no power or energy type. No misleading sensor type is used |
+| Power now (W), energy total (kWh) | Eve characteristics on the main tile (thermostat or air conditioner) | Eve-compatible apps and the plugin settings page | Apple Home has no power or energy type. No misleading sensor type is used |
 | Alarms / error codes | — | Plugin settings page and log | |
 | Voltage, current | — | — | Not reported by the air conditioners on record |
 | Motion / occupancy | — | — | No known local resource carries the detection result |
