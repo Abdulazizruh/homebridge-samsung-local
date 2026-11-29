@@ -2,7 +2,7 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
-## 1.9.21
+## 1.10.0
 
 Clearer air conditioner settings. Nothing changes in Apple Home, and your settings are kept.
 
