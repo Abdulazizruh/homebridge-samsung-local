@@ -468,4 +468,6 @@ test('naming: the main tile carries the appliance name either way, each part the
   assert.equal(svc('heaterCooler').getCharacteristic(C.ConfiguredName).value, 'Test Local');
   assert.equal(svc('swingLR').getCharacteristic(C.ConfiguredName).value, 'Test Local Swing Left-Right');
   assert.equal(svc('fan').getCharacteristic(C.ConfiguredName).value, 'Test Local Fan');
+  assert.equal(svc('fanAuto').getCharacteristic(C.ConfiguredName).value, 'Test Local Fan Auto');
+  assert.equal(svc('fanTurbo').getCharacteristic(C.ConfiguredName).value, 'Test Local Turbo');
 });
