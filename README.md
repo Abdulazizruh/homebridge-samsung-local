@@ -72,7 +72,11 @@ Readings are sensors from the first day. Controls of these new types carry the w
 
 An IP address alone is **not** enough for every appliance. Discovery only reports success after it has read the appliance's identity and resources over an authenticated session.
 
-## Requirements
+## Before you start
+
+What your Homebridge needs, what the plugin contacts, what has been tried, and what to know if another Samsung plugin is already running.
+
+### Requirements
 
 | Requirement | Detail |
 |---|---|
@@ -82,9 +86,7 @@ An IP address alone is **not** enough for every appliance. Discovery only report
 | CPU | 64-bit ARM (Raspberry Pi 4/5 with a 64-bit OS) or x86-64. **32-bit systems are not supported** (no prebuilt packages) |
 | Network | The Homebridge host must reach the appliances directly. In Docker use `network_mode: host` |
 
-The rest of this section applies to the Python engine only. The **official Homebridge Docker image (Ubuntu 24.04 based) already contains Python 3.12, pip and venv**, so nothing extra is needed there. The older Ubuntu 22.04 variant of the image ships Python 3.10, which is too old.
-
-On first start the plugin creates a private Python environment in `<homebridge storage>/samsung-local/venv` and downloads pinned packages into it (about 32 MB). It runs as the Homebridge user, needs no root, and installs nothing system-wide. Nothing is installed during `npm install`.
+Preparing the Python engine is described under [First start with the Python engine](#first-start-with-the-python-engine).
 
 ### Outbound connections
 
@@ -99,7 +101,41 @@ On first start the plugin creates a private Python environment in `<homebridge s
 
 The client certificate is generated on your machine. Its private key never leaves it and is stored with `0600` permissions in `samsung-local/credentials`.
 
-## Install
+### What has been tested
+
+| Kind of test | Status |
+|---|---|
+| Unit and simulation tests (159 JavaScript, 25 Python): discovery, state and command translation, units, Auto/Turbo, comfort-mode exclusivity, external changes, reconnect, restart while offline, IP change, independence from the existing plugin, wipe and reinstall | **Pass** |
+| Real Homebridge 2.5 run as a child bridge on x86-64: runtime preparation, helper start and stop, retry with backoff, own pairing and cache files, other plugins' files untouched | **Pass** |
+| Samsung TVs as a TV tile, on four different TVs, newer and older, one of which does not work with SmartThings: pairing on the TV screen, adding to the Home app, the Control Centre remote (arrows, back, mute, volume with the device's side buttons, inputs) | **Pass** (four TVs: `UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D`) |
+| The remote like Apple TV (trial), on one TV with an iPhone, an iPad and an Apple Watch: pairing with the four-digit code, buttons, the touch area, typing, deleting and accepting suggestions in the TV's own text fields | **Works, with a known limit**: about one opening in three is delayed by one to five seconds, and the phone may show "Can't Connect" for a moment first |
+| Adding an appliance by its MAC address instead of its IP address, on a real home network: the plugin found the address itself | **Pass** |
+| ARM64 package availability for the pinned Python packages (Python 3.11 and 3.12) | **Checked** |
+| Install from the Homebridge plugin search inside the Docker container on a Raspberry Pi (ARM64, Python 3.12) | **Pass** |
+| Discovery, live readings and push updates on real air conditioners | **Pass** on five units across two model families (`ARTIK051_PRAC_20K`, `TP1X_DA-AC-RAC-01001`) |
+| Control from Apple Home (power, temperature, fan, modes) | **Confirmed on all five units** |
+| Reconnect on real hardware | **Pass**: short drops recover within seconds |
+| A washer (`WA80F16B9CYL`, type `DA_WM_TP1_21_COMMON`) | **Confirmed on the real washer**: running state, wash stage, time remaining and the cycle-finished notice. Control tried on it: course, spin, rinse, water temperature, water level, wash time, Super Speed, Eco Bubble, start, pause and cancel |
+| Both engines on the same six appliances (five air conditioners and the washer) | **Pass**: both connect to all six and receive push updates. In a start-up comparison Python connected about one second sooner |
+| A command refused with 4.00 and asked once more | **Confirmed on a real air conditioner**: accepted on the second ask |
+
+**It depends on your appliance.** Each model reports its own set of features. Use "Test & discover" in the settings: the table it shows is what your own appliance reports, and that is what appears in Apple Home.
+
+### Moving from the existing plugin
+
+See [docs/MIGRATION.md](docs/MIGRATION.md). Apple Home automations do **not** move automatically.
+
+### Testing beside LocalThings
+
+An appliance may accept only one local connection at a time. If LocalThings (or another local integration) is connected to the same appliance, discovery can time out or both sides can keep dropping. For a clean test, disable that appliance's entry in LocalThings first, then discover it here. This plugin never stops another integration and never changes anything in SmartThings.
+
+Keep appliances registered in the SmartThings app: an appliance removed from SmartThings resets its Wi-Fi settings.
+
+## Install and first start
+
+Install the plugin, choose the connection engine, and bring the bridge into Apple Home. The steps below follow that order.
+
+### Install
 
 Search for **Samsung Local** in the Homebridge **Plugins** tab and install.
 
@@ -112,7 +148,15 @@ npm install --save homebridge-samsung-local
 
 Then restart Homebridge.
 
-## Set up
+### First start with the Python engine
+
+This applies to the Python engine only; the JavaScript engine needs nothing more. The **official Homebridge Docker image (Ubuntu 24.04 based) already contains Python 3.12, pip and venv**, so nothing extra is needed there. The older Ubuntu 22.04 variant of the image ships Python 3.10, which is too old.
+
+On first start the plugin creates a private Python environment in `<homebridge storage>/samsung-local/venv` and downloads pinned packages into it (about 32 MB). It runs as the Homebridge user, needs no root, and installs nothing system-wide. Nothing is installed during `npm install`.
+
+Press **Prepare now** in the plugin settings if the Python runtime is not ready yet. When it is, the settings page shows the runtime as ready, and the log says `Engine: Python` at every start.
+
+### Set up
 
 1. Open the plugin settings and choose the connection engine. JavaScript works straight away. With Python, press **Prepare now** if its runtime is not ready yet.
 2. Add your appliances, in either of two ways:
@@ -126,6 +170,25 @@ Then restart Homebridge.
 The settings page shows these steps with a tick beside each one that is done, the version, the engine in use and how many appliances are connected.
 
 <p><img src="assets/screenshots/setup-page.png" alt="The plugin settings page: the version and connection badges, the setup steps with what is done, the connection engine, and the Python runtime" width="360"></p>
+
+## General settings
+
+Set once, before adding appliances; they apply to every appliance.
+
+Under the list of appliances, for the whole plugin:
+
+| Setting | What it does |
+|---|---|
+| **Polling interval (s)** | How often each appliance is read. A change made with the remote appears within this time when the appliance sends no push update. Minimum 4 seconds, 5 recommended: one reading takes one to two seconds, and a command waits behind a reading in progress. |
+| **Use push updates** | The appliance tells the plugin about a change itself, so it shows at once. On by default. |
+| **Find an appliance again when its address changes** | When an appliance stops answering for a while, the plugin sends one small question to every address of your home network (the /24 it is on) to see where it went, at most once every five minutes. Nothing leaves your network. Switch it off to keep to the address you entered. |
+| **Delete this plugin's data** | Deletes only the `samsung-local` folder: certificate, cached readings, remembered names, the list imported from SmartThings and the Python runtime. Switch the plugin's child bridge off first; the settings refuse while it runs. Your saved settings, other plugins, the appliances and SmartThings are not touched. See [Remove](#remove). |
+
+<p><img src="assets/screenshots/general-settings.png" alt="General settings in the plugin settings: polling interval, push updates, finding an appliance again when its address changes, and deleting this plugin's data" width="360"></p>
+
+## Adding appliances
+
+Each appliance is added once, by a scan of your home network or by its address.
 
 ### Automatic scan
 
@@ -221,13 +284,37 @@ What to know:
 - **What your air conditioner supports:** many of these units do not say which modes and fan speeds they have. When yours does not, the pairing card asks two things you can read off its remote: **Cooling only** (the default, so Heat is not offered) or **Cooling and heating**, and how many fan speeds (2, 3 or 4, plus Auto). Or press **Find out what my air conditioner supports** (experimental): with the unit on, the plugin sets each mode and fan speed for a moment, keeps what the unit accepts, then puts it back as it was; it beeps a few times over about half a minute. A unit that states its own modes and speeds is shown as it states them, with no question.
 - **The official way:** Samsung's way to control an air conditioner from a phone is the SmartThings app. Some of these older units are not supported there, which is why this option exists.
 
-### Testing beside LocalThings
+## Each appliance
 
-An appliance may accept only one local connection at a time. If LocalThings (or another local integration) is connected to the same appliance, discovery can time out or both sides can keep dropping. For a clean test, disable that appliance's entry in LocalThings first, then discover it here. This plugin never stops another integration and never changes anything in SmartThings.
+Every appliance has its own options. Press **Options** under it in the plugin settings: they open right there, under the appliance. Tick what you want to see in Apple Home, then press **Update configuration**. The options sit in up to three cards, always in this order: **Operation** (power, modes and settings), **Sensors** (readings), and **In the Eve app only**. Only the functions your own appliance reports are offered. A part you switch off is removed from Apple Home; the rest stays as it is.
 
-Keep appliances registered in the SmartThings app: an appliance removed from SmartThings resets its Wi-Fi settings.
+A name is changed in place with the pencil beside it. **Remove** asks to be pressed twice.
 
-## How it appears in Apple Home
+Under the options, **What the appliance reports** lists every function and reading the plugin knows: whether your appliance has it, whether the plugin uses it, where it shows, and its value now. Below that, **Reported but not used yet** lists the parts your appliance reports that the plugin does not use. If you need one of them, [open an issue](https://github.com/Abdulazizruh/homebridge-samsung-local/issues) with the **Diagnostics** file of that appliance (addresses, IDs and keys are removed from it), and it can be added, as the outdoor temperature and the filter alert were.
+
+### Air conditioner
+
+#### Air conditioner options
+
+Fan tile, mode switches, WindFree, Fast, Quiet, Light Display, humidity, filter alert, outdoor temperature, filter, power and energy.
+
+The filter, and power and energy, show in the free **Eve** app and other HomeKit apps, not in Apple Home: Apple Home has no tile for them. The settings keep them in their own card, "In the Eve app only", each marked Eve, so a part that does not show in Apple Home is not mistaken for a fault.
+
+<p><img src="assets/screenshots/options-air-conditioner.png" alt="Air conditioner options in the plugin settings: the Operation card, the Sensors card, and the In the Eve app only card" width="320"></p>
+
+#### An air conditioner in Apple Home
+
+The thermostat: target temperature, current temperature, humidity and the mode.
+
+<p><img src="assets/screenshots/ac-thermostat.png" alt="Air conditioner in Apple Home: target temperature, current temperature, humidity and mode" width="280"></p>
+
+The parts of the same air conditioner. Each one can be switched off in the plugin settings.
+
+<p><img src="assets/screenshots/ac-parts.png" alt="The parts of one air conditioner in Apple Home: thermostat, fan, Fast, filter alert, humidity, outdoor temperature, Purify, WindFree and Light Display" width="420"></p>
+
+In the free **Eve** app the same air conditioner also shows what Apple Home has no tile for: power now and energy total on the thermostat, and the filter (whether it needs cleaning, and how much of its life is left).
+
+<p><img src="assets/screenshots/eve-ac.png" alt="An air conditioner in the Eve app: consumption 714 W, total consumption 8,102.22 kWh, filter change not needed, filter life 82 percent" width="420"></p>
 
 One accessory per air conditioner, holding these services (each only if the appliance reports the function, and each can be switched off per appliance):
 
@@ -261,77 +348,16 @@ Behaviour rules:
 - Switching off from Apple Home shows on every tile of the air conditioner at once.
 - One command, one beep: only a real change is sent. Switching on in the mode the unit was left in sends the power command alone, the same request arriving through several tiles is sent once, and a value the appliance already has is not sent again.
 - Changes made with the remote or the Samsung app appear in HomeKit.
-- When an appliance is unreachable its accessory shows **No Response** on every tile, as Apple Home shows any accessory it cannot reach, and is kept. It is shown once the appliance has been silent for about 30 seconds (about 40 for a washer or dryer, whose state matters more than a quick answer); a shorter pause, which some appliances make every few minutes, is not shown, and a command pressed during it waits up to 10 seconds and is sent when the appliance answers. The log says it once when the appliance goes and once when it is back, with how long it was away; the checks in between are quiet, and the daily line counts the short pauses. Accessories are only removed when you remove the appliance from the plugin settings.
 
 Differences from `homebridge-smartthings-oauth`: the layout (thermostat + fan + optional-mode switches + light + humidity) is the same idea. The display light has no brightness here.
 
-### An air conditioner in Apple Home
+### Washer
 
-The thermostat: target temperature, current temperature, humidity and the mode.
-
-<p><img src="assets/screenshots/ac-thermostat.png" alt="Air conditioner in Apple Home: target temperature, current temperature, humidity and mode" width="280"></p>
-
-The parts of the same air conditioner. Each one can be switched off in the plugin settings.
-
-<p><img src="assets/screenshots/ac-parts.png" alt="The parts of one air conditioner in Apple Home: thermostat, fan, Fast, filter alert, humidity, outdoor temperature, Purify, WindFree and Light Display" width="420"></p>
-
-In the free **Eve** app the same air conditioner also shows what Apple Home has no tile for: power now and energy total on the thermostat, and the filter (whether it needs cleaning, and how much of its life is left).
-
-<p><img src="assets/screenshots/eve-ac.png" alt="An air conditioner in the Eve app: consumption 714 W, total consumption 8,102.22 kWh, filter change not needed, filter life 82 percent" width="420"></p>
-
-### A washer in Apple Home
-
-The cycle tile is on while a cycle runs, with the time remaining inside it. The sensor turns on when the cycle has finished, for a notification or an automation. On a washer that announces the end of a cycle itself, only that announcement turns the sensor on, so a cancelled cycle gives no notice. The washer is read only; nothing is sent to it unless you tick a control trial (below).
-
-Trial: a sensor for each stage the washer names (washing, rinsing, spinning) is detected only during that stage, for automations such as a notice when the spin starts. Drum clean has its own sensor: a top-loader names its drum clean as a stage of its own. The Home app shows no free text on a tile, so the course itself (its name when known, otherwise its number) and the date of the last drum clean are shown in the plugin settings and the log. Each can be switched off in the settings.
-
-<p><img src="assets/screenshots/washer-stages.png" alt="Washer stage sensors in Apple Home: drum clean detected; washing, rinsing, spinning and finished not" width="360"></p>
-
-<p><img src="assets/screenshots/washer-home.png" alt="Washer in Apple Home: a cycle tile and the finished sensor" width="280"></p>
-
-### A Samsung TV in Apple Home
-
-As a TV tile the TV has its own power button and input list.
-
-<p><img src="assets/screenshots/tv-tile.png" alt="A Samsung TV as a tile in Apple Home: power and inputs" width="280"></p>
-
-The remote is in Control Centre: open the remote and choose the TV at the top. Volume up and down are the side buttons of the iPhone or iPad while the remote is open.
-
-<p><img src="assets/screenshots/tv-remote.png" alt="The Control Centre remote for the TV: arrows, back, play and pause, info, mute and power" width="280"></p>
-
-**A remote like Apple TV (trial).** In place of the tile, or beside it, a TV can appear in the same Control Centre remote as an Apple TV: with a touch area and with the iPhone keyboard, which opens when the TV opens one of its own text fields (TV search, settings, browser). It is chosen from the remote list and paired once on each iPhone, iPad or Apple Watch with a code of four digits (0000 unless you choose your own). Limits: apps with their own keyboard, such as YouTube and Netflix, do not accept the keyboard; opening the remote does not always succeed at once, in two different ways: most often a flicker that recovers by itself within one to five seconds, and now and then the phone shows "Can't Connect" and goes back to the list, where choosing the TV again opens it; it is unofficial and may stop working after an iOS update. It never leaves your network.
-
-<p><img src="assets/screenshots/tv-remote-like-apple-tv.png" alt="The remote like Apple TV on an iPad: the TV chosen in the Control Centre remote with the Apple TV mark, a large touch area, mute, power, play and pause, back and the TV button" width="300"></p>
-
-**The touch area: swipe like Apple TV, or a pointer like a mouse (trial, tried on two newer TVs).** Swipe like Apple TV is the default and works on every TV: a slide moves the selection step by step. Pointer like a mouse moves a pointer on the screen and works on newer TVs only: older Samsung TVs (2016 models among them) show no pointer, so for them the choice is greyed out with a note, decided by what the TV itself reports. The pointer shows in the TV's browser and in some apps; elsewhere nothing moves. A tap right after moving clicks the item under the pointer; once the pointer has been still for 8 seconds, a tap is Select again.
-
-**Switches for automations (optional).** Power, mute, volume up and down, channel up and down, play/pause and home can each be shown as a switch, grouped under one accessory in the bridge, for use in automations and scenes. They work with any remote choice.
-
-Apple wants every TV tile added on its own. After you add the TV in the plugin settings, its code appears beside it in the list of configured appliances (see [the TV options](#tv-options) below).
-
-Give each TV a fixed address in your router (a DHCP reservation). An air conditioner or washer whose address changes is found again by the plugin; a TV is not, because a TV that is switched off does not answer at all and cannot be told apart from one that moved. If a TV's address does change, press **Change IP** beside it.
-
-## Options for each appliance
-
-Every appliance has its own options. Press **Options** under it in the plugin settings: they open right there, under the appliance. Tick what you want to see in Apple Home, then press **Update configuration**. The options sit in up to three cards, always in this order: **Operation** (power, modes and settings), **Sensors** (readings), and **In the Eve app only**. Only the functions your own appliance reports are offered. A part you switch off is removed from Apple Home; the rest stays as it is.
-
-A name is changed in place with the pencil beside it. **Remove** asks to be pressed twice.
-
-Under the options, **What the appliance reports** lists every function and reading the plugin knows: whether your appliance has it, whether the plugin uses it, where it shows, and its value now. Below that, **Reported but not used yet** lists the parts your appliance reports that the plugin does not use. If you need one of them, [open an issue](https://github.com/Abdulazizruh/homebridge-samsung-local/issues) with the **Diagnostics** file of that appliance (addresses, IDs and keys are removed from it), and it can be added, as the outdoor temperature and the filter alert were.
-
-### Air conditioner options
-
-Fan tile, mode switches, WindFree, Fast, Quiet, Light Display, humidity, filter alert, outdoor temperature, filter, power and energy.
-
-The filter, and power and energy, show in the free **Eve** app and other HomeKit apps, not in Apple Home: Apple Home has no tile for them. The settings keep them in their own card, "In the Eve app only", each marked Eve, so a part that does not show in Apple Home is not mistaken for a fault.
-
-<p><img src="assets/screenshots/options-air-conditioner.png" alt="Air conditioner options in the plugin settings: the Operation card, the Sensors card, and the In the Eve app only card" width="320"></p>
-
-### Washer options
+#### Washer options
 
 In three cards, like every appliance: **Sensors** and **In the Eve app only** are explained just below, with a picture of both, and **Control (trial)** under [Washer control](#washer-control-trial), with its own picture.
 
-#### Washer sensors
+##### Washer sensors
 
 What each tick in the **Sensors** card puts in Apple Home, for notifications and automations:
 
@@ -351,7 +377,7 @@ What each tick in the **Sensors** card puts in Apple Home, for notifications and
 
 <p><img src="assets/screenshots/washer-sensors.png" alt="The washer's Sensors card in the plugin settings, all ticked, with the cycle tile choice and the In the Eve app only card" width="320"></p>
 
-#### Washer control (trial)
+##### Washer control (trial)
 
 **Tried on one washer, a WA80F16B9CYL top loader.** There, with "Smart Control" off at its panel: power, cancel, child lock, sound, course, spin level, rinse count, water temperature, water level, wash time, Super Speed and Eco Bubble were set from Apple Home. Start and pause worked only with "Smart Control" on at the panel. Other models may differ, which is why it stays a trial. Every control is off until you tick it.
 
@@ -381,7 +407,19 @@ In Apple Home, on a real WA80F16B9CYL top loader: each setting is a group, and a
 
 <p><img src="assets/screenshots/washer-home-groups.png" alt="Apple Home with a washer: the washer tile, and one tile each for Course, Options, Rinse, Spin, Wash Time, Water Level and Water Temp" width="260"> <img src="assets/screenshots/washer-home-group-open.png" alt="The Wash Time group opened in Apple Home: one switch per value, with 18 switched on" width="260"></p>
 
-### TV options
+#### A washer in Apple Home
+
+The cycle tile is on while a cycle runs, with the time remaining inside it. The sensor turns on when the cycle has finished, for a notification or an automation. On a washer that announces the end of a cycle itself, only that announcement turns the sensor on, so a cancelled cycle gives no notice. The washer is read only; nothing is sent to it unless you tick a control trial (below).
+
+Trial: a sensor for each stage the washer names (washing, rinsing, spinning) is detected only during that stage, for automations such as a notice when the spin starts. Drum clean has its own sensor: a top-loader names its drum clean as a stage of its own. The Home app shows no free text on a tile, so the course itself (its name when known, otherwise its number) and the date of the last drum clean are shown in the plugin settings and the log. Each can be switched off in the settings.
+
+<p><img src="assets/screenshots/washer-stages.png" alt="Washer stage sensors in Apple Home: drum clean detected; washing, rinsing, spinning and finished not" width="360"></p>
+
+<p><img src="assets/screenshots/washer-home.png" alt="Washer in Apple Home: a cycle tile and the finished sensor" width="280"></p>
+
+### Samsung TV
+
+#### TV options
 
 The TV's options are three ticks that do not exclude one another: tick all of them, some or none. They sit in two groups.
 
@@ -396,40 +434,37 @@ With a remote like Apple TV chosen, the touch area of that remote can be swipe l
 
 <p><img src="assets/screenshots/touch-area.png" alt="The choice for the remote's touch area: Swipe like Apple TV, tested, and Pointer like a mouse, trial" width="300"></p>
 
-### General settings
+#### A Samsung TV in Apple Home
 
-Under the list of appliances, for the whole plugin:
+As a TV tile the TV has its own power button and input list.
 
-| Setting | What it does |
-|---|---|
-| **Polling interval (s)** | How often each appliance is read. A change made with the remote appears within this time when the appliance sends no push update. Minimum 4 seconds, 5 recommended: one reading takes one to two seconds, and a command waits behind a reading in progress. |
-| **Use push updates** | The appliance tells the plugin about a change itself, so it shows at once. On by default. |
-| **Find an appliance again when its address changes** | When an appliance stops answering for a while, the plugin sends one small question to every address of your home network (the /24 it is on) to see where it went, at most once every five minutes. Nothing leaves your network. Switch it off to keep to the address you entered. |
-| **Delete this plugin's data** | Deletes only the `samsung-local` folder: certificate, cached readings, remembered names, the list imported from SmartThings and the Python runtime. Switch the plugin's child bridge off first; the settings refuse while it runs. Your saved settings, other plugins, the appliances and SmartThings are not touched. See [Remove](#remove). |
+<p><img src="assets/screenshots/tv-tile.png" alt="A Samsung TV as a tile in Apple Home: power and inputs" width="280"></p>
 
-<p><img src="assets/screenshots/general-settings.png" alt="General settings in the plugin settings: polling interval, push updates, finding an appliance again when its address changes, and deleting this plugin's data" width="360"></p>
+The remote is in Control Centre: open the remote and choose the TV at the top. Volume up and down are the side buttons of the iPhone or iPad while the remote is open.
 
-## What has been tested
+<p><img src="assets/screenshots/tv-remote.png" alt="The Control Centre remote for the TV: arrows, back, play and pause, info, mute and power" width="280"></p>
 
-| Kind of test | Status |
-|---|---|
-| Unit and simulation tests (159 JavaScript, 25 Python): discovery, state and command translation, units, Auto/Turbo, comfort-mode exclusivity, external changes, reconnect, restart while offline, IP change, independence from the existing plugin, wipe and reinstall | **Pass** |
-| Real Homebridge 2.5 run as a child bridge on x86-64: runtime preparation, helper start and stop, retry with backoff, own pairing and cache files, other plugins' files untouched | **Pass** |
-| Samsung TVs as a TV tile, on four different TVs, newer and older, one of which does not work with SmartThings: pairing on the TV screen, adding to the Home app, the Control Centre remote (arrows, back, mute, volume with the device's side buttons, inputs) | **Pass** (four TVs: `UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D`) |
-| The remote like Apple TV (trial), on one TV with an iPhone, an iPad and an Apple Watch: pairing with the four-digit code, buttons, the touch area, typing, deleting and accepting suggestions in the TV's own text fields | **Works, with a known limit**: about one opening in three is delayed by one to five seconds, and the phone may show "Can't Connect" for a moment first |
-| Adding an appliance by its MAC address instead of its IP address, on a real home network: the plugin found the address itself | **Pass** |
-| ARM64 package availability for the pinned Python packages (Python 3.11 and 3.12) | **Checked** |
-| Install from the Homebridge plugin search inside the Docker container on a Raspberry Pi (ARM64, Python 3.12) | **Pass** |
-| Discovery, live readings and push updates on real air conditioners | **Pass** on five units across two model families (`ARTIK051_PRAC_20K`, `TP1X_DA-AC-RAC-01001`) |
-| Control from Apple Home (power, temperature, fan, modes) | **Confirmed on all five units** |
-| Reconnect on real hardware | **Pass**: short drops recover within seconds |
-| A washer (`WA80F16B9CYL`, type `DA_WM_TP1_21_COMMON`) | **Confirmed on the real washer**: running state, wash stage, time remaining and the cycle-finished notice. Control tried on it: course, spin, rinse, water temperature, water level, wash time, Super Speed, Eco Bubble, start, pause and cancel |
-| Both engines on the same six appliances (five air conditioners and the washer) | **Pass**: both connect to all six and receive push updates. In a start-up comparison Python connected about one second sooner |
-| A command refused with 4.00 and asked once more | **Confirmed on a real air conditioner**: accepted on the second ask |
+**A remote like Apple TV (trial).** In place of the tile, or beside it, a TV can appear in the same Control Centre remote as an Apple TV: with a touch area and with the iPhone keyboard, which opens when the TV opens one of its own text fields (TV search, settings, browser). It is chosen from the remote list and paired once on each iPhone, iPad or Apple Watch with a code of four digits (0000 unless you choose your own). Limits: apps with their own keyboard, such as YouTube and Netflix, do not accept the keyboard; opening the remote does not always succeed at once, in two different ways: most often a flicker that recovers by itself within one to five seconds, and now and then the phone shows "Can't Connect" and goes back to the list, where choosing the TV again opens it; it is unofficial and may stop working after an iOS update. It never leaves your network.
 
-**It depends on your appliance.** Each model reports its own set of features. Use "Test & discover" in the settings: the table it shows is what your own appliance reports, and that is what appears in Apple Home.
+<p><img src="assets/screenshots/tv-remote-like-apple-tv.png" alt="The remote like Apple TV on an iPad: the TV chosen in the Control Centre remote with the Apple TV mark, a large touch area, mute, power, play and pause, back and the TV button" width="300"></p>
 
-## Diagnostics
+**The touch area: swipe like Apple TV, or a pointer like a mouse (trial, tried on two newer TVs).** Swipe like Apple TV is the default and works on every TV: a slide moves the selection step by step. Pointer like a mouse moves a pointer on the screen and works on newer TVs only: older Samsung TVs (2016 models among them) show no pointer, so for them the choice is greyed out with a note, decided by what the TV itself reports. The pointer shows in the TV's browser and in some apps; elsewhere nothing moves. A tap right after moving clicks the item under the pointer; once the pointer has been still for 8 seconds, a tap is Select again.
+
+**Switches for automations (optional).** Power, mute, volume up and down, channel up and down, play/pause and home can each be shown as a switch, grouped under one accessory in the bridge, for use in automations and scenes. They work with any remote choice.
+
+Apple wants every TV tile added on its own. After you add the TV in the plugin settings, its code appears beside it in the list of configured appliances (see [the TV options](#tv-options) above).
+
+Give each TV a fixed address in your router (a DHCP reservation). An air conditioner or washer whose address changes is found again by the plugin; a TV is not, because a TV that is switched off does not answer at all and cannot be told apart from one that moved. If a TV's address does change, press **Change IP** beside it.
+
+## Daily use
+
+What the plugin shows and writes while it runs, and what to send when something looks wrong.
+
+### When an appliance stops answering
+
+When an appliance is unreachable its accessory shows **No Response** on every tile, as Apple Home shows any accessory it cannot reach, and is kept. It is shown once the appliance has been silent for about 30 seconds (about 40 for a washer or dryer, whose state matters more than a quick answer); a shorter pause, which some appliances make every few minutes, is not shown, and a command pressed during it waits up to 10 seconds and is sent when the appliance answers. The log says it once when the appliance goes and once when it is back, with how long it was away; the checks in between are quiet, and the daily line counts the short pauses. Accessories are only removed when you remove the appliance from the plugin settings.
+
+### Diagnostics
 
 - Plugin settings → **Diagnostics** downloads a redacted dump (no serial numbers, MAC or IP addresses, device IDs, Wi-Fi names or keys). TVs have none.
 - Once every 24 hours the log states, for each appliance, how many times the connection was lost and the longest gap. Restarts of the bridge are not counted.
@@ -438,23 +473,21 @@ Under the list of appliances, for the whole plugin:
 - The everyday log is short: one line when an appliance connects or is lost, when a remote or the TV keyboard opens and closes, and for anything unexpected.
 - Enable Homebridge debug mode for the detail: connection timings, every step of the iPhone remote, typing (lengths only, never the text). Certificates, keys and typed text are never logged.
 
-## Update
+## Maintenance
+
+### Update
 
 Use the Homebridge Plugins tab. The settings, the certificate and the accessories are kept.
 
 Going back to a version before 1.5.0: first untick the remote like Apple TV in the TV options and press Update, so that what it stored is removed; then install the older version. Switches for automations are not known to older versions and disappear from the Home app until you update again.
 
-## Remove
+### Remove
 
 1. In the Home app, remove the **child bridge** of this plugin (long-press the bridge → Remove Bridge). Uninstalling the plugin does **not** remove its pairing from the Home app. A TV added as a TV tile is its own accessory: remove each one in the Home app as well.
 2. Optional: plugin settings → **Delete data**. This deletes only the `samsung-local` folder (certificate, cached readings, TV pairings, Python runtime).
 3. Uninstall from the Homebridge Plugins tab. When the plugin stops, its helper process stops with it; nothing keeps running.
 
 Removal never touches other plugins, Home Assistant, the appliances' network settings or their SmartThings registration.
-
-## Moving from the existing plugin
-
-See [docs/MIGRATION.md](docs/MIGRATION.md). Apple Home automations do **not** move automatically.
 
 ## Credits and licences
 
