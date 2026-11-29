@@ -597,12 +597,16 @@ def sweep_networks(hints):
     return nets[:4]
 
 
-def sweep(networks, wait=2.0):
+def sweep(networks, wait=2.0, skip=()):
     """Ask every address on the given networks for /oic/res once.
 
     Returns the set of addresses that answered. One small UDP datagram per
-    address; private networks only.
+    address; private networks only. The addresses in skip (the other
+    appliances, answering where they are) are not asked: seen on real units
+    (TP1X air conditioners), this question makes them drop their session for
+    about 30 s.
     """
+    skip = set(skip or ())
     answered = set()
     try:
         sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -612,6 +616,8 @@ def sweep(networks, wait=2.0):
         sock.setblocking(False)
         for net in networks:
             for addr in net.hosts():
+                if str(addr) in skip:
+                    continue
                 try:
                     sock.sendto(_OIC_RES_GET, (str(addr), OCF_PORT))
                 except OSError:
@@ -653,9 +659,9 @@ def locate(cred_dir, di=None, mac=None, hints=(), exclude=()):
     Returns {"host", "mac"} or None.
     """
     mac = normalize_mac(mac)
-    answered = sweep(sweep_networks(hints))
-    table = arp_table()
     skip = set(exclude or ())
+    answered = sweep(sweep_networks(hints), skip=skip)
+    table = arp_table()
     candidates = [ip for ip, seen in table.items() if mac and seen == mac and ip not in skip]
     if di:
         candidates += sorted(ip for ip in answered if ip not in skip and ip not in candidates)

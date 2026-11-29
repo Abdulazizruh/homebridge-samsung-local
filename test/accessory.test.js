@@ -466,7 +466,7 @@ test('left-right swing: an optional switch of its own that moves only that axis'
 test('naming: the main tile carries the appliance name either way, each part the appliance name and its own', () => {
   const { svc, C } = cooler({ features: { swingLR: true } });
   assert.equal(svc('heaterCooler').getCharacteristic(C.ConfiguredName).value, 'Test Local');
-  assert.equal(svc('swingLR').getCharacteristic(C.ConfiguredName).value, 'Test Local Swing Left-Right');
+  assert.equal(svc('swingLR').getCharacteristic(C.ConfiguredName).value, 'Test Local Swing L-R');
   assert.equal(svc('fan').getCharacteristic(C.ConfiguredName).value, 'Test Local Fan');
   const outdoor = cooler({ features: { outdoorTemperature: true } });
   if (outdoor.svc('outdoor')) {
@@ -501,4 +501,44 @@ test('fan speed dragged to 0 inside the page: Auto, and the tile shows on again 
   await new Promise((r) => setTimeout(r, 120));
   assert.equal(svc('heaterCooler').getCharacteristic(C.Active).value, 1, 'shown on, as the unit is');
   assert.ok(!link.sent.some((w) => w.path.join('/') === 'power/vs/0'), 'never switched off');
+});
+
+test('switching on from a tile: one command, and the unit keeps its own mode and fan speed', async () => {
+  const { link, set, svc, C, handler } = cooler({ on: false });
+  const T = C.TargetHeaterCoolerState;
+  // What Apple Home sends when the tile is tapped: on, the mode it shows, and a speed of its own.
+  await Promise.all([set('heaterCooler', C.Active, 1), set('heaterCooler', T, T.COOL), set('heaterCooler', C.RotationSpeed, 100)]);
+  assert.deepEqual(link.sent.map((w) => w.path.join('/')), ['power/vs/0'], 'one beep: power only');
+  await new Promise((r) => setTimeout(r, 120));
+  assert.equal(handler.model.state.fan, 'auto', 'still on Auto, not Turbo');
+  assert.equal(svc('heaterCooler').getCharacteristic(C.RotationSpeed).value, 0, 'shown as it is');
+  // The fan tile the same way.
+  await set('heaterCooler', C.Active, 0);
+  const before = link.sent.length;
+  await Promise.all([set('fan', C.Active, 1), set('fan', C.RotationSpeed, 100)]);
+  assert.deepEqual(link.sent.slice(before).map((w) => w.path.join('/')), ['power/vs/0']);
+  await new Promise((r) => setTimeout(r, 120));
+  assert.equal(svc('fan').getCharacteristic(C.RotationSpeed).value, 0);
+});
+
+test('switching on into another mode still sets that mode', async () => {
+  const { link, set, C } = cooler({ on: false });
+  const T = C.TargetHeaterCoolerState;
+  await Promise.all([set('heaterCooler', C.Active, 1), set('heaterCooler', T, T.HEAT)]);
+  assert.deepEqual(link.sent.map((w) => w.path.join('/')), ['power/vs/0', 'mode/vs/0']);
+});
+
+test('an "inactive" that comes a little after the speed was dragged to 0 does not switch off', async () => {
+  const { link, set, svc, C } = cooler();
+  await set('heaterCooler', C.RotationSpeed, 50);
+  await set('heaterCooler', C.RotationSpeed, 0);
+  await new Promise((r) => setTimeout(r, 200)); // Apple Home sends it later when the unit answered slowly
+  await set('heaterCooler', C.Active, 0);
+  assert.ok(!link.sent.some((w) => w.path.join('/') === 'power/vs/0'), 'never switched off');
+  await new Promise((r) => setTimeout(r, 120));
+  assert.equal(svc('heaterCooler').getCharacteristic(C.Active).value, 1);
+  // A real "off" later still switches off.
+  await new Promise((r) => setTimeout(r, 10));
+  await set('heaterCooler', C.Active, 0);
+  assert.ok(link.sent.some((w) => w.path.join('/') === 'power/vs/0'), 'the next off is an off');
 });

@@ -181,7 +181,7 @@ class FollowAddress(unittest.TestCase):
     def locate(self, identities, **kwargs):
         saved = (bridge.sweep, bridge.arp_table, bridge.identity_at)
         asked = []
-        bridge.sweep = lambda networks, wait=2.0: set(identities)
+        bridge.sweep = lambda networks, wait=2.0, skip=(): set(identities)
         bridge.arp_table = lambda: bridge.parse_arp(self.ARP)
 
         def identity_at(host, cred_dir):
@@ -209,6 +209,35 @@ class FollowAddress(unittest.TestCase):
         self.assertIsNone(found)
         found, _ = self.locate({"192.168.0.151": "device-1"}, di="device-1", exclude=["192.168.0.151"])
         self.assertIsNone(found, "an address another appliance already uses is skipped")
+
+    def test_the_scan_leaves_out_the_other_appliances(self):
+        # Seen on real TP1X air conditioners: the question makes them drop their session.
+        import ipaddress
+        sent = []
+
+        class FakeSocket:
+            def __init__(self, *args):
+                pass
+
+            def setblocking(self, flag):
+                pass
+
+            def sendto(self, data, target):
+                sent.append(target[0])
+
+            def recvfrom(self, size):
+                raise BlockingIOError
+
+            def close(self):
+                pass
+
+        saved = bridge.socket.socket
+        bridge.socket.socket = FakeSocket
+        try:
+            bridge.sweep([ipaddress.ip_network("192.168.7.0/29")], wait=0.01, skip={"192.168.7.2", "192.168.7.5"})
+        finally:
+            bridge.socket.socket = saved
+        self.assertEqual(sent, ["192.168.7.1", "192.168.7.3", "192.168.7.4", "192.168.7.6"])
 
     def test_a_worker_follows_its_appliance_to_a_new_address(self):
         events = []

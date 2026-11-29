@@ -164,8 +164,12 @@ function primaryIpv4() {
 
 const isPrivate = (ip) => /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip);
 
-/** Ask every address of the home /24 networks who speaks OCF. */
-async function sweep(hints, waitMs = 2000) {
+/**
+ * Ask every address of the home /24 networks who speaks OCF. The addresses of the other appliances
+ * are left out: they are answering where they are, and seen on real units (TP1X air conditioners),
+ * this question makes them drop their session for about 30 s.
+ */
+async function sweep(hints, waitMs = 2000, skip = []) {
   const bases = new Set();
   for (const ip of [...hints, primaryIpv4()]) {
     if (ip && /^\d{1,3}(\.\d{1,3}){3}$/.test(ip) && isPrivate(ip)) {
@@ -179,7 +183,9 @@ async function sweep(hints, waitMs = 2000) {
   socket.on('error', () => {});
   for (const base of [...bases].slice(0, 4)) {
     for (let i = 1; i < 255; i += 1) {
-      socket.send(OIC_RES_GET, DISCOVERY_PORT ?? OCF_PORT, `${base}.${i}`, () => {});
+      if (!skip.includes(`${base}.${i}`)) {
+        socket.send(OIC_RES_GET, DISCOVERY_PORT ?? OCF_PORT, `${base}.${i}`, () => {});
+      }
     }
     await sleep(50);
   }
@@ -488,7 +494,7 @@ async function identityAt(host, credDir) {
 /** Where is the appliance with this identity or MAC address now? */
 async function locate(credDir, { di = null, mac = null, hints = [], exclude = [] } = {}) {
   mac = normalizeMac(mac);
-  const responders = await sweep(hints);
+  const responders = await sweep(hints, 2000, exclude);
   const table = arpTable();
   if (mac) {
     const host = Object.keys(table).find((ip) => table[ip] === mac && !exclude.includes(ip));

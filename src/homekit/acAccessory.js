@@ -38,7 +38,9 @@ const LABELS = {
   windFree: 'WindFree', fast: 'Fast', quiet: 'Quiet', sleep: 'Sleep', smart: 'Eco', // the unit's Smart comfort mode, which SmartThings shows as Eco
   comfort: 'Comfort',
   twoStep: '2-Step', motionDirect: 'Wind Follows', motionIndirect: 'Wind Avoids',
-  light: 'Light Display', beep: 'Beep', autoClean: 'Auto Clean', swingLR: 'Swing Left-Right', humidity: 'Humidity', filter: 'Filter', filterAlert: 'Filter Alert',
+  light: 'Light Display', beep: 'Beep', autoClean: 'Auto Clean',
+  swingLR: 'Swing L-R', // short, so Apple Home does not cut it
+  humidity: 'Humidity', filter: 'Filter', filterAlert: 'Filter Alert',
   outdoor: 'Out Temp', // short, so Apple Home does not cut the appliance name off the tile
 };
 
@@ -77,6 +79,8 @@ export class AcAccessory {
    * taken for a switch-on, and one tap sends one command.
    */
   static batchMs = 40;
+  /** An "inactive" this soon after the page's speed was dragged to 0 % belongs to that drag. */
+  static dragMs = 5000;
 
   constructor({ api, log, accessory, link, displayName, features = {}, style = 'thermostat' }) {
     this.api = api;
@@ -765,24 +769,53 @@ export class AcAccessory {
 
   /** Power, mode and speed from one tap of the page, read together (see batchMs). */
   #coolerWrite(part) {
-    const batch = (this.coolerBatch ??= { parts: {} });
+    return this.#batched('cooler', part, (parts) => this.#coolerApply(parts));
+  }
+
+  /** Writes to one tile that arrive together are read together, after batchMs. */
+  #batched(tile, part, apply) {
+    const all = (this.batches ??= new Map());
+    let batch = all.get(tile);
+    if (!batch) {
+      batch = { parts: {} };
+      all.set(tile, batch);
+      batch.done = new Promise((resolve) => { setTimeout(resolve, AcAccessory.batchMs); }).then(() => {
+        if (all.get(tile) === batch) {
+          all.delete(tile);
+        }
+        return apply(batch.parts);
+      });
+    }
     Object.assign(batch.parts, part);
-    batch.done ??= new Promise((resolve) => { setTimeout(resolve, AcAccessory.batchMs); }).then(() => {
-      if (this.coolerBatch === batch) {
-        this.coolerBatch = null;
-      }
-      return this.#coolerApply(batch.parts);
-    });
     return batch.done;
+  }
+
+  /**
+   * Switching on from a tile: Apple Home sends a fan speed of its own with it (100 %, Turbo, when the
+   * unit was on Auto). That is not a choice of the user's: the unit comes back as it was left, mode,
+   * temperature and fan speed alike, and its speed is shown again at once.
+   */
+  #switchOnSpeed(speed) {
+    if (speed !== undefined) {
+      this.log.debug(`[${this.displayName}] switching on: the speed Apple Home sent with it is not sent; the unit keeps its own.`);
+      setTimeout(() => this.#showAsked(['fan']), AcAccessory.batchMs);
+    }
   }
 
   async #coolerApply({ active, target, speed }) {
     const T = this.hap.Characteristic.TargetHeaterCoolerState;
+    const wasOff = !this.#intended().power;
     if (active === 0) {
       // The speed slider dragged to the bottom with nothing else asked: Auto, as on the fan tile.
       // Any other "inactive" (the tile, Siri, a scene) switches off.
-      if (speed === 0 && target === undefined) {
-        await this.#setSpeed(0);
+      // Seen on a real unit: when the answer to the speed was slow, Apple Home sent "inactive" a few
+      // seconds after the speed, not with it. So an "inactive" soon after a 0 % speed is the same drag.
+      const dragged = speed === 0 || Date.now() - (this.zeroSpeedAt ?? 0) < AcAccessory.dragMs;
+      if (dragged && target === undefined) {
+        this.zeroSpeedAt = 0;
+        if (speed === 0) {
+          await this.#setSpeed(0);
+        }
         // Apple Home takes the tile for switched off as soon as it sends "inactive". The unit stays
         // on, so that is put right at once, after Apple Home has stored its own value.
         setTimeout(() => this.#showAsked(['power']), AcAccessory.batchMs);
@@ -791,13 +824,21 @@ export class AcAccessory {
       await this.#command('power', false, 'power off');
       return;
     }
-    const mode = target === undefined ? undefined : target === T.HEAT ? 'heat' : target === T.COOL ? 'cool' : 'auto';
+    // Switching on with the mode the tile already shows is no choice of mode: the unit comes back in
+    // its own (Dry and Fan Only included, which the tile can only show as another mode).
+    const same = active === 1 && wasOff && target === this.#coolerTarget(this.#intended());
+    const mode = target === undefined || same ? undefined : target === T.HEAT ? 'heat' : target === T.COOL ? 'cool' : 'auto';
     if (mode && this.model?.supports.modes?.[mode]) {
       await this.#setMode(mode);
-    } else if (active === 1 && !this.#intended().power) {
+    } else if (active === 1 && wasOff) {
       await this.#command('power', true, 'power on');
     }
-    if (speed !== undefined) {
+    if (active === 1 && wasOff) {
+      this.#switchOnSpeed(speed);
+    } else if (speed !== undefined) {
+      if (speed === 0) {
+        this.zeroSpeedAt = Date.now();
+      }
       await this.#setSpeed(speed);
     }
   }
@@ -921,21 +962,13 @@ export class AcAccessory {
     // HomeKit sends "inactive" when the slider is dragged to zero.
     service.getCharacteristic(Characteristic.Active)
       .onGet(this.#shown(service.getCharacteristic(Characteristic.Active), ['power'], (st) => (st.power ? 1 : 0)))
-      .onSet(async (value) => {
-        const st = this.#intended();
-        if (value === 1 && !st.power) {
-          await this.#command('power', true, 'power on');
-        } else if (value === 0 && st.power) {
-          this.log.debug(`[${this.displayName}] ignoring "fan off": the fan tile does not power off the air conditioner.`);
-          setTimeout(() => this.#push(), 600);
-        }
-      });
+      .onSet((value) => this.#batched('fan', { active: Number(value) }, (parts) => this.#fanTileApply(parts)));
 
     if (manual.length) {
       service.getCharacteristic(Characteristic.RotationSpeed)
         .setProps({ minValue: 0, maxValue: 100, minStep: step })
         .onGet(this.#shown(service.getCharacteristic(Characteristic.RotationSpeed), ['fan'], (st) => this.#rotation(st)))
-        .onSet((value) => this.#setSpeed(Number(value)));
+        .onSet((value) => this.#batched('fan', { speed: Number(value) }, (parts) => this.#fanTileApply(parts)));
     }
     if (s.fan.speeds.auto !== undefined) {
       service.getCharacteristic(Characteristic.TargetFanState)
@@ -961,6 +994,23 @@ export class AcAccessory {
         });
     } else if (service.testCharacteristic(Characteristic.SwingMode)) {
       service.removeCharacteristic(service.getCharacteristic(Characteristic.SwingMode));
+    }
+  }
+
+  /** The fan tile: switches on, never off; its slider sets the speed (0 % is Auto). */
+  async #fanTileApply({ active, speed }) {
+    const wasOff = !this.#intended().power;
+    if (active === 1 && wasOff) {
+      await this.#command('power', true, 'power on');
+      this.#switchOnSpeed(speed);
+      return;
+    }
+    if (active === 0 && !wasOff) {
+      this.log.debug(`[${this.displayName}] ignoring "fan off": the fan tile does not power off the air conditioner.`);
+      setTimeout(() => this.#showAsked(['power']), AcAccessory.batchMs);
+    }
+    if (speed !== undefined) {
+      await this.#setSpeed(speed);
     }
   }
 

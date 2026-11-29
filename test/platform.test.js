@@ -685,8 +685,9 @@ test('washer control trial: only ticked controls appear; a choice is a group of 
   assert.equal(handler.services.has('ctlCourse'), false);
   const courseGroup = platform.api.registered.map((r) => r.accessory).find((x) => x.displayName === 'Washer Course');
   assert.deepEqual(courseGroup.services.filter((x) => String(x.subtype ?? '').includes(':')).map((x) => x.getCharacteristic(C.ConfiguredName).value),
-    ['Course Normal', 'Course AI Wash', 'Course Quick Wash', 'Course Delicates', 'Course Hygiene Steam', 'Course Bedding',
-      'Course Energy Saving', 'Course Rinse and Spin', 'Course Tub Clean', 'Course Downloaded', 'Course Tub Clean 4D']);
+    ['Normal', 'AI Wash', 'Quick Wash', 'Delicates', 'Hygiene Steam', 'Bedding',
+      'Energy Saving', 'Rinse and Spin', 'Tub Clean', 'Downloaded', 'Tub Clean 4D']); // the group's title says "Course"
+
   const course = (code) => handler.services.get(`ctlCourse:${code}`).getCharacteristic(C.On);
   await waitFor(() => course('01').value === true && course('08').value === false);
   const courseFrom = await writes();
@@ -1154,12 +1155,12 @@ test('a washer tile name with a "+" kept in the cache by an older version is put
   await waitFor(() => all().some((a) => a.services.some((x) => x.subtype === 'ctlCourse:08')));
   const cached = all();
   const rinse = cached.flatMap((a) => a.services).find((x) => x.subtype === 'ctlCourse:08');
-  assert.equal(rinse.displayName, 'Course Rinse and Spin');
+  assert.equal(rinse.displayName, 'Rinse and Spin');
   await first.platform.stop();
   rinse.displayName = 'Course Rinse + Spin'; // as cached before 1.9.0-beta.8
   const second = await boot({ storage, devices, config, cached });
   await online(second.platform, W);
-  assert.equal(rinse.displayName, 'Course Rinse and Spin');
+  assert.equal(rinse.displayName, 'Rinse and Spin');
   await second.platform.stop();
 });
 

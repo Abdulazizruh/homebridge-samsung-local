@@ -99,12 +99,15 @@ export class WasherAccessory {
     return this.link.online && this.model !== null;
   }
 
-  #label(key) {
+  #label(key, inGroup = false) {
     const [id, value] = String(key).split(':');
     if (value !== undefined && CHOICE_WORDS[id]) {
       // A course carries its panel name where the model's names are known, else its number.
-      const word = id === 'ctlCourse' ? (courseName(this.link.resources ?? this.context.resources ?? {}, value) ?? value) : spaced(value);
-      return homeName(`${CHOICE_WORDS[id]} ${word}`);
+      const named = id === 'ctlCourse' ? courseName(this.link.resources ?? this.context.resources ?? {}, value) : null;
+      const word = id === 'ctlCourse' ? (named ?? value) : spaced(value);
+      // Inside the course group a named course needs no "Course" in front: the group's title already
+      // says it, and a short name is not cut off on the tile. A number keeps the word, or it says nothing.
+      return homeName(inGroup && named ? word : `${CHOICE_WORDS[id]} ${word}`);
     }
     return LABELS[key] ? `${this.displayName} ${LABELS[key]}` : this.displayName;
   }
@@ -272,8 +275,9 @@ export class WasherAccessory {
         }
         for (const value of choice) {
           const key = `${id}:${value}`;
-          const sw = this.#groupSwitch(home, key, this.#label(key));
-          this.#applyName(key, sw, this.#label(key));
+          const label = this.#label(key, home !== this.accessory);
+          const sw = this.#groupSwitch(home, key, label);
+          this.#applyName(key, sw, label);
           this.services.set(key, sw);
           sw.getCharacteristic(Characteristic.On).onSet((on) => { this.#choose(id, value, Boolean(on)); });
         }

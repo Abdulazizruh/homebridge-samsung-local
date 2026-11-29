@@ -6,18 +6,22 @@ Versions follow [Semantic Versioning](https://semver.org/). Releases are publish
 
 Tiles of the same air conditioner move together. Nothing to set, and your settings are kept.
 
+- **Fewer drops of the TP1X air conditioners.** When an appliance stopped answering, the plugin asked every address of the home network where it went, once every five minutes, and that question also reached the other air conditioners. Seen on real units (TP1X models), it made them stop answering for about 30 s each time: the drops that came to several air conditioners at once, every five minutes, while the washer was away. The other appliances' addresses are now left out of that question. Both engines.
+- **Switching on from a tile is one command.** Apple Home sends a fan speed of its own with a switch-on (Turbo, when the unit was on Auto), which made two beeps and Turbo. Now only the power goes: the unit comes back as it was left, mode, temperature and fan speed alike. The same on the fan tile. Choosing a mode switches on into that mode, as before.
 - **A change shows at once on every tile that carries it.** Fan speed set inside the air conditioner page moves the fan tile and the speed switches straight away, and the other way round; the same for swing, mode, temperature and the comfort switches. Until now the other tiles waited for the air conditioner's next report. The report still confirms it, and a command that does not go through puts every tile back.
-- **The outdoor temperature tile is called "Out Temp"** after the air conditioner's name, so Apple Home no longer cuts the name short. A name typed in the Home app is kept.
-- **Fan speed dragged to 0 inside the air conditioner page** no longer shows the air conditioner as off for a few seconds: 0 is Auto, the unit stays on, and the tile shows it at once.
+- **Short tile names, so Apple Home cuts nothing off.** Apple Home drops the room's name from the start of a tile, so a part reads by its own word: the outdoor temperature tile is "Out Temp" and the left-right swing switch "Swing L-R", after the air conditioner's name; inside the washer's course group each course carries its own name only ("AI Wash", not "Course AI Wash"), since the group's title already says Course. A name typed in the Home app is kept.
+- **Fan speed dragged to 0 inside the air conditioner page** never switches the air conditioner off and no longer shows it as off: 0 is Auto, the unit stays on, and the tile shows it at once. Seen on a real unit, Apple Home may send its "off" a few seconds after the speed when the unit answered slowly; that late "off" now counts as the same drag.
 - **Works the same with either engine**, Python or JavaScript.
 
 **بالعربية**
 
 مربعات المكيف الواحد تتحرك معًا. لا تحتاج إعداد شيء، وتبقى إعداداتك كما هي.
 
+- **انقطاعات أقل لمكيفات TP1X.** عندما يتوقف جهاز عن الاستجابة كانت الإضافة تسأل كل عناوين شبكة المنزل أين صار، مرة كل خمس دقائق، وكان السؤال يصل إلى بقية المكيفات أيضًا. ورُصد على أجهزة حقيقية (طراز TP1X) أنه يجعلها تتوقف عن الاستجابة نحو 30 ثانية كل مرة: وهي الانقطاعات التي كانت تأتي لعدة مكيفات معًا كل خمس دقائق ما دامت الغسالة غائبة. صارت عناوين الأجهزة الأخرى مستثناة من هذا السؤال، في المحركين.
+- **التشغيل من المربع أمر واحد.** يرسل Apple Home مع التشغيل سرعة مروحة من عنده (Turbo إذا كان المكيف على تلقائي)، فكان يُسمع صوتان ويصير Turbo. الآن يُرسل التشغيل وحده: يعود المكيف كما تُرك، الوضع والحرارة وسرعة المروحة. ومثله مربع المروحة. واختيار وضع ما يشغّل المكيف على ذلك الوضع كما كان.
 - **التغيير يظهر فورًا في كل مربع يحمله.** تغيير السرعة داخل صفحة المكيف يحرك مربع المروحة ومفاتيح السرعة مباشرة، والعكس كذلك، ومثله حركة الريش والوضع والحرارة ومفاتيح الراحة. كانت المربعات الأخرى تنتظر قراءة المكيف التالية. وتبقى قراءة المكيف تؤكد التغيير، وإذا لم يصل الأمر ترجع كل المربعات إلى حالتها.
-- **مربع الحرارة الخارجية صار اسمه «Out Temp»** بعد اسم المكيف، فلا يقص Apple Home الاسم. والاسم الذي كتبته في تطبيق المنزل يبقى.
-- **سحب السرعة إلى صفر داخل صفحة المكيف** لم يعد يُظهر المكيف مطفأً ثواني: الصفر يعني تلقائي، والمكيف يبقى يعمل، ويظهر ذلك في المربع فورًا.
+- **أسماء قصيرة للمربعات حتى لا يقص Apple Home منها شيئًا.** يحذف Apple Home اسم الغرفة من بداية اسم المربع، فيبقى اسم الجزء وحده: مربع الحرارة الخارجية صار «Out Temp» ومفتاح حركة الريش يمين ويسار «Swing L-R» بعد اسم المكيف، وداخل مجموعة برامج الغسالة يحمل كل برنامج اسمه فقط («AI Wash» بدل «Course AI Wash») لأن عنوان المجموعة يقول Course. والاسم الذي كتبته في تطبيق المنزل يبقى.
+- **سحب السرعة إلى صفر داخل صفحة المكيف** لا يطفئ المكيف ولا يُظهره مطفأً: الصفر يعني تلقائي، والمكيف يبقى يعمل، ويظهر ذلك في المربع فورًا. ورُصد على جهاز حقيقي أن Apple Home قد يرسل الإطفاء بعد السرعة بثوانٍ إذا تأخر رد المكيف، فصار ذلك الإطفاء المتأخر يُعدّ جزءًا من السحب نفسه.
 - **يعمل بالطريقة نفسها مع المحركين** Python وJavaScript.
 
 ## 1.10.0
