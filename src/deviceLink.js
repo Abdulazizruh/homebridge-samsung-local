@@ -45,7 +45,7 @@ export class CommandError extends Error {
  */
 export class DeviceLink extends EventEmitter {
   /** Both engines read the appliance 4 s after a write; that reading is the one waited for. */
-  static refusedTiming = { freshAfterMs: 3800, giveUpMs: 7000 };
+  static refusedTiming = { freshAfterMs: 3800, giveUpMs: 7000, longestMs: 15000 };
 
   /**
    * A short pause is not shown. Seen on real units: several appliances stop answering for a few
@@ -293,14 +293,19 @@ export class DeviceLink extends EventEmitter {
   }
 
   /**
-   * After a 4.00 answer: true once a reading shows the command was carried out.
-   * False when the reading made after the write does not show it, or none came in time.
+   * After a 4.00 answer: true once a reading shows the command was carried out, false when the
+   * reading made after the write does not show it, null when no reading came in time.
    */
-  #carriedOut(write) {
-    const { freshAfterMs, giveUpMs } = DeviceLink.refusedTiming;
+  #carriedOut(write, writeMs = 0) {
+    const { freshAfterMs, giveUpMs, longestMs } = DeviceLink.refusedTiming;
     if (writeApplied(this.resources, write)) {
       return Promise.resolve(true);
     }
+    // In a slow moment the reading after the write is slow as well (seen: a switch-on answered
+    // 4.00 after several seconds, no reading within 7 s, sent again: two beeps). The wait grows
+    // with how slow the appliance is just now, up to longestMs.
+    const slow = Math.max(this.readMs ?? 0, writeMs);
+    const wait = Math.min(longestMs, Math.max(giveUpMs, freshAfterMs + 2 * slow + 1500));
     const since = Date.now();
     return new Promise((resolve) => {
       const done = (value) => {
@@ -315,7 +320,9 @@ export class DeviceLink extends EventEmitter {
           done(false); // read after the write, and the change is not there
         }
       };
-      const timer = setTimeout(() => done(false), giveUpMs);
+      // No reading after the write at all: nothing shows it was missed, so it is not sent again.
+      // The air conditioner's own check still shows the real state if it was not carried out.
+      const timer = setTimeout(() => done(null), wait);
       this.on('update', onUpdate);
     });
   }
@@ -358,9 +365,10 @@ export class DeviceLink extends EventEmitter {
             // made it beep twice, so the engine's own reading after a write is
             // awaited first; the command is sent once more only when that
             // reading does not show it. No extra question goes to the appliance.
-            if (await this.#carriedOut(write)) {
+            const carried = await this.#carriedOut(write, Date.now() - started);
+            if (carried !== false) {
               result = { ...result, accepted: true };
-              this.emit('confirmed', write.path.join('/'));
+              this.emit(carried ? 'confirmed' : 'unread', write.path.join('/'));
             } else {
               await sleep(RETRY_REFUSED_MS);
               result = await this.#request('write', { key: this.key, path: write.path, body: write.body }, 15_000);

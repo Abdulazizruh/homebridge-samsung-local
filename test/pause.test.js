@@ -162,3 +162,46 @@ test('a command with nothing newer is sent as before', async (t) => {
   assert.equal(await link.send([{ path: ['fan', 'low'], body: {} }], { stale: () => false }), undefined);
   assert.equal(helper.writes.length, 1);
 });
+
+test('a 4.00 answer with no reading after it is not sent again: one beep, not two', async (t) => {
+  const before = DeviceLink.refusedTiming;
+  DeviceLink.refusedTiming = { freshAfterMs: 0, giveUpMs: 100, longestMs: 100 };
+  t.after(() => { DeviceLink.refusedTiming = before; });
+  const { helper, link, state } = setup(t);
+  state();
+  helper.request = (op, params) => {
+    if (op === 'write') {
+      helper.writes.push({ at: Date.now(), path: params.path });
+      return Promise.resolve({ accepted: false, code: '4.00' });
+    }
+    return Promise.resolve({});
+  };
+  const unread = [];
+  link.on('unread', (path) => unread.push(path));
+  await link.send([{ path: ['power', 'vs', '0'], body: { 'x.com.samsung.da.power': 'On' } }]);
+  assert.equal(helper.writes.length, 1);
+  assert.deepEqual(unread, ['power/vs/0']);
+});
+
+test('a 4.00 answer whose reading shows the command missing is sent once more', async (t) => {
+  const before = DeviceLink.refusedTiming;
+  DeviceLink.refusedTiming = { freshAfterMs: 0, giveUpMs: 500, longestMs: 500 };
+  t.after(() => { DeviceLink.refusedTiming = before; });
+  const { helper, link, state } = setup(t);
+  state();
+  let first = true;
+  helper.request = (op, params) => {
+    if (op === 'write') {
+      helper.writes.push({ at: Date.now(), path: params.path });
+      if (first) {
+        first = false;
+        setTimeout(state, 30); // a reading after the write, without the change
+        return Promise.resolve({ accepted: false, code: '4.00' });
+      }
+      return Promise.resolve({ accepted: true, code: '2.04' });
+    }
+    return Promise.resolve({});
+  };
+  await link.send([{ path: ['power', 'vs', '0'], body: { 'x.com.samsung.da.power': 'On' } }]);
+  assert.equal(helper.writes.length, 2);
+});

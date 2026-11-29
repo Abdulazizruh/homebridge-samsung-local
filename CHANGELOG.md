@@ -2,6 +2,22 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.10.8
+
+A command the appliance answers with 4.00 is sent again only when its reading shows it was missed, so a slow moment no longer gives two beeps. Nothing to set, and your settings are kept.
+
+- **One command, one beep, also in a slow moment.** Some units answer 4.00 and carry the command out all the same. Since 1.8.12 the plugin waits for the reading after the command and sends it again only when that reading does not show it. Seen on a real unit: a switch-on answered 4.00 at a slow moment, no reading came within 7 s, the command was sent again and the unit beeped twice. Now the wait grows with how slow the appliance is just then (up to 15 s), and with no reading at all the command is not sent again. If it really was not carried out, the tile goes back to the unit's real state, as before, and a second tap sends it.
+- **The log says so**: "answered 4.00 … and sent no reading after it; not sent again".
+- **Works the same with either engine**, Python or JavaScript.
+
+**بالعربية**
+
+الأمر الذي يرد عليه الجهاز بـ 4.00 لا يُعاد إرساله إلا إذا أظهرت القراءة أنه لم يُنفذ، فلا يصدر صوتان في لحظات البطء. لا تحتاج إعداد شيء، وتبقى إعداداتك كما هي.
+
+- **أمر واحد بصوت واحد حتى في لحظات البطء.** بعض الأجهزة ترد بـ 4.00 وتنفذ الأمر مع ذلك. منذ 1.8.12 ينتظر البلقن القراءة بعد الأمر، ولا يعيده إلا إذا لم تُظهره. لوحظ على جهاز حقيقي: أمر تشغيل رُد عليه بـ 4.00 في لحظة بطء، ولم تأتِ قراءة خلال 7 ثوانٍ، فأُعيد الأمر وصدر صوتان. الآن يطول الانتظار بحسب بطء الجهاز في تلك اللحظة (حتى 15 ثانية)، وإذا لم تأتِ قراءة أبدًا لا يُعاد الأمر. وإذا لم يُنفذ فعلًا يرجع المربع إلى حالة الجهاز الحقيقية كما كان، وضغطة ثانية ترسله.
+- **يذكر السجل ذلك**: «answered 4.00 … and sent no reading after it; not sent again».
+- **يعمل بالطريقة نفسها مع المحركين** Python وJavaScript.
+
 ## 1.10.7
 
 A tap on an air conditioner switch settles at once, and the fan slider takes its step sooner. Nothing to set, and your settings are kept.

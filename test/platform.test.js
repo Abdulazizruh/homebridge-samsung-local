@@ -10,7 +10,7 @@ import { listSnapshots, pluginPaths, wipePluginData } from '../src/storage.js';
 import { DeviceLink, failureText, writeApplied } from '../src/deviceLink.js';
 
 // The engines read the appliance 4 s after a write; the tests need not wait that long.
-DeviceLink.refusedTiming = { freshAfterMs: 0, giveUpMs: 300 };
+DeviceLink.refusedTiming = { freshAfterMs: 0, giveUpMs: 300, longestMs: 300 };
 import { fixture, fixturePath, here, makeApi, pidAlive, quietLog, tmpDir, waitFor } from './support.js';
 
 const V = 'x.com.samsung.da.';
