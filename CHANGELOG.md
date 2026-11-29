@@ -10,6 +10,7 @@ The washer is given a little longer before "No Response". Seen on a real unit af
 - **Air conditioners stay at about 30 seconds**, so a unit that is really away is still shown soon.
 - **The daily line** now says the short pauses each "answered again before it was shown as not responding", which holds for both.
 - **Works the same with either engine**, Python or JavaScript.
+- **Guide:** the washer's options no longer show the same cards twice; one picture each for the Sensors card and the Control card.
 
 **بالعربية**
 
@@ -19,6 +20,7 @@ The washer is given a little longer before "No Response". Seen on a real unit af
 - **المكيفات تبقى على نحو 30 ثانية**، فيظهر المكيف الغائب فعلًا سريعًا.
 - **السطر اليومي** صار يقول إن كل وقفة قصيرة «عاد الجهاز فيها قبل أن يظهر غير مستجيب»، وهذا يصح للنوعين.
 - **يعمل بالطريقة نفسها مع المحركين** Python وJavaScript.
+- **الدليل:** صارت خيارات الغسالة تعرض كل بطاقة مرة واحدة، بصورة لبطاقة الحساسات وصورة لبطاقة التحكم، بدل تكرارهما.
 
 ## 1.9.18
 
