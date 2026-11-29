@@ -553,3 +553,15 @@ test('air conditioner look: the main tile carries Apple\'s characteristics only;
   assert.ok(back.services.get('thermostat').testCharacteristic(eve.Consumption), 'the thermostat look keeps them on the thermostat, as before');
   assert.ok(!back.services.get('fan').testCharacteristic(eve.Consumption), 'and the fan tile is left clean');
 });
+
+test('a tap that arrives as swing while the unit is off switches it on, one command, swing left as it is', async () => {
+  const { link, set, svc, C, handler } = cooler({ on: false });
+  await set('heaterCooler', C.SwingMode, 1);
+  assert.deepEqual(link.sent.map((w) => w.path.join('/')), ['power/vs/0'], 'power only: one beep');
+  assert.equal(handler.model.state.power, true);
+  await new Promise((r) => setTimeout(r, 120));
+  assert.equal(svc('heaterCooler').getCharacteristic(C.SwingMode).value, 0, 'the swing shown as the unit has it');
+  // Switched on, the same control is the swing again.
+  await set('heaterCooler', C.SwingMode, 1);
+  assert.equal(handler.model.state.swing, 'vertical');
+});

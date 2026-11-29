@@ -769,6 +769,15 @@ export class AcAccessory {
     const swing = this.#optional(service, Characteristic.SwingMode, vertical);
     swing?.onGet(this.#shown(swing, ['swing'], (st) => (st.swing === 'vertical' || st.swing === 'both' ? 1 : 0)))
       .onSet(async (value) => {
+        // Seen on real units: Apple Home's tap on the tile repeats the last control used in the page,
+        // so after the swing was used, a tap meant to switch on arrives as swing. A switched-off unit
+        // does not apply swing anyway: the tap switches it on, with one beep, and the swing stays as
+        // the unit has it (as Sensibo does, without changing the swing).
+        if (!this.#intended().power) {
+          await this.#command('power', true, 'power on');
+          setTimeout(() => this.#showAsked(['swing']), AcAccessory.batchMs);
+          return;
+        }
         const next = axisSwing(s.swing.options, this.#intended().swing, 'vertical', value === 1);
         if (next === null) {
           setTimeout(() => this.#push(), 600);

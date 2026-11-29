@@ -2,6 +2,20 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.10.3
+
+A tap on the switched-off air conditioner tile always switches it on. Nothing to set, and your settings are kept.
+
+- **Tapping the switched-off air conditioner switches it on, with one beep.** Seen on real units: Apple Home's tap on the tile repeats the last control used inside the page, so after the swing was used there, a tap meant to switch on arrived as swing and the unit stayed off. A switched-off unit does not apply swing anyway, so that tap now switches it on and leaves the swing as the unit has it. While the unit runs, the swing control inside the page works as before; after using it, the power button inside the page switches off.
+- **Works the same with either engine**, Python or JavaScript.
+
+**بالعربية**
+
+الضغط على مربع المكيف المطفأ يشغّله دائمًا. لا تحتاج إعداد شيء، وتبقى إعداداتك كما هي.
+
+- **الضغط على المكيف المطفأ يشغّله بصوت واحد.** رُصد على أجهزة حقيقية أن الضغط على المربع في Apple Home يعيد آخر مفتاح استُخدم داخل الصفحة، فبعد استخدام حركة الريش هناك كان الضغط بقصد التشغيل يصل حركةَ ريش ويبقى المكيف مطفأً. والمكيف المطفأ لا يطبّق حركة الريش أصلًا، فصار ذلك الضغط يشغّله ويترك الريش على حاله في المكيف. وما دام المكيف يعمل يبقى مفتاح الريش داخل الصفحة كما كان، وبعد استخدامه يُطفأ المكيف بزر التشغيل داخل الصفحة.
+- **يعمل بالطريقة نفسها مع المحركين** Python وJavaScript.
+
 ## 1.10.2
 
 A tap on the air conditioner tile switches it on and off. Nothing to set, and your settings are kept.
