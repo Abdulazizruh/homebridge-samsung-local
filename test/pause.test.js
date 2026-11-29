@@ -136,3 +136,29 @@ test('away time reads in seconds, minutes or hours', () => {
   assert.equal(awayText(130_000), '2m 10s');
   assert.equal(awayText(3_720_000), '1h 2m');
 });
+
+test('a command overtaken while it waits its turn is dropped; the one before and the last are sent', async (t) => {
+  const { helper, link, state } = setup(t);
+  state();
+  const slow = helper.request.bind(helper);
+  helper.request = async (op, params) => { await sleep(40); return slow(op, params); };
+  let newest = 'high';
+  const write = (speed) => link.send([{ path: ['fan', speed], body: {} }], { stale: () => newest !== speed });
+  newest = 'low';
+  const first = write('low');
+  await sleep(10); // 'low' is now with the appliance
+  newest = 'medium';
+  const second = write('medium');
+  newest = 'high';
+  const third = write('high');
+  // 'low' was already on its way when 'medium' was asked, so it goes; 'medium' waited and was overtaken.
+  assert.deepEqual(await Promise.all([first, second, third]), [undefined, 'stale', undefined]);
+  assert.deepEqual(helper.writes.map((w) => w.path[1]), ['low', 'high']);
+});
+
+test('a command with nothing newer is sent as before', async (t) => {
+  const { helper, link, state } = setup(t);
+  state();
+  assert.equal(await link.send([{ path: ['fan', 'low'], body: {} }], { stale: () => false }), undefined);
+  assert.equal(helper.writes.length, 1);
+});

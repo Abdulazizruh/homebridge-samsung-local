@@ -4,15 +4,19 @@ Versions follow [Semantic Versioning](https://semver.org/). Releases are publish
 
 ## 1.10.6
 
-The log says how long each command took. Nothing to set, and your settings are kept.
+The fan slider follows the finger again, and the log says how long each command took. Nothing to set, and your settings are kept.
 
+- **The fan speed slider follows the finger again.** 1.10.5 moved a slider to the speed's own step right after each write, which pulled it back while it was still being dragged, so it felt slow. The step is now set 1.5 s after the slider is let go.
+- **A command overtaken while it waits is dropped.** Commands go to the appliance one at a time. Dragging the slider over three speeds queued all three, and each waited for the one before, so the last came seconds late with a beep for each. Now, when a command's turn comes and a newer value of the same kind was asked meanwhile, it is left out: the appliance gets the last value only. Different kinds (power, mode, speed) are never dropped for each other.
 - **Each "sent" line in the log carries the time the air conditioner took to acknowledge it**, for example "sent: fan medium (0.6 s)". When a tap feels slow, the log now shows whether the time went in the appliance's answer or before it.
 - **Works the same with either engine**, Python or JavaScript.
 
 **بالعربية**
 
-يذكر السجل كم استغرق كل أمر. لا تحتاج إعداد شيء، وتبقى إعداداتك كما هي.
+شريط المروحة يتبع الإصبع من جديد، ويذكر السجل كم استغرق كل أمر. لا تحتاج إعداد شيء، وتبقى إعداداتك كما هي.
 
+- **شريط سرعة المروحة يتبع الإصبع من جديد.** كان 1.10.5 ينقل الشريط إلى درجة السرعة فور كل أمر، فيسحبه إلى الخلف وهو ما زال يُسحب فيبدو بطيئًا. صارت الدرجة تُضبط بعد ترك الشريط بثانية ونصف.
+- **يُترك الأمر الذي سبقه أحدث منه وهو ينتظر.** تذهب الأوامر إلى الجهاز واحدًا بعد واحد. كان سحب الشريط عبر ثلاث سرعات يضع الثلاث في الطابور، وينتظر كل أمر سابقه، فيصل الأخير متأخرًا بثوانٍ مع صوت لكل أمر. الآن إذا جاء دور أمر وقد طُلبت بعده قيمة أحدث من النوع نفسه، يُترك ولا يصل إلى الجهاز إلا الأخير. ولا يُترك أمر لأجل أمر من نوع آخر (التشغيل والوضع والسرعة).
 - **كل سطر «sent» في السجل يحمل الوقت الذي احتاجه المكيف ليؤكد الأمر،** مثل «sent: fan medium (0.6 s)». فإذا بدا الضغط بطيئًا، يبيّن السجل هل ذهب الوقت في رد الجهاز أم قبله.
 - **يعمل بالطريقة نفسها مع المحركين** Python وJavaScript.
 

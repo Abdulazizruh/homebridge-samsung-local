@@ -320,7 +320,12 @@ export class DeviceLink extends EventEmitter {
     });
   }
 
-  send(writes) {
+  /**
+   * Send writes in turn, one command at a time. `stale` is asked when the command's turn comes:
+   * a command overtaken while it waited (a slider dragged over three speeds) is dropped, so only
+   * the last value reaches the appliance, with one beep, instead of every step on the way.
+   */
+  send(writes, { stale } = {}) {
     if (!writes?.length) {
       return Promise.resolve();
     }
@@ -332,8 +337,14 @@ export class DeviceLink extends EventEmitter {
     }
     this.queued += 1;
     const job = this.queue.then(async () => {
+      if (stale?.()) {
+        return 'stale';
+      }
       if (this.pause && !(await this.#afterPause())) {
         throw new CommandError('offline', 'The appliance did not answer in time.');
+      }
+      if (stale?.()) {
+        return 'stale';
       }
       for (const write of writes) {
         let result;

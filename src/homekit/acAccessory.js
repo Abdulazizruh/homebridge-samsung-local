@@ -82,6 +82,8 @@ export class AcAccessory {
   static batchMs = 40;
   /** An "inactive" this soon after the page's speed was dragged to 0 % belongs to that drag. */
   static dragMs = 5000;
+  /** How long after the last slider write the slider is moved to the speed's own step. */
+  static snapMs = 1500;
 
   constructor({ api, log, accessory, link, displayName, features = {}, style = 'thermostat' }) {
     this.api = api;
@@ -272,9 +274,14 @@ export class AcAccessory {
     const autoOption = kind === 'preset' && this.model.state.mode === 'auto';
     const toSend = autoOption ? writes.map((w) => ({ ...w, once: true })) : writes;
     const startedAt = Date.now();
-    const sent = this.link.send(toSend).finally(() => {
+    const sent = this.link.send(toSend, { stale: () => !newest() }).finally(() => {
       if (this.inflight.get(key) === same) { this.inflight.delete(key); }
-    }).then(() => {
+    }).then((result) => {
+      if (result === 'stale') {
+        // A later value of this kind was asked while this one waited its turn: only that one goes.
+        this.log.debug(`[${this.displayName}] ${label}: overtaken by a later value while waiting; not sent.`);
+        return;
+      }
       hold();
       // One short line per command that reached the appliance: each one is a beep, and when a
       // switch-on is heard as several beeps this shows which commands they were.
@@ -824,12 +831,14 @@ export class AcAccessory {
         }
         return apply(batch.parts);
       });
-      // A slider stops anywhere, the unit has a few speeds: Apple Home stores the dragged value once
-      // the write is answered, so the speed step is put back on every slider just after that, and the
-      // fan tile and the air conditioner page show the same speed.
+      // A slider stops anywhere, the unit has a few speeds: Apple Home keeps the dragged value, so the
+      // speed step is put back on every slider once the finger has let go (snapMs after the last
+      // write). Done sooner, it pulled the slider back under the finger and the drag felt slow.
       batch.done.finally(() => {
         if (batch.parts.speed !== undefined) {
-          setTimeout(() => this.#showAsked(['fan']), 20);
+          clearTimeout(this.snapTimer);
+          this.snapTimer = setTimeout(() => this.#showAsked(['fan']), AcAccessory.snapMs);
+          this.snapTimer.unref?.();
         }
       }).catch(() => {});
     }

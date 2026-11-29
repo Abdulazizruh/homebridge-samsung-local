@@ -586,10 +586,14 @@ test('thermostat look: the fan tile keeps its swing as before', async () => {
   assert.equal(handler.model.state.swing, 'both', 'the first of both/vertical/horizontal, as before');
 });
 
-test('a slider stopped between speeds settles on the speed step, the same on the fan tile and the page', async () => {
+test('a slider stopped between speeds settles on the speed step, the same on the fan tile and the page', async (t) => {
+  const saved = AcAccessory.snapMs;
+  AcAccessory.snapMs = 30;
+  t.after(() => { AcAccessory.snapMs = saved; });
   const { link, set, svc, C } = cooler();
   link.autoReport = false;
   await set('fan', C.RotationSpeed, 37);
+  assert.equal(svc('fan').getCharacteristic(C.RotationSpeed).value, 37, 'left alone while the finger may still be on it');
   await new Promise((r) => setTimeout(r, 100));
   assert.equal(svc('fan').getCharacteristic(C.RotationSpeed).value, 25);
   assert.equal(svc('heaterCooler').getCharacteristic(C.RotationSpeed).value, 25);
@@ -597,4 +601,31 @@ test('a slider stopped between speeds settles on the speed step, the same on the
   await new Promise((r) => setTimeout(r, 100));
   assert.equal(svc('heaterCooler').getCharacteristic(C.RotationSpeed).value, 75);
   assert.equal(svc('fan').getCharacteristic(C.RotationSpeed).value, 75);
+});
+
+test('a slider dragged over several speeds sends the first and the last, not every step on the way', async () => {
+  const { link, set, C } = cooler();
+  link.autoReport = false;
+  // A slow appliance answering one command at a time, as the real link does.
+  const plain = link.send.bind(link);
+  let line = Promise.resolve();
+  link.send = (writes, { stale } = {}) => {
+    const job = line.then(async () => {
+      if (stale?.()) { return 'stale'; }
+      await new Promise((r) => setTimeout(r, 150));
+      return plain(writes);
+    });
+    line = job.catch(() => {});
+    return job;
+  };
+  const sets = [set('fan', C.RotationSpeed, 30)];
+  await new Promise((r) => setTimeout(r, 70));
+  sets.push(set('fan', C.RotationSpeed, 55));
+  await new Promise((r) => setTimeout(r, 70));
+  sets.push(set('fan', C.RotationSpeed, 80));
+  await Promise.allSettled(sets);
+  await line;
+  await new Promise((r) => setTimeout(r, 400));
+  const fans = link.sent.filter((w) => w.path.join('/').includes('wind') || w.path.join('/').includes('fan'));
+  assert.equal(fans.length, 2, JSON.stringify(fans));
 });
