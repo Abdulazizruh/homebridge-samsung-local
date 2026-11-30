@@ -75,10 +75,11 @@ export class SamsungLocalPlatform {
   }
 
   /**
-   * The settings saved while the bridge runs. Homebridge reads them only at start; an air
-   * conditioner's options (which tiles it has) are applied at once instead, so ticking a switch on
-   * or off needs no restart. The rest (appliances added or removed, names, engine, the air
-   * conditioner look) still waits for the next start, and the log says so.
+   * The settings saved while the bridge runs. Homebridge reads them only at start; the options of
+   * an air conditioner or a washer (which tiles it has, the cycle tile's look) are applied at once
+   * instead, so ticking a switch on or off needs no restart. The rest (appliances added or removed,
+   * names, engine, the air conditioner look, a group's switch shape, TV options) still waits for
+   * the next start, and the log says so.
    */
   #watchConfig() {
     const file = this.overrides.configPath ?? this.api.user?.configPath?.();
@@ -121,23 +122,32 @@ export class SamsungLocalPlatform {
         later = true; // removed: at the next start
         continue;
       }
-      const was = JSON.stringify(device.entry.features ?? {});
-      const now = JSON.stringify(next.features ?? {});
-      if ((next.name ?? null) !== (device.entry.name ?? null) || next.enabled === false) {
+      const washer = device.handler instanceof WasherAccessory;
+      const look = (e) => JSON.stringify({ features: e.features ?? {}, ...(washer ? { cycleStyle: e.cycleStyle ?? 'valve' } : {}) });
+      if ((next.name ?? null) !== (device.entry.name ?? null) || next.enabled === false
+        || (washer && (next.switchShape ?? 'rect') !== (device.entry.switchShape ?? 'rect'))) {
         later = true;
       }
-      if (was === now) {
+      if (look(device.entry) === look(next)) {
         continue;
       }
-      if (!(device.handler instanceof AcAccessory)) {
+      if (!(device.handler instanceof AcAccessory) && !washer) {
         later = true;
         continue;
       }
-      const { added, removed } = device.handler.applyFeatures(next.features ?? {});
+      const { added, removed } = washer
+        ? device.handler.applyOptions({ features: next.features ?? {}, cycleStyle: next.cycleStyle })
+        : device.handler.applyFeatures(next.features ?? {});
       device.entry.features = next.features;
+      if (washer) {
+        device.entry.cycleStyle = next.cycleStyle;
+      }
       const kept = (this.config.devices ?? []).find((d) => d && d.id === deviceId);
       if (kept) {
         kept.features = next.features;
+        if (washer) {
+          kept.cycleStyle = next.cycleStyle;
+        }
       }
       this.api.updatePlatformAccessories([device.accessory]);
       const said = [added.length ? `added ${added.join(', ')}` : '', removed.length ? `removed ${removed.join(', ')}` : ''].filter(Boolean).join('; ');
@@ -148,7 +158,7 @@ export class SamsungLocalPlatform {
     }
     if (later && !this.saidLater) {
       this.saidLater = true;
-      this.log.info('Some of the saved changes (appliances added or removed, names, washer or TV options) apply at the next restart of this bridge.');
+      this.log.info('Some of the saved changes (appliances added or removed, names, a switch shape, TV options) apply at the next restart of this bridge.');
     }
   }
 

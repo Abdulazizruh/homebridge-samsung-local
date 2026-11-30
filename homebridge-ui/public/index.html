@@ -303,7 +303,7 @@
       showInHome: 'Shown in HomeKit', add: 'Add to configuration', update: 'Update configuration',
       followed: 'Address changed, followed automatically:', err_not_found: 'No appliance with this MAC address was found on the local network. Check that it is on and on the same network.',
       saved: 'Saved. Restart the child bridge to apply.',
-      confirmTitle: 'Change the tiles of this air conditioner?', willAdd: 'added', willRemove: 'removed',
+      confirmTitle: 'Change the tiles of this appliance?', shapeAtRestart: 'The new switch look follows at the next restart.', willAdd: 'added', willRemove: 'removed',
       removeWarn: 'A tile removed leaves its room and the automations that use it; adding it back makes a new tile.',
       appliesNow: 'Applied at once: no restart.', appliesRestart: 'Applied when the child bridge restarts.',
       confirmApply: 'Apply', appliedNow: 'Applied in Apple Home: no restart needed.', nameAtRestart: 'The new name follows at the next restart.',
@@ -481,7 +481,7 @@
       showInHome: 'ما يظهر في HomeKit', add: 'أضف إلى الإعدادات', update: 'حدّث الإعدادات',
       followed: 'تغيّر العنوان وتُوبع تلقائيًا:', err_not_found: 'لم يُعثر على جهاز بهذا العنوان الفيزيائي في الشبكة المحلية. تأكد أنه يعمل وعلى الشبكة نفسها.',
       saved: 'تم الحفظ. أعد تشغيل الجسر الفرعي للتطبيق.',
-      confirmTitle: 'هل تغيّر مربعات هذا المكيف؟', willAdd: 'يُضاف', willRemove: 'يُحذف',
+      confirmTitle: 'هل تغيّر مربعات هذا الجهاز؟', shapeAtRestart: 'وشكل المفاتيح الجديد يظهر بعد إعادة التشغيل القادمة.', willAdd: 'يُضاف', willRemove: 'يُحذف',
       removeWarn: 'المربع المحذوف تذهب معه غرفته والأتمتة التي تستخدمه، وإعادته تنشئ مربعًا جديدًا.',
       appliesNow: 'يُطبّق فورًا دون إعادة تشغيل.', appliesRestart: 'يُطبّق بعد إعادة تشغيل الجسر الفرعي.',
       confirmApply: 'طبّق', appliedNow: 'طُبّق في Apple Home، ولا يحتاج إعادة تشغيل.', nameAtRestart: 'والاسم الجديد يظهر بعد إعادة التشغيل القادمة.',
@@ -1109,13 +1109,17 @@
     $('sl-add')?.addEventListener('click', async (ev) => {
       const features = {};
       box.querySelectorAll('[data-feat]').forEach((el) => { features[el.dataset.feat] = el.checked; });
-      // A known air conditioner whose tiles change: said first, and done only once confirmed, since a tile
-      // taken away leaves its room and automations with it. The running bridge applies it at once (1.11.0).
-      const acLive = Boolean(existing) && d.kind === 'airConditioner';
+      // A known air conditioner or washer whose tiles change: said first, and done only once confirmed, since
+      // a tile taken away leaves its room and automations with it. The running bridge applies it at once (1.11).
+      const liveDefaults = !existing ? null : d.kind === 'airConditioner' ? DEFAULTS : d.family === 'laundry' ? LAUNDRY_DEFAULTS : null;
+      const acLive = Boolean(liveDefaults);
+      const cycleNow = $('sl-cycle-style')?.value;
+      const cycleChanged = acLive && cycleNow !== undefined && cycleNow !== (existing.cycleStyle === 'sensor' ? 'sensor' : 'valve');
       if (acLive && !ev.detail?.confirmed) {
-        const was = { ...DEFAULTS, ...(existing.features || {}) };
+        const was = { ...liveDefaults, ...(existing.features || {}) };
         const turned = (on) => Object.keys(features).filter((k) => Boolean(was[k]) !== features[k] && features[k] === on).map((k) => esc(T[lang].feat[k] ?? k));
         const added = turned(true); const removed = turned(false);
+        if (cycleChanged) { removed.push(esc(t('cycleStyle_' + (cycleNow === 'sensor' ? 'valve' : 'sensor')))); added.push(esc(t('cycleStyle_' + cycleNow))); }
         if (added.length || removed.length) {
           box.querySelector('.sl-confirm')?.remove();
           const ask = document.createElement('div');
@@ -1148,7 +1152,9 @@
       if ($('sl-switch-shape')) { entry.switchShape = $('sl-switch-shape').value; }
       const caps = p.protocol === 'rac8888' ? capsNow(p) : null; if (caps) { entry.racCaps = caps; }
       const renamed = Boolean(existing) && (entry.name ?? '') !== (existing.name ?? '');
-      const tilesChanged = acLive && JSON.stringify({ ...DEFAULTS, ...(existing.features || {}) }) !== JSON.stringify({ ...DEFAULTS, ...(existing.features || {}), ...features });
+      const tilesChanged = acLive && (cycleChanged
+        || JSON.stringify({ ...liveDefaults, ...(existing.features || {}) }) !== JSON.stringify({ ...liveDefaults, ...(existing.features || {}), ...features }));
+      const shapeChanged = Boolean(existing) && $('sl-switch-shape') && $('sl-switch-shape').value !== (existing.switchShape === 'round' ? 'round' : 'rect');
       done();
       await change(() => {
         const i = config.devices.findIndex((x) => (x.id && x.id === p.deviceId) || (!x.id && x.host === p.host));
@@ -1159,7 +1165,7 @@
         } else { config.devices.push(entry); }
       }, !(tilesChanged && status.liveOptions));
       if (tilesChanged && status.liveOptions) {
-        homebridge.toast.success(renamed ? `${t('appliedNow')} ${t('nameAtRestart')}` : t('appliedNow'));
+        homebridge.toast.success(renamed || shapeChanged ? `${t('appliedNow')} ${t(renamed ? 'nameAtRestart' : 'shapeAtRestart')}` : t('appliedNow'));
       }
     });
   }

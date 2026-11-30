@@ -171,7 +171,7 @@ The settings page shows these steps with a tick beside each one that is done, th
 
 Once everything is set up, the page opens on your appliances: each row says what it is doing now (on, mode and set temperature, or off), and adding, general settings, the engine and delete fold to one line each, opened with a tap.
 
-**Changing an air conditioner's tiles needs no restart.** Open its options, tick or untick, and press **Update configuration**: the page says which tiles will be added and which removed, and applies them once you confirm. A tile removed leaves its room and the automations that use it. Names, appliances added or removed, washer and TV options and the engine still apply at the next restart of the child bridge.
+**Changing the tiles of an air conditioner or a washer needs no restart.** Open its options, tick or untick, and press **Update configuration**: the page says which tiles will be added and which removed, and applies them once you confirm. A tile removed leaves its room and the automations that use it. Names, appliances added or removed, the look of a group's switches, TV options and the engine still apply at the next restart of the child bridge.
 
 <p><img src="assets/screenshots/setup-page.png" alt="The plugin settings page once set up: the badges, the appliances with what each is doing now, and adding, general settings, the engine and delete folded to one line each (sample names)" width="360"></p>
 

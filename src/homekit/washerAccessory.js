@@ -99,6 +99,27 @@ export class WasherAccessory {
     return this.link.online && this.model !== null;
   }
 
+  /**
+   * New options saved in the settings while the bridge runs: its tiles (and groups) are added or
+   * removed at once, no restart. The look of a group's switches (switchShape) still waits for a restart.
+   */
+  applyOptions({ features = {}, cycleStyle } = {}) {
+    // What Apple Home is given: the services on the accessory itself (a dropped tile leaves it), told
+    // apart by type and subtype, since the cycle tile keeps its name when it turns from valve to sensor.
+    const tiles = () => new Map(this.accessory.services.filter((s) => s.subtype).map((s) => [`${s.UUID}:${s.subtype}`, s]));
+    const before = tiles();
+    this.features = { ...WASHER_FEATURES, ...features };
+    this.cycleStyle = CYCLE_STYLES.includes(cycleStyle) ? cycleStyle : 'valve';
+    this.#buildServices();
+    this.#push();
+    const after = tiles();
+    const said = (s) => `${s.displayName} (${s.subtype})`;
+    return {
+      added: [...after].filter(([k]) => !before.has(k)).map(([, s]) => said(s)),
+      removed: [...before].filter(([k]) => !after.has(k)).map(([, s]) => said(s)),
+    };
+  }
+
   #label(key, inGroup = false) {
     const [id, value] = String(key).split(':');
     if (value !== undefined && CHOICE_WORDS[id]) {

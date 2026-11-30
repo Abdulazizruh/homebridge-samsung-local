@@ -1393,3 +1393,30 @@ test('options saved while the bridge runs: an air conditioner gets or loses the 
   await waitFor(() => !handler.services.has('beep'), 3000);
   await waitFor(() => quietLog.lines.some(([, m]) => /apply at the next restart/.test(m)), 3000);
 });
+
+test('washer options saved while the bridge runs: tiles and the cycle tile look change at once', async (t) => {
+  const fsm = await import('node:fs');
+  const p = await import('node:path');
+  const W = fixture('washer_topload').identity.di;
+  const storage = tmpDir();
+  const configPath = p.join(storage, 'config.json');
+  const block = { platform: PLATFORM_NAME, name: 'Samsung Local', devices: [{ host: '10.0.0.9', id: W, name: 'Washer', cycleStyle: 'valve', features: { finishedSensor: false } }] };
+  fsm.writeFileSync(configPath, JSON.stringify({ platforms: [block] }));
+  const saved = SamsungLocalPlatform.configWatchMs;
+  SamsungLocalPlatform.configWatchMs = 40;
+  t.after(() => { SamsungLocalPlatform.configWatchMs = saved; });
+  const { platform } = await boot({ storage, devices: [{ host: '10.0.0.9', fixture: fixturePath('washer_topload') }], config: block, overrides: { configPath } });
+  t.after(() => platform.stop());
+  await online(platform, W);
+  const { handler, accessory } = platform.devices.get(W);
+  const S = platform.api.hap.Service;
+  assert.ok(!handler.services.has('finished'));
+  assert.ok(accessory.getServiceById(S.Valve, 'cycle'), 'cycle tile as a valve');
+  await new Promise((r) => setTimeout(r, 50));
+  block.devices[0].features = { finishedSensor: true };
+  block.devices[0].cycleStyle = 'sensor';
+  fsm.writeFileSync(configPath, JSON.stringify({ platforms: [block] }));
+  await waitFor(() => handler.services.has('finished'), 3000);
+  await waitFor(() => !accessory.getServiceById(S.Valve, 'cycle'), 3000);
+  assert.ok(quietLog.lines.some(([, m]) => /\[Washer\] options applied without a restart: added .*; removed /.test(m)), JSON.stringify(quietLog.lines.slice(-3)));
+});
