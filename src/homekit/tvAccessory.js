@@ -275,7 +275,9 @@ export class TvAccessory {
     const said = !reachable ? 'does not answer' : info.powerState ? `says "${info.powerState}"`
       : dark ? 'answers, but its screen service is closed' : 'answers without a power state';
     if (said !== this.said) {
-      this.log.info(`[${this.displayName}] the TV ${said}; shown as ${on ? 'on' : 'off'}.`);
+      // At start a TV that does not answer is the everyday case (it is off): kept out of the log.
+      const quiet = this.said === undefined && !reachable;
+      this.log[quiet ? 'debug' : 'info'](`[${this.displayName}] the TV ${said}; shown as ${on ? 'on' : 'off'}.`);
       this.said = said;
     }
     if (Date.now() < this.holdUntil) {

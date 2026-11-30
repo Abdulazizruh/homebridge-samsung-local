@@ -280,11 +280,6 @@ export class DeviceLink extends EventEmitter {
     return this.#request('refresh', { key: this.key, delay: delaySeconds }).catch(() => {});
   }
 
-  /**
-   * Send writes in order, one device-wide at a time. Resolves only after the
-   * appliance acknowledged every write; rejects with CommandError otherwise.
-   * Queue depth is capped so a stuck appliance is never flooded.
-   */
   /** How long the appliance takes to acknowledge a command: the last twenty, averaged. */
   #timed(ms) {
     this.commandTimes = [...(this.commandTimes ?? []), ms].slice(-20);
@@ -308,7 +303,7 @@ export class DeviceLink extends EventEmitter {
     const wait = Math.min(longestMs, Math.max(giveUpMs, freshAfterMs + 2 * slow + 1500));
     const since = Date.now();
     return new Promise((resolve) => {
-      const done = (value) => {
+      let done = (value) => {
         clearTimeout(timer);
         this.off('update', onUpdate);
         resolve(value);
@@ -320,17 +315,32 @@ export class DeviceLink extends EventEmitter {
           done(false); // read after the write, and the change is not there
         }
       };
+      // Another command is waiting behind this one: the wait ends, so it is not held up, and this
+      // one is not sent again (the newer command is what was asked last).
+      const onQueued = () => {
+        if (this.queued > 1) {
+          this.overtakenCheck = true;
+          done(null);
+        }
+      };
       // No reading after the write at all: nothing shows it was missed, so it is not sent again.
       // The air conditioner's own check still shows the real state if it was not carried out.
       const timer = setTimeout(() => done(null), wait);
+      const finish = done;
+      done = (value) => { this.off('queued', onQueued); finish(value); };
       this.on('update', onUpdate);
+      this.on('queued', onQueued);
+      onQueued();
     });
   }
 
   /**
-   * Send writes in turn, one command at a time. `stale` is asked when the command's turn comes:
-   * a command overtaken while it waited (a slider dragged over three speeds) is dropped, so only
-   * the last value reaches the appliance, with one beep, instead of every step on the way.
+   * Send writes in turn, one command at a time; rejects with CommandError when one is not
+   * acknowledged, and the queue is capped so a stuck appliance is never flooded. `stale` is asked
+   * when the command's turn comes: a command overtaken while it waited (a slider dragged over three
+   * speeds) is dropped, so only the last value reaches the appliance, with one beep. Resolves with
+   * 'stale' then, else with { waitMs, answerMs }: how long it waited its turn, and how long the
+   * appliance took to answer, kept apart so a slow moment shows where the time went.
    */
   send(writes, { stale } = {}) {
     if (!writes?.length) {
@@ -343,6 +353,8 @@ export class DeviceLink extends EventEmitter {
       return Promise.reject(new CommandError('busy', 'Too many commands are waiting for this appliance.'));
     }
     this.queued += 1;
+    this.emit('queued');
+    const askedAt = Date.now();
     const job = this.queue.then(async () => {
       if (stale?.()) {
         return 'stale';
@@ -353,11 +365,14 @@ export class DeviceLink extends EventEmitter {
       if (stale?.()) {
         return 'stale';
       }
+      const waitMs = Date.now() - askedAt;
+      let answerMs = 0;
       for (const write of writes) {
         let result;
-        const started = Date.now();
+        let started = Date.now();
         try {
           result = await this.#request('write', { key: this.key, path: write.path, body: write.body }, 15_000);
+          answerMs += Date.now() - started;
           if (!result.accepted && result.code === '4.00' && !write.once) {
             // Seen on a real air conditioner with both engines: a correct
             // command is now and then answered 4.00, and the unit may have
@@ -365,17 +380,19 @@ export class DeviceLink extends EventEmitter {
             // made it beep twice, so the engine's own reading after a write is
             // awaited first; the command is sent once more only when that
             // reading does not show it. No extra question goes to the appliance.
+            this.overtakenCheck = false;
             const carried = await this.#carriedOut(write, Date.now() - started);
             if (carried !== false) {
               result = { ...result, accepted: true };
-              this.emit(carried ? 'confirmed' : 'unread', write.path.join('/'));
+              this.emit(carried ? 'confirmed' : 'unread', write.path.join('/'), this.overtakenCheck);
             } else {
               await sleep(RETRY_REFUSED_MS);
+              started = Date.now();
               result = await this.#request('write', { key: this.key, path: write.path, body: write.body }, 15_000);
+              answerMs += Date.now() - started;
               this.emit('retried', write.path.join('/'), result.accepted);
             }
           }
-          this.#timed(Date.now() - started);
         } catch (err) {
           if (err.code === 'timeout' && this.online) {
             // A command with no answer: treated as a pause, shown if the silence lasts.
@@ -391,6 +408,8 @@ export class DeviceLink extends EventEmitter {
           await sleep(write.settleMs);
         }
       }
+      this.#timed(answerMs);
+      return { waitMs, answerMs };
     });
     this.queue = job.catch(() => {}).finally(() => {
       this.queued -= 1;

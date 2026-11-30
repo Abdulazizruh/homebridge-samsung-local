@@ -80,11 +80,21 @@ export function readJson(file, fallback = null) {
 }
 
 /** Atomic write: a crash mid-write never leaves a half file behind. */
+/**
+ * Files this process wrote, by kind, since `since`: the daily line says it, so the wear on a small
+ * computer's memory card is known before the timings are changed.
+ */
+export const diskWrites = { readings: 0, heartbeat: 0, other: 0, bytes: 0, since: Date.now() };
+
 export function writeJson(file, value) {
   ensureDir(path.dirname(file));
   const tmp = `${file}.${process.pid}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(value), { mode: 0o600 });
+  const text = JSON.stringify(value);
+  fs.writeFileSync(tmp, text, { mode: 0o600 });
   fs.renameSync(tmp, file);
+  const kind = path.basename(path.dirname(file)) === 'state' ? 'readings' : path.basename(file) === 'running.json' ? 'heartbeat' : 'other';
+  diskWrites[kind] += 1;
+  diskWrites.bytes += Buffer.byteLength(text);
 }
 
 export function snapshotFile(paths, deviceId) {

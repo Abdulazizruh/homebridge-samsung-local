@@ -1,5 +1,5 @@
 import { awayText, failureText } from '../deviceLink.js';
-import { alarmText, buildWasherModel, courseName, remoteControlEnabled, WASHER_CONTROLS, WASHER_STAGES, washerControls, washerToggles } from '../capabilities/washer.js';
+import { alarmText, buildWasherModel, REMINDER_CODES, courseName, remoteControlEnabled, WASHER_CONTROLS, WASHER_STAGES, washerControls, washerToggles } from '../capabilities/washer.js';
 import { eveCharacteristics } from './eve.js';
 import { markPrimary } from './primary.js';
 
@@ -869,7 +869,8 @@ export class WasherAccessory {
     }
     const alarms = st.alarms ?? [];
     if (alarms.length && !this.alarmed) {
-      this.log.warn(`[${this.displayName}] the appliance reports: ${alarms.map(alarmText).join(', ')}`);
+      const say = alarms.every((a) => REMINDER_CODES.has(a)) ? 'info' : 'warn';
+      this.log[say](`[${this.displayName}] the appliance reports: ${alarms.map(alarmText).join(', ')}`);
     }
     this.alarmed = alarms.length > 0;
     this.services.get('alert')?.updateCharacteristic(Characteristic.OccupancyDetected, this.alarmed ? 1 : 0);

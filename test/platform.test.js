@@ -1345,3 +1345,19 @@ test('air conditioner style, not chosen: a new setup shows air conditioners, a s
   assert.equal(cachedAccessory.getService(chosen.api.hap.Service.Thermostat), undefined, 'the thermostat tile is replaced, not doubled');
   await chosen.platform.stop();
 });
+
+test('the daily line says how many files the plugin wrote, by kind, then counts again', async () => {
+  const { diskLine } = await import('../src/platform.js');
+  const { diskWrites, writeJson } = await import('../src/storage.js');
+  const os = await import('node:os');
+  const p = await import('node:path');
+  const dir = p.join(os.tmpdir(), `sl-disk-${process.pid}`);
+  Object.assign(diskWrites, { readings: 0, heartbeat: 0, other: 0, bytes: 0, since: Date.now() - 2 * 3_600_000 });
+  writeJson(p.join(dir, 'state', 'a.json'), { x: 1 });
+  writeJson(p.join(dir, 'state', 'a.json'), { x: 2 });
+  writeJson(p.join(dir, 'running.json'), { at: 1 });
+  writeJson(p.join(dir, 'names.json'), {});
+  const line = diskLine();
+  assert.match(line, /files written in the last 2\.0 h: 4 \(2 an hour; readings 2, running check 1, other 1;/);
+  assert.equal(diskWrites.readings + diskWrites.heartbeat + diskWrites.other, 0);
+});

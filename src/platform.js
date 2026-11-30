@@ -15,7 +15,7 @@ import { HelperClient } from './runtime/helperClient.js';
 import { helperSpawn } from './runtime/engine.js';
 import { PLATFORM_NAME, PLUGIN_NAME, UUID_NAMESPACE } from './settings.js';
 import fs from 'node:fs';
-import { HEARTBEAT_MS, ensureDir, pluginPaths, readJson, snapshotFile, writeJson } from './storage.js';
+import { HEARTBEAT_MS, diskWrites, ensureDir, pluginPaths, readJson, snapshotFile, writeJson } from './storage.js';
 
 const RETRY_STEPS_MS = [15_000, 30_000, 60_000, 120_000, 300_000];
 const START_GAP_MS = 1000;
@@ -55,6 +55,7 @@ export class SamsungLocalPlatform {
         for (const line of this.drops.report()) {
           this.log.info(line);
         }
+        this.log.info(diskLine());
       }
     }, 10 * 60 * 1000);
     stability.unref?.();
@@ -598,8 +599,10 @@ export class SamsungLocalPlatform {
     link.on('retried', (path, accepted) => {
       this.log.info(`[${name}] the appliance answered 4.00 to "${path}"; asked again: ${accepted ? 'accepted' : 'refused again'}.`);
     });
-    link.on('unread', (path) => {
-      this.log.info(`[${name}] the appliance answered 4.00 to "${path}" and sent no reading after it; not sent again, so it does not beep twice.`);
+    link.on('unread', (path, overtaken) => {
+      this.log.info(overtaken
+        ? `[${name}] the appliance answered 4.00 to "${path}"; a newer command was waiting, so that one goes now and this one is not sent again.`
+        : `[${name}] the appliance answered 4.00 to "${path}" and sent no reading after it; not sent again, so it does not beep twice.`);
     });
     link.on('confirmed', (path) => {
       this.log.info(`[${name}] the appliance answered 4.00 to "${path}", but its state shows the command was carried out; not sent again.`);
@@ -719,6 +722,16 @@ export class SamsungLocalPlatform {
  * seconds, so below 4 the next one starts almost as the last ends and a command waits behind it.
  */
 export const MIN_POLL_S = 4;
+
+/** The daily line on files written, then the count starts again. */
+export function diskLine(now = Date.now()) {
+  const w = diskWrites;
+  const hours = Math.max(0.1, (now - w.since) / 3_600_000);
+  const total = w.readings + w.heartbeat + w.other;
+  const line = `files written in the last ${hours.toFixed(1)} h: ${total} (${Math.round(total / hours)} an hour; readings ${w.readings}, running check ${w.heartbeat}, other ${w.other}; ${(w.bytes / 1e6).toFixed(1)} MB).`;
+  Object.assign(w, { readings: 0, heartbeat: 0, other: 0, bytes: 0, since: now });
+  return line;
+}
 export const DEFAULT_POLL_S = 5;
 export function pollSeconds(value) {
   const n = Number(value);

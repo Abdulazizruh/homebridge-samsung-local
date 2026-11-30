@@ -152,14 +152,14 @@ test('a command overtaken while it waits its turn is dropped; the one before and
   newest = 'high';
   const third = write('high');
   // 'low' was already on its way when 'medium' was asked, so it goes; 'medium' waited and was overtaken.
-  assert.deepEqual(await Promise.all([first, second, third]), [undefined, 'stale', undefined]);
+  assert.deepEqual((await Promise.all([first, second, third])).map((r) => (r === 'stale' ? r : typeof r)), ['object', 'stale', 'object']);
   assert.deepEqual(helper.writes.map((w) => w.path[1]), ['low', 'high']);
 });
 
 test('a command with nothing newer is sent as before', async (t) => {
   const { helper, link, state } = setup(t);
   state();
-  assert.equal(await link.send([{ path: ['fan', 'low'], body: {} }], { stale: () => false }), undefined);
+  assert.notEqual(await link.send([{ path: ['fan', 'low'], body: {} }], { stale: () => false }), 'stale');
   assert.equal(helper.writes.length, 1);
 });
 
@@ -204,4 +204,43 @@ test('a 4.00 answer whose reading shows the command missing is sent once more', 
   };
   await link.send([{ path: ['power', 'vs', '0'], body: { 'x.com.samsung.da.power': 'On' } }]);
   assert.equal(helper.writes.length, 2);
+});
+
+test('after a 4.00 answer, a newer command waiting ends the wait: it goes at once, the first is not sent again', async (t) => {
+  const before = DeviceLink.refusedTiming;
+  DeviceLink.refusedTiming = { freshAfterMs: 0, giveUpMs: 5000, longestMs: 5000 };
+  t.after(() => { DeviceLink.refusedTiming = before; });
+  const { helper, link, state } = setup(t);
+  state();
+  let first = true;
+  helper.request = (op, params) => {
+    if (op === 'write') {
+      helper.writes.push({ at: Date.now(), path: params.path });
+      if (first) { first = false; return Promise.resolve({ accepted: false, code: '4.00' }); }
+      return Promise.resolve({ accepted: true, code: '2.04' });
+    }
+    return Promise.resolve({});
+  };
+  const unread = [];
+  link.on('unread', (path, overtaken) => unread.push([path, overtaken]));
+  const started = Date.now();
+  const a = link.send([{ path: ['power', 'vs', '0'], body: { p: 'On' } }]);
+  await sleep(20);
+  const b = link.send([{ path: ['temperatures', 'vs', '0'], body: { t: '22' } }]);
+  await Promise.all([a, b]);
+  assert.ok(Date.now() - started < 1000, 'the second command was not held for the whole wait');
+  assert.deepEqual(helper.writes.map((w) => w.path[0]), ['power', 'temperatures']);
+  assert.deepEqual(unread, [['power/vs/0', true]]);
+});
+
+test('a sent command says how long it waited its turn and how long the appliance took to answer', async (t) => {
+  const { helper, link, state } = setup(t);
+  state();
+  const plain = helper.request.bind(helper);
+  helper.request = async (op, params) => { await sleep(60); return plain(op, params); };
+  const a = link.send([{ path: ['fan'], body: {} }]);
+  const b = link.send([{ path: ['fan2'], body: {} }]);
+  const [ra, rb] = await Promise.all([a, b]);
+  assert.ok(ra.waitMs < 30 && ra.answerMs >= 50, JSON.stringify(ra));
+  assert.ok(rb.waitMs >= 50 && rb.answerMs >= 50, JSON.stringify(rb));
 });

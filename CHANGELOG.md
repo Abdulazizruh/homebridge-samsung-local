@@ -2,6 +2,30 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.10.9
+
+Fixes from a full review, and figures to decide the next timings on. Nothing to set, and your settings are kept.
+
+- **Swing L-R pressed while the air conditioner is off switches it on**, with one beep, as Swing U-D already did. It used to send the swing to a switched-off unit, which ignored it; twelve seconds later the log warned and the switch went back.
+- **A command is no longer held up after a 4.00 answer.** While the plugin waited for the reading that shows whether the command was carried out (up to 15 s in a slow moment), the next command waited behind it. Now a newer command waiting ends that wait: it goes at once, and the earlier one is not sent again.
+- **The "sent" line separates the appliance's answer from the wait for its turn**: "sent: fan auto (0.7 s)", or "(0.7 s; waited 2.0 s)" when it waited behind another command or a short pause. The response time in the settings counts the appliance's answer only.
+- **New figure: Apple Home's "off" after a 0 % drag.** When "off" comes up to 15 s after the speed slider reached 0 %, the log says after how long and what was made of it. A few days of these set the 5 s window on real numbers.
+- **New figure: files written.** The daily line now says how many files the plugin wrote in the last day, by kind, so the wear on a Raspberry Pi's memory card is known before anything is changed.
+- **A quieter log**: a TV that is off when the plugin starts is no longer reported; the washer's "DrumClean" is said as what it is, a reminder to run its Drum Clean course, not as a warning.
+- **Works the same with either engine**, Python or JavaScript.
+
+**بالعربية**
+
+إصلاحات من مراجعة شاملة، وأرقام نقرر عليها التوقيتات القادمة. لا تحتاج إعداد شيء، وتبقى إعداداتك كما هي.
+
+- **مفتاح Swing L-R والمكيف مطفأ يشغّل المكيف** بصوت واحد، كما يفعل Swing U-D. كان يرسل أمر الريش إلى مكيف مطفأ فيتجاهله، وبعد اثنتي عشرة ثانية يحذّر السجل ويرجع المفتاح.
+- **لا يتعطل الأمر التالي بعد رد 4.00.** كان البلقن ينتظر القراءة التي تبيّن هل نُفّذ الأمر (حتى 15 ثانية في لحظات البطء)، والأمر التالي ينتظر خلفه. الآن إذا وصل أمر أحدث ينتهي الانتظار: يُرسل الجديد فورًا، ولا يُعاد القديم.
+- **سطر «sent» يفصل رد الجهاز عن انتظار الدور**: «sent: fan auto (0.7 s)»، أو «(0.7 s; waited 2.0 s)» إذا انتظر خلف أمر آخر أو توقف قصير. وزمن الاستجابة في صفحة الإعدادات يحسب رد الجهاز فقط.
+- **رقم جديد: متى يرسل Apple Home الإطفاء بعد سحب السرعة إلى صفر.** إذا جاء الإطفاء خلال 15 ثانية من وصول الشريط إلى الصفر، يذكر السجل بعد كم ثانية جاء وكيف عومل. أرقام بضعة أيام تحدد مهلة الخمس ثوانٍ على واقع.
+- **رقم جديد: الملفات المكتوبة.** يذكر السطر اليومي عدد الملفات التي كتبها البلقن في آخر يوم حسب نوعها، فنعرف أثرها على بطاقة الذاكرة في Raspberry Pi قبل تغيير أي شيء.
+- **سجل أهدأ**: لا يُذكر التلفزيون المطفأ عند بدء البلقن، و«DrumClean» في الغسالة يُذكر على حقيقته: تذكير بتشغيل برنامج تنظيف الحوض، وليس تحذيرًا.
+- **يعمل بالطريقة نفسها مع المحركين** Python وJavaScript.
+
 ## 1.10.8
 
 A command the appliance answers with 4.00 is sent again only when its reading shows it was missed, so a slow moment no longer gives two beeps. Nothing to set, and your settings are kept.

@@ -59,6 +59,15 @@ const CONFIRM_MS = 12000; // after this an unconfirmed write is reported and dro
 const QUICK_REPLY_MS = 150;
 const PRESET_FEATURES = ['windFree', 'fast', 'quiet', 'sleep', 'smart', 'comfort', 'twoStep', 'motionDirect', 'motionIndirect'];
 
+/** "0.7 s", or "0.7 s; waited 2.0 s" when the command waited its turn for 0.3 s or more. */
+export function timing(result, totalMs) {
+  const s = (ms) => `${(ms / 1000).toFixed(1)} s`;
+  if (!result || typeof result !== 'object' || !Number.isFinite(result.answerMs)) {
+    return s(totalMs);
+  }
+  return result.waitMs >= 300 ? `${s(result.answerMs)}; waited ${s(result.waitMs)}` : s(result.answerMs);
+}
+
 /** What a remote changes: compared before and after a dropped power command. */
 function remoteView(st) {
   return { power: st.power, mode: st.mode, fan: st.fan, targetTemperature: st.targetTemperature, preset: st.preset };
@@ -288,8 +297,9 @@ export class AcAccessory {
       hold();
       // One short line per command that reached the appliance: each one is a beep, and when a
       // switch-on is heard as several beeps this shows which commands they were.
-      // With how long the appliance took to acknowledge it, so a slow answer shows where the time went.
-      this.log.info(`[${this.displayName}] sent: ${label} (${((Date.now() - startedAt) / 1000).toFixed(1)} s).`);
+      // With how long the appliance took to answer, and, when it had to wait its turn behind another
+      // command or a short pause, how long that was: a slow tap shows where the time went.
+      this.log.info(`[${this.displayName}] sent: ${label} (${timing(result, Date.now() - startedAt)}).`);
     }, (err) => {
       // Power is the one command sent once more by itself: a timeout on a weak link must not leave
       // someone pressing three times. Nothing changes while the link is good: this runs only on a failure.
@@ -603,19 +613,12 @@ export class AcAccessory {
     // Up and down on a switch of its own, with the air conditioner look when there is no fan tile to carry it.
     const fanTile = Boolean(s.fan) && f.fan;
     this.#switch('swingUD', this.style === 'heaterCooler' && !fanTile && this.#verticalSwing(),
-      (st) => st.power === true && this.#verticalShown(st) === 1, (on) => this.#setVerticalSwing(on));
+      (st) => st.power === true && this.#verticalShown(st) === 1, (on) => this.#setAxisSwing('vertical', on));
 
     // Left and right on a switch of its own; up and down is on the fan tile: each moves its axis only.
     const sideways = Boolean(s.swing?.options.some((o) => o === 'horizontal' || o === 'both'));
     this.#switch('swingLR', sideways && f.swingLR, (st) => st.power === true && (st.swing === 'horizontal' || st.swing === 'both'),
-      async (on) => {
-        const next = axisSwing(s.swing.options, this.#intended().swing, 'horizontal', on);
-        if (next === null) {
-          setTimeout(() => this.#push(), 600);
-          return;
-        }
-        await this.#command('swing', next, `swing ${next}`);
-      });
+      (on) => this.#setAxisSwing('horizontal', on));
 
     const light = this.#service('light', Service.Lightbulb, this.#label('light'), Boolean(s.light) && f.light);
     const lightOn = light?.getCharacteristic(Characteristic.On);
@@ -798,17 +801,17 @@ export class AcAccessory {
   }
 
   /**
-   * Up-and-down swing asked for with the air conditioner look (fan tile, or its own switch). A tap
-   * that arrives as swing while the unit is off switches it on, with one beep, and leaves the swing as
-   * the unit has it: a switched-off unit does not apply swing anyway.
+   * One swing axis asked for: up and down (fan tile, or its own switch) or left and right (its own
+   * switch). A tap while the unit is off switches it on, with one beep, and leaves the swing as the
+   * unit has it: a switched-off unit does not apply swing (seen: "accepted but did not apply").
    */
-  async #setVerticalSwing(on) {
+  async #setAxisSwing(axis, on) {
     if (!this.#intended().power) {
       await this.#command('power', true, 'power on');
       setTimeout(() => this.#showAsked(['swing']), AcAccessory.batchMs);
       return;
     }
-    const next = axisSwing(this.model.supports.swing.options, this.#intended().swing, 'vertical', on);
+    const next = axisSwing(this.model.supports.swing.options, this.#intended().swing, axis, on);
     if (next === null) {
       setTimeout(() => this.#push(), 600);
       return;
@@ -869,7 +872,14 @@ export class AcAccessory {
       // Any other "inactive" (the tile, Siri, a scene) switches off.
       // Seen on a real unit: when the answer to the speed was slow, Apple Home sent "inactive" a few
       // seconds after the speed, not with it. So an "inactive" soon after a 0 % speed is the same drag.
-      const dragged = speed === 0 || Date.now() - (this.zeroSpeedAt ?? 0) < AcAccessory.dragMs;
+      const since = this.zeroSpeedAt ? Date.now() - this.zeroSpeedAt : null;
+      const dragged = speed === 0 || (since !== null && since < AcAccessory.dragMs);
+      if (since !== null && speed !== 0 && since < 3 * AcAccessory.dragMs) {
+        // Measured, to set dragMs on real figures: how long after the slider reached 0 % Apple Home
+        // sent its "inactive", and what was made of it.
+        this.log.info(`[${this.displayName}] Apple Home sent "off" ${(since / 1000).toFixed(1)} s after the speed slider reached 0 %: ${dragged && target === undefined
+          ? `taken as part of that drag (Auto, the unit stays on; window ${AcAccessory.dragMs / 1000} s)` : 'taken as a switch-off'}.`);
+      }
       if (dragged && target === undefined) {
         this.zeroSpeedAt = 0;
         if (speed === 0) {
@@ -1048,7 +1058,7 @@ export class AcAccessory {
       // With the air conditioner look the fan tile's Oscillate is up and down, beside the speed.
       service.getCharacteristic(Characteristic.SwingMode)
         .onGet(this.#shown(service.getCharacteristic(Characteristic.SwingMode), ['swing'], (st) => this.#verticalShown(st)))
-        .onSet((value) => this.#setVerticalSwing(value === 1));
+        .onSet((value) => this.#setAxisSwing('vertical', value === 1));
     } else if (s.swing) {
       service.getCharacteristic(Characteristic.SwingMode)
         .onGet(this.#shown(service.getCharacteristic(Characteristic.SwingMode), ['swing'], (st) => (st.swing && st.swing !== 'off' ? 1 : 0)))
@@ -1322,25 +1332,12 @@ export class AcAccessory {
     if (st.outdoorTemperature !== undefined) {
       get('outdoor')?.updateCharacteristic(Characteristic.CurrentTemperature, st.outdoorTemperature);
     }
-    for (const key of ['fan', 'filter', 'humidity', 'outdoor']) {
-      const service = get(key);
-      if (service?.testCharacteristic(this.eve.Consumption) && st.powerWatts !== undefined) {
-        service.updateCharacteristic(this.eve.Consumption, st.powerWatts ?? 0);
-      }
-      if (service?.testCharacteristic(this.eve.TotalConsumption) && st.energyKWh) {
-        service.updateCharacteristic(this.eve.TotalConsumption, st.energyKWh);
-      }
-    }
     // The outdoor unit reports a new figure only while it runs; switched off, it keeps the last one.
     // Apps that read StatusActive (Eve) then show the reading as not current.
     get('outdoor')?.updateCharacteristic(Characteristic.StatusActive, Boolean(st.power));
   }
 }
 
-/**
- * The display is dark while the air conditioner is off, whatever its light
- * setting says. Showing it "on" then would make the tile read "Powered On".
- */
 /**
  * The commands a switch tile waits on. Power is one of them: switching the unit off shows every
  * switch off at once, and that must not be undone by a reading taken before the unit reported it.
@@ -1373,6 +1370,10 @@ export function verticalSwing(options, now, on) {
   return axisSwing(options, now, 'vertical', on);
 }
 
+/**
+ * The display is dark while the air conditioner is off, whatever its light
+ * setting says. Showing it "on" then would make the tile read "Powered On".
+ */
 function lightShown(state) {
   return Boolean(state.power) && Boolean(state.light);
 }

@@ -50,7 +50,11 @@ export const ALARM_MEANINGS = {
   ErrorCode_DC: 'the lid was opened during a cycle',
   // CL: the same top loader reported it at the moment its child lock was switched on from the plugin.
   ErrorCode_CL: 'the child lock is on',
+  // Seen on a real top loader after some cycles: a reminder, not a fault.
+  DrumClean: 'a reminder to run its Drum Clean course',
 };
+/** Codes that only remind: said calmly, not as a warning. */
+export const REMINDER_CODES = new Set(['DrumClean']);
 export const alarmText = (code) => (ALARM_MEANINGS[code] ? `${code} (${ALARM_MEANINGS[code]})` : code);
 
 /** Active alarm codes; rows ending in _OFF are placeholders. */

@@ -537,8 +537,11 @@ test('an "inactive" that comes a little after the speed was dragged to 0 does no
   await set('heaterCooler', C.RotationSpeed, 50);
   await set('heaterCooler', C.RotationSpeed, 0);
   await new Promise((r) => setTimeout(r, 200)); // Apple Home sends it later when the unit answered slowly
+  quietLog.lines.length = 0;
   await set('heaterCooler', C.Active, 0);
   assert.ok(!link.sent.some((w) => w.path.join('/') === 'power/vs/0'), 'never switched off');
+  assert.ok(quietLog.lines.some(([, m]) => /sent "off" 0\.\d s after the speed slider reached 0 %: taken as part of that drag/.test(m)),
+    'how long after the drag it came is in the log, to set the window on real figures');
   await new Promise((r) => setTimeout(r, 120));
   assert.equal(svc('heaterCooler').getCharacteristic(C.Active).value, 1);
   // A real "off" later still switches off.
@@ -652,4 +655,22 @@ test('a slow acknowledgement does not hold the switch; a late refusal puts the r
   assert.equal(svc('fan').getCharacteristic(C.SwingMode).value, 0, 'shown at once');
   await new Promise((r) => setTimeout(r, 700));
   assert.equal(svc('fan').getCharacteristic(C.SwingMode).value, 1, 'refused later: back to what the unit has');
+});
+
+test('Swing L-R pressed while the unit is off switches it on, one command, and sends no swing', async () => {
+  const { link, set, svc, C } = cooler({ on: false, features: { swingLR: true } });
+  await set('swingLR', C.On, true);
+  await new Promise((r) => setTimeout(r, 100));
+  assert.deepEqual(link.sent.map((w) => w.path.join('/')), ['power/vs/0']);
+  assert.equal(svc('swingLR').getCharacteristic(C.On).value, false, 'the swing is shown as the unit has it');
+  link.sent.length = 0;
+  await set('swingLR', C.On, true);
+  assert.deepEqual(link.sent.map((w) => w.path.join('/')), ['wind/direction/vs/0'], 'once on, the swing is sent');
+});
+
+test('the sent line gives the appliance answer time, and the wait for its turn only when there was one', async () => {
+  const { timing } = await import('../src/homekit/acAccessory.js');
+  assert.equal(timing({ waitMs: 10, answerMs: 700 }, 720), '0.7 s');
+  assert.equal(timing({ waitMs: 2000, answerMs: 700 }, 2700), '0.7 s; waited 2.0 s');
+  assert.equal(timing(undefined, 900), '0.9 s');
 });
