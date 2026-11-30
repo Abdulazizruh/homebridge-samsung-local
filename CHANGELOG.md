@@ -4,21 +4,25 @@ Versions follow [Semantic Versioning](https://semver.org/). Releases are publish
 
 ## 1.12.0
 
-A week of figures for each appliance, in the settings and as a report to share, and a way for other homes to say which models work. Nothing to set, and your settings are kept.
+A week of figures for each appliance, in the settings and as a report to share, a way for other homes to say which models work, and two trial options for TVs: a volume slider and key sequences. Nothing to set, and your settings are kept.
 
 - **Stability, last 7 days.** A new card in the settings shows, for each appliance, the connection losses and the longest, the short pauses that were not shown, the commands, their average and slowest answer and how many took 2 s or more, and commands accepted but not carried out. The bridge keeps seven days of these figures (the day so far included).
 - **A report to share.** "Download the report" gives the same figures as a table for a GitHub report, in English, naming each appliance by kind, number and model only: no names, addresses or device ids. On a phone it also opens with Share and Copy.
 - **The daily log line says more**: how many commands each appliance answered, on average in how long, the slowest, and how many were accepted but not carried out.
+- **TV volume slider (trial, optional).** The volume as a level from 0 to 100, shown as a light named "… Volume", since a light's brightness is the one slider a scene or automation can set. It follows the TV's own remote while the screen is on; off mutes. It uses the TV's media renderer (UPnP, port 9197), on the home network.
+- **TV key sequences (trial, optional).** A switch that presses remote keys in turn, for a scene or an automation: a name and the keys, separated by commas; "wait 1000" pauses one second. Apple Home is answered at once and the keys go on behind it, 0.4 s apart; nothing is sent while the TV is off.
 - **Which models work.** The README lists the models known to work and what is confirmed on each, and two GitHub forms let anyone add theirs ("My appliance works") or report a problem ("Something does not work"), each reminding to leave out the HomeKit setup code and names.
 - **Works the same with either engine**, Python or JavaScript.
 
 **بالعربية**
 
-أرقام أسبوع لكل جهاز في الإعدادات، وتقرير يمكن مشاركته، وطريقة تخبر بها بيوت أخرى بالموديلات التي تعمل. لا تحتاج إعداد شيء، وتبقى إعداداتك كما هي.
+أرقام أسبوع لكل جهاز في الإعدادات، وتقرير يمكن مشاركته، وطريقة تخبر بها بيوت أخرى بالموديلات التي تعمل، وخياران تجريبيان للتلفزيون: شريط مستوى الصوت وتسلسل الأزرار. لا تحتاج إعداد شيء، وتبقى إعداداتك كما هي.
 
 - **الثبات في آخر 7 أيام.** بطاقة جديدة في الإعدادات تعرض لكل جهاز: الانقطاعات وأطولها، والتوقفات القصيرة التي لم تظهر، والأوامر ومتوسط زمن ردها وأبطأها وعدد ما أخذ ثانيتين أو أكثر، والأوامر التي قُبلت ولم تُنفّذ. يحتفظ الجسر بأرقام سبعة أيام، ومعها اليوم الحالي.
 - **تقرير للمشاركة.** «تنزيل التقرير» يعطي الأرقام نفسها في جدول لبلاغ على GitHub، بالإنجليزية، ويسمّي كل جهاز بنوعه ورقمه وموديله فقط، دون أسماء أو عناوين أو معرّفات. وعلى الجوال يفتح أيضًا مع زرّي المشاركة والنسخ.
 - **السطر اليومي في السجل يذكر أكثر**: عدد الأوامر التي رد عليها كل جهاز، ومتوسط زمن ردها، وأبطأها، وعدد ما قُبل ولم يُنفّذ.
+- **شريط مستوى الصوت في التلفزيون (تجريبي، اختياري).** الصوت مستوى من 0 إلى 100، يظهر مصباحًا باسم «… Volume»، لأن سطوع المصباح هو الشريط الوحيد الذي يضبطه مشهد أو أتمتة. يتبع ريموت التلفزيون ما دامت الشاشة تعمل، وإطفاؤه كتم للصوت. ويستخدم خدمة الوسائط في التلفزيون (UPnP، المنفذ 9197) داخل شبكة البيت.
+- **تسلسل أزرار للتلفزيون (تجريبي، اختياري).** مفتاح يضغط أزرار الريموت بالترتيب، لمشهد أو أتمتة: اسم وأزرار مفصولة بفواصل، و«wait 1000» تنتظر ثانية. يرد على Apple Home فورًا وتُكمل الأزرار خلفه بفاصل 0.4 ثانية، ولا يُرسل شيء والتلفزيون مطفأ.
 - **أي الموديلات تعمل.** يذكر README الموديلات التي ثبت عملها وما تأكد في كل منها، ونموذجان على GitHub يتيحان لأي أحد إضافة جهازه («My appliance works») أو الإبلاغ عن مشكلة («Something does not work»)، مع تذكير بحذف رمز إقران HomeKit والأسماء.
 - **يعمل بالطريقة نفسها مع المحركين** Python وJavaScript.
 

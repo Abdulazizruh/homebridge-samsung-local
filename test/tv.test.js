@@ -589,3 +589,56 @@ test('TV switches as round buttons: outlets that press the TV keys, and switches
   const again = api.registered[0]?.accessory ?? platform.tvs[0].switchAccessory;
   assert.deepEqual(again.services.filter((x) => x.subtype).map((x) => `${x.subtype}:${x.UUID === S.Outlet.UUID ? 'outlet' : 'switch'}`).sort(), ['mute:switch', 'volumeUp:switch']);
 });
+
+test('TV key sequence: one switch presses its keys in turn, waits where written, and springs back', async (t) => {
+  const tv = await fakeTv();
+  const { api, platform } = await bootTv(tv, 'switches', tmpDir(), { tvSwitches: [], tvSequences: [{ name: 'Sound', keys: 'HOME, KEY_RIGHT, wait 300, enter, bogus key!' }] });
+  t.after(() => { platform.stop(); tv.close(); });
+  const handler = platform.tvs[0];
+  const C = api.hap.Characteristic;
+  await waitFor(() => handler.on);
+  const sw = handler.services.get('seq-sound');
+  assert.equal(sw.displayName, 'Majlis TV Sound');
+  const started = Date.now();
+  await sw.getCharacteristic(C.On).handleSetRequest(true);
+  assert.ok(Date.now() - started < 300, 'Apple Home is answered at once');
+  await waitFor(() => tv.keys.length === 3, 4000);
+  assert.deepEqual(tv.keys, ['KEY_HOME', 'KEY_RIGHT', 'KEY_ENTER'], 'the invalid step is left out');
+  assert.ok(Date.now() - started >= 650, 'a gap between keys, and the written wait');
+  await waitFor(() => sw.getCharacteristic(C.On).value === false);
+});
+
+test('TV volume slider: shows the level the TV has, and sets it to a number', async (t) => {
+  const tv = await fakeTv();
+  const calls = [];
+  let level = 12;
+  const request = async (opts, body) => {
+    const action = /<u:(\w+)/.exec(body)[1];
+    calls.push(action);
+    if (action === 'SetVolume') { level = Number(/<DesiredVolume>(\d+)</.exec(body)[1]); }
+    const text = action === 'GetVolume' ? `<CurrentVolume>${level}</CurrentVolume>` : action === 'GetMute' ? '<CurrentMute>0</CurrentMute>' : '';
+    return { status: 200, text };
+  };
+  const api = makeApi(tmpDir());
+  const platform = new SamsungLocalPlatform(quietLog,
+    { platform: PLATFORM_NAME, devices: [{ host: '127.0.0.1', id: 'tv-tv-test-1', type: 'tv', tvMode: 'switches', tvSwitches: [], tvVolumeSlider: true, name: 'Majlis TV' }] }, api,
+    { tv: { ports: { ...tv.ports, screenPort: 1 }, pollMs: 60, volumeOptions: { request } }, appleRemote: { advertise: false }, createHelper: () => { throw new Error('no helper'); } });
+  await platform.start();
+  t.after(() => { platform.stop(); tv.close(); });
+  const handler = platform.tvs[0];
+  const C = api.hap.Characteristic;
+  const slider = handler.services.get('volumeLevel');
+  assert.equal(slider.displayName, 'Majlis TV Volume');
+  await waitFor(() => slider.getCharacteristic(C.Brightness).value === 12);
+  await slider.getCharacteristic(C.Brightness).handleSetRequest(30);
+  assert.equal(level, 30);
+  assert.ok(calls.includes('SetVolume'));
+  level = 18; // changed with the TV's own remote
+  await waitFor(() => slider.getCharacteristic(C.Brightness).value === 18);
+});
+
+test('TV sequences: names kept unique, empty or keyless ones left out', async () => {
+  const { sequencesOf } = await import('../src/homekit/tvAccessory.js');
+  const list = sequencesOf({ tvSequences: [{ name: 'Quran', keys: 'HOME,RIGHT' }, { name: 'quran', keys: 'HOME' }, { name: '', keys: 'HOME' }, { name: 'Wait only', keys: 'wait 500' }, { name: 'الأخبار', keys: 'HOME' }] });
+  assert.deepEqual(list.map((q) => [q.subtype, q.name]), [['seq-quran', 'Quran'], ['seq-الأخبار', 'الأخبار']]);
+});

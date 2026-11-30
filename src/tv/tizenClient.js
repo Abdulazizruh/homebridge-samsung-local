@@ -274,3 +274,71 @@ export class TizenRemote {
     socket?.close();
   }
 }
+
+/**
+ * The TV's media renderer (UPnP RenderingControl, port 9197): the same service Samsung's own phone
+ * app uses for the volume. It answers only while the screen is on. Volume is 0 to 100.
+ */
+const DMR_PATH = '/upnp/control/RenderingControl1';
+const DMR_SERVICE = 'urn:schemas-upnp-org:service:RenderingControl:1';
+
+export function dmrCall(host, action, args = {}, { port = 9197, timeoutMs = 2500, request = null } = {}) {
+  const inner = Object.entries({ InstanceID: 0, ...args }).map(([k, v]) => `<${k}>${v}</${k}>`).join('');
+  const body = `<?xml version="1.0" encoding="utf-8"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"><s:Body><u:${action} xmlns:u="${DMR_SERVICE}">${inner}</u:${action}></s:Body></s:Envelope>`;
+  return new Promise((resolve, reject) => {
+    const send = request ?? httpRequest;
+    send({ host, port, path: DMR_PATH, method: 'POST', timeoutMs,
+      headers: { 'Content-Type': 'text/xml; charset="utf-8"', SOAPACTION: `"${DMR_SERVICE}#${action}"`, 'Content-Length': Buffer.byteLength(body) } }, body)
+      .then(({ status, text }) => (status === 200 ? resolve(text) : reject(Object.assign(new Error(`the TV answered ${status}`), { code: 'refused' }))), reject);
+  });
+}
+
+function httpRequest({ host, port, path, method, headers, timeoutMs }, body) {
+  return import('node:http').then(({ default: http }) => new Promise((resolve, reject) => {
+    const req = http.request({ host, port, path, method, headers, timeout: timeoutMs }, (res) => {
+      let text = '';
+      res.setEncoding('utf8');
+      res.on('data', (c) => { text += c; });
+      res.on('end', () => resolve({ status: res.statusCode, text }));
+    });
+    req.on('timeout', () => req.destroy(Object.assign(new Error('the TV did not answer'), { code: 'timeout' })));
+    req.on('error', reject);
+    req.end(body);
+  }));
+}
+
+/** The volume now (0–100) and whether it is muted, or null when the renderer does not answer. */
+export async function readVolume(host, opts = {}) {
+  try {
+    const [vol, mute] = await Promise.all([
+      dmrCall(host, 'GetVolume', { Channel: 'Master' }, opts),
+      dmrCall(host, 'GetMute', { Channel: 'Master' }, opts).catch(() => null),
+    ]);
+    const level = Number(/<CurrentVolume>(\d+)<\/CurrentVolume>/.exec(vol)?.[1]);
+    const muted = mute ? /<CurrentMute>(1|true)<\/CurrentMute>/i.test(mute) : null;
+    return Number.isFinite(level) ? { level, muted } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Set the volume to a level (0–100). */
+export function writeVolume(host, level, opts = {}) {
+  const v = Math.max(0, Math.min(100, Math.round(Number(level) || 0)));
+  return dmrCall(host, 'SetVolume', { Channel: 'Master', DesiredVolume: v }, opts);
+}
+
+/**
+ * A key sequence typed in the settings, as steps: a key ("KEY_HOME" or "HOME") or a wait
+ * ("wait 1000", in milliseconds, up to 10 s). Anything else is left out. At most 20 steps.
+ */
+export function parseSequence(text) {
+  return String(text ?? '').split(/[,\n،]+/).map((x) => x.trim()).filter(Boolean).map((x) => {
+    const wait = /^wait\s*(\d{1,5})$/i.exec(x);
+    if (wait) {
+      return { wait: Math.min(10_000, Number(wait[1])) };
+    }
+    const key = x.toUpperCase().replace(/^KEY_/, '');
+    return /^[A-Z0-9_]{1,24}$/.test(key) ? { key: `KEY_${key}` } : null;
+  }).filter(Boolean).slice(0, 20);
+}

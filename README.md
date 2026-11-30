@@ -477,6 +477,10 @@ The remote is in Control Centre: open the remote and choose the TV at the top. V
 
 **Switches for automations (optional).** Power, mute, volume up and down, channel up and down, play/pause and home can each be shown as a switch, grouped under one accessory in the bridge, for use in automations and scenes. They work with any remote choice. **Shape:** rectangles (switches, the default) or round buttons (outlets), chosen in the options. Round opens each group on round buttons, like a power strip; Apple Home takes them as new accessories, so an automation or scene that uses them is added again once, and the same when going back.
 
+**Volume slider (trial, optional).** The volume as a level from 0 to 100, shown in the bridge as a light named "… Volume": a light's brightness is the one slider a scene or automation in Apple Home can set. It is read from the TV every few seconds while the screen is on, so it follows the TV's own remote; switching the light off mutes, on brings the sound back. It uses the TV's media renderer (UPnP on port 9197), local like the rest.
+
+**Key sequences (trial, optional).** A switch that presses several remote keys in turn, for a scene or an automation: give it a name and the keys, separated by commas (for example `HOME, RIGHT, RIGHT, ENTER`); `wait 1000` pauses one second. Keys are pressed 0.4 s apart. Nothing is sent while the TV is off, and the log names each key sent.
+
 Apple wants every TV tile added on its own. After you add the TV in the plugin settings, its code appears beside it in the list of configured appliances (see [the TV options](#tv-options) above).
 
 Give each TV a fixed address in your router (a DHCP reservation). An air conditioner or washer whose address changes is found again by the plugin; a TV is not, because a TV that is switched off does not answer at all and cannot be told apart from one that moved. If a TV's address does change, press **Change IP** beside it.

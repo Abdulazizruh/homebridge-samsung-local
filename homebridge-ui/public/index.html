@@ -313,6 +313,9 @@
       followed: 'Address changed, followed automatically:', err_not_found: 'No appliance with this MAC address was found on the local network. Check that it is on and on the same network.',
       saved: 'Saved. Restart the child bridge to apply.',
       confirmTitle: 'Change the tiles of this appliance?', applying: 'Saved. Applying in Apple Home…',
+      tvVolTitle: 'Volume slider', tvVolNote: 'The volume as a level from 0 to 100, shown as a light named "… Volume" so a scene or automation can set it. It follows the TV\'s own remote while the screen is on. Off on the slider is mute.',
+      tvSeqTitle: 'Key sequences', tvSeqNote: 'Each one a switch that presses remote keys in turn, for a scene or an automation. Separate the keys with commas; "wait 1000" pauses one second. Nothing is sent while the TV is off.',
+      tvSeqAdd: 'Add a sequence', tvSeqName: 'Name',
       stabTitle: 'Stability, last 7 days', stabSub: 'Connection losses and answer times of each appliance',
       stabNote: 'Measured by the bridge on each appliance: losses shown in Apple Home, short pauses that were not, and how long each command took to answer.',
       stabDownload: 'Download the report', stabPrivacy: 'The report names each appliance by kind, number and model only: no names, addresses or ids. Attach it to a GitHub report.',
@@ -497,6 +500,9 @@
       followed: 'تغيّر العنوان وتُوبع تلقائيًا:', err_not_found: 'لم يُعثر على جهاز بهذا العنوان الفيزيائي في الشبكة المحلية. تأكد أنه يعمل وعلى الشبكة نفسها.',
       saved: 'تم الحفظ. أعد تشغيل الجسر الفرعي للتطبيق.',
       confirmTitle: 'هل تغيّر مربعات هذا الجهاز؟', applying: 'حُفظ. جارٍ التطبيق في Apple Home…',
+      tvVolTitle: 'شريط مستوى الصوت', tvVolNote: 'الصوت مستوى من 0 إلى 100، يظهر مصباحًا باسم «… Volume» حتى يضبطه مشهد أو أتمتة. يتبع ريموت التلفزيون نفسه ما دامت الشاشة تعمل. وإطفاء الشريط كتم للصوت.',
+      tvSeqTitle: 'تسلسل أزرار', tvSeqNote: 'كل تسلسل مفتاح يضغط أزرار الريموت بالترتيب، لمشهد أو أتمتة. افصل الأزرار بفواصل، و«wait 1000» تنتظر ثانية. ولا يُرسل شيء والتلفزيون مطفأ.',
+      tvSeqAdd: 'أضف تسلسلًا', tvSeqName: 'الاسم',
       stabTitle: 'الثبات في آخر 7 أيام', stabSub: 'انقطاعات كل جهاز وزمن رده على الأوامر',
       stabNote: 'يقيسها الجسر على كل جهاز: الانقطاعات التي ظهرت في Apple Home، والتوقفات القصيرة التي لم تظهر، وزمن رد الجهاز على كل أمر.',
       stabDownload: 'تنزيل التقرير', stabPrivacy: 'يسمّي التقرير كل جهاز بنوعه ورقمه وموديله فقط، دون أسماء أو عناوين أو معرّفات، فيمكن إرفاقه ببلاغ على GitHub.',
@@ -1024,6 +1030,11 @@
             <div class="sl-sub"><div class="mb-1">${t('swPick')}</div>
               ${sw('power')}${sw('mute')}${sw('volumeUp', true)}${sw('volumeDown', true)}${sw('channelUp', true)}${sw('channelDown', true)}${sw('playPause', true)}${sw('home', true)}
               <div class="sl-muted mt-2">${t('swGroup')}</div>${shapePick(existing)}</div></div>
+          <div class="sl-opt"><label><input type="checkbox" id="sl-tv-volume" ${existing?.tvVolumeSlider ? 'checked' : ''}>
+              <span><strong>${t('tvVolTitle')}</strong> <span class="sl-pill sl-warn">${T[lang].n.trial}</span><div class="sl-muted">${t('tvVolNote')}</div></span></label></div>
+          <div class="sl-opt"><div><strong>${t('tvSeqTitle')}</strong> <span class="sl-pill sl-warn">${T[lang].n.trial}</span><div class="sl-muted">${t('tvSeqNote')}</div></div>
+            <div id="sl-tv-seqs" class="mt-1">${(existing?.tvSequences ?? []).map((q) => seqRow(q)).join('')}</div>
+            <button type="button" class="btn btn-sm btn-outline-secondary mt-1" id="sl-tv-seq-add">${t('tvSeqAdd')}</button></div>
         </div>
         <div class="sl-muted mt-2">${t('tvNothing')}</div>
         <details class="mt-2"><summary>${t('phTitle')}</summary>
@@ -1093,10 +1104,16 @@
         state.className = 'sl-pill sl-bad'; state.textContent = errorText(err);
       } finally { button.disabled = false; }
     });
+    $('sl-tv-seq-add')?.addEventListener('click', () => { $('sl-tv-seqs').insertAdjacentHTML('beforeend', seqRow({})); wireSeqs(); });
+    wireSeqs();
     $('sl-add-tv')?.addEventListener('click', async () => {
       const entry = { host: p.host, id: p.deviceId, type: 'tv', enabled: true,
         tvMode: $('sl-tv-tile')?.checked ? 'tile' : 'switches',
-        tvSwitches: $('sl-tv-switches-on')?.checked ? [...box.querySelectorAll('[name="sl-tv-switch"]:checked')].map((x) => x.value) : [] };
+        tvSwitches: $('sl-tv-switches-on')?.checked ? [...box.querySelectorAll('[name="sl-tv-switch"]:checked')].map((x) => x.value) : [],
+        tvVolumeSlider: Boolean($('sl-tv-volume')?.checked),
+        // Rows left empty are dropped; the keys are kept as typed and checked by the bridge.
+        tvSequences: [...box.querySelectorAll('.sl-seq')].map((r) => ({ name: r.querySelector('[data-seq="name"]').value.trim(), keys: r.querySelector('[data-seq="keys"]').value.trim() }))
+          .filter((q) => q.name && q.keys) };
       if (p.mac) { entry.mac = p.mac; }
       if (d.model) { entry.model = d.model; }
       entry.name = $('sl-name')?.value.trim() || existing?.name || p.tv.name || 'Samsung TV'; // a known TV is renamed in its card
@@ -2116,6 +2133,16 @@
     $('sl-diag-panel')?.scrollIntoView?.({ block: 'nearest' });
     try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/markdown' })); a.download = name; a.click(); } catch { /* the panel still has the text */ }
   });
+
+  /** One key sequence of a TV: its name, its keys, and a way to take it out. */
+  function seqRow(q) {
+    return `<div class="sl-row sl-seq mt-1"><input type="text" class="form-control" data-seq="name" maxlength="40" placeholder="${t('tvSeqName')}" value="${esc(q.name ?? '')}" style="max-width:9em">
+      <input type="text" class="form-control" data-seq="keys" dir="ltr" placeholder="HOME, RIGHT, RIGHT, ENTER" value="${esc(q.keys ?? '')}">
+      <button type="button" class="btn btn-sm btn-outline-danger sl-mini" data-seq="rm" aria-label="${t('remove')}" title="${t('remove')}">${ICON.close}</button></div>`;
+  }
+  function wireSeqs() {
+    document.querySelectorAll('#sl-tv-seqs [data-seq="rm"]').forEach((b) => { b.onclick = () => b.closest('.sl-seq').remove(); });
+  }
 
   /** A long note shows its first sentence; the rest is one tap away. */
   const longOpen = new Set();

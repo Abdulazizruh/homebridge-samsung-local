@@ -325,6 +325,23 @@
                 "enum": ["power", "mute", "volumeUp", "volumeDown", "channelUp", "channelDown", "playPause", "home"]
               }
             },
+            "tvVolumeSlider": {
+              "title": "Volume slider",
+              "type": "boolean",
+              "description": "A slider for the volume level (0–100), shown as a light so scenes and automations can set it. Read from the TV while its screen is on."
+            },
+            "tvSequences": {
+              "title": "Key sequences",
+              "type": "array",
+              "description": "Each one a switch that presses remote keys in turn, for scenes and automations. Keys are separated by commas; \"wait 1000\" pauses one second.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": { "title": "Name", "type": "string", "maxLength": 40 },
+                  "keys": { "title": "Keys", "type": "string", "placeholder": "HOME, RIGHT, RIGHT, ENTER" }
+                }
+              }
+            },
             "appleRemote": {
               "title": "iPhone remote with keyboard (trial)",
               "type": "boolean",

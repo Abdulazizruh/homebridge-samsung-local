@@ -3,7 +3,7 @@ import { DropLog } from './dropLog.js';
 import { AcAccessory, accessoryName } from './homekit/acAccessory.js';
 import { WasherAccessory } from './homekit/washerAccessory.js';
 import { ApplianceAccessory } from './homekit/applianceAccessory.js';
-import { TvAccessory, switchesOf } from './homekit/tvAccessory.js';
+import { TvAccessory, sequencesOf, switchesOf } from './homekit/tvAccessory.js';
 import { pruneAppleRemote } from './appleRemote/bridge.js';
 import { keepPort } from './homekit/tvPort.js';
 import { describeDevice, familyOf, stableDeviceId } from './capabilities/index.js';
@@ -510,6 +510,8 @@ export class SamsungLocalPlatform {
     const mode = entry.tvMode === 'switches' ? 'switches' : 'tile';
     const name = String(entry.name || '').trim() || 'Samsung TV';
     const switches = switchesOf(entry);
+    const sequences = sequencesOf(entry);
+    const volumeSlider = entry.tvVolumeSlider === true;
     const mark = (acc) => {
       acc.context.deviceId = entry.id;
       acc.context.kind = 'tv';
@@ -523,7 +525,7 @@ export class SamsungLocalPlatform {
     // The switches chosen for automations: one accessory inside the bridge, kept by Homebridge between starts.
     let switchAccessory = null;
     let fresh = false;
-    if (switches.length) {
+    if (switches.length || sequences.length || volumeSlider) {
       const uuid = this.api.hap.uuid.generate(UUID_NAMESPACE + entry.id);
       switchAccessory = this.cached.get(uuid);
       fresh = !switchAccessory;
@@ -537,7 +539,7 @@ export class SamsungLocalPlatform {
     }
     const tokens = readJson(this.paths.tvTokens) ?? {};
     const handler = new TvAccessory({
-      api: this.api, log: this.log, accessory, switchAccessory, switches, name, entry, token: tokens[entry.id] ?? null,
+      api: this.api, log: this.log, accessory, switchAccessory, switches, volumeSlider, sequences, name, entry, token: tokens[entry.id] ?? null,
       saveToken: (token) => {
         try {
           writeJson(this.paths.tvTokens, { ...(readJson(this.paths.tvTokens) ?? {}), [entry.id]: token });
@@ -588,7 +590,7 @@ export class SamsungLocalPlatform {
     }
     if (switchAccessory && fresh) {
       this.api.registerPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [switchAccessory]);
-      this.log.info(`Added "${name}" (TV switches: ${switches.join(', ')}).`);
+      this.log.info(`Added "${name}" (TV switches: ${[...switches, ...sequences.map((q) => q.name), ...(volumeSlider ? ['volume slider'] : [])].join(', ')}).`);
     } else if (switchAccessory) {
       this.api.updatePlatformAccessories([switchAccessory]);
     }

@@ -1,4 +1,4 @@
-import { TizenRemote, portOpen, tvInfo, wake } from '../tv/tizenClient.js';
+import { TizenRemote, parseSequence, portOpen, readVolume, tvInfo, wake, writeVolume } from '../tv/tizenClient.js';
 import { AppleRemote } from '../appleRemote/bridge.js';
 
 const POLL_MS = 4000;
@@ -41,6 +41,27 @@ export const TV_SWITCHES = [
   { key: 'home', suffix: 'Home', code: 'KEY_HOME', label: 'home' },
 ];
 const OLD_SWITCHES = ['power', 'mute', 'volumeUp', 'volumeDown']; // what "switches" meant before they could be chosen
+/** A pause between the keys of a sequence when none is written: the TV needs it to follow. */
+const SEQUENCE_GAP_MS = 400;
+
+/**
+ * The key sequences one TV entry asks for, each a momentary switch for scenes and automations:
+ * [{ subtype, name, steps }]. A sequence with no valid key is left out; names are kept unique.
+ */
+export function sequencesOf(entry) {
+  const list = Array.isArray(entry?.tvSequences) ? entry.tvSequences : [];
+  const seen = new Set();
+  return list.map((x) => {
+    const name = String(x?.name ?? '').trim().slice(0, 40);
+    const steps = parseSequence(Array.isArray(x?.keys) ? x.keys.join(',') : x?.keys);
+    const slug = name.toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g, '-').replace(/^-|-$/g, '');
+    if (!name || !slug || seen.has(slug) || !steps.some((st) => st.key)) {
+      return null;
+    }
+    seen.add(slug);
+    return { subtype: `seq-${slug}`, name, steps };
+  }).filter(Boolean);
+}
 
 /** The switches one TV entry asks for. An entry from before the choice existed keeps what it had. */
 export function switchesOf(entry) {
@@ -62,7 +83,7 @@ export class TvAccessory {
    * chosen switches (or null). A TV can have either, both, or neither: with the iPhone
    * remote alone it has nothing in Apple Home.
    */
-  constructor({ api, log, accessory = null, switchAccessory = null, switches = [], name = null, entry, token, saveToken, ports = {}, pollMs = POLL_MS,
+  constructor({ api, log, accessory = null, switchAccessory = null, switches = [], volumeSlider = false, sequences = [], volumeOptions = {}, name = null, entry, token, saveToken, ports = {}, pollMs = POLL_MS,
     reportsPower = false, onReportsPower = null, screenPortSeen = false, onScreenPortSeen = null, pointer = null, onPointer = null, onAllowed = null }) {
     this.api = api;
     this.hap = api.hap;
@@ -70,6 +91,10 @@ export class TvAccessory {
     this.accessory = accessory;
     this.switchAccessory = switchAccessory;
     this.switches = switches;
+    this.volumeSlider = Boolean(volumeSlider); // a slider for the volume level, for scenes and automations
+    this.sequences = sequences; // switches that press several keys in turn
+    this.volume = null; // 0–100, read from the TV while its screen is on
+    this.volumeOptions = volumeOptions; // test seam: how the renderer is reached
     this.entry = entry;
     this.mode = accessory ? 'tile' : 'switches';
     this.displayName = name ?? (accessory ?? switchAccessory)?.displayName ?? 'Samsung TV';
@@ -303,6 +328,7 @@ export class TvAccessory {
       }
       this.#push();
     }
+    await this.#readVolume();
   }
 
   /**
@@ -525,10 +551,40 @@ export class TvAccessory {
     this.#info(this.switchAccessory);
     const { Service, Characteristic } = this.hap;
     // A switch that was chosen before and is no longer leaves Apple Home.
+    const kept = new Set([...this.switches, ...this.sequences.map((q) => q.subtype)]);
     for (const service of [...this.switchAccessory.services]) {
-      if ((service.UUID === Service.Switch.UUID || service.UUID === Service.Outlet.UUID) && !this.switches.includes(service.subtype)) {
+      if ((service.UUID === Service.Switch.UUID || service.UUID === Service.Outlet.UUID) && !kept.has(service.subtype)) {
+        this.switchAccessory.removeService(service);
+      } else if (service.UUID === Service.Lightbulb.UUID && service.subtype === 'volumeLevel' && !this.volumeSlider) {
         this.switchAccessory.removeService(service);
       }
+    }
+    // Key sequences: momentary, like the single keys. Each key waits for the one before.
+    for (const { subtype, name, steps } of this.sequences) {
+      this.#switch(subtype, name).onGet(() => false).onSet(async (v) => {
+        if (v) {
+          setTimeout(() => this.services.get(subtype)?.updateCharacteristic(Characteristic.On, false), 400).unref?.();
+          // Apple Home gets its answer at once; the keys go on behind it (a sequence with waits takes seconds).
+          this.#sequence(name, steps).catch(() => {});
+        }
+      });
+    }
+    // The volume as a level: a light's brightness is the one slider Apple Home lets a scene set.
+    if (this.volumeSlider) {
+      const name = `${this.displayName} Volume`;
+      const light = this.switchAccessory.getServiceById(Service.Lightbulb, 'volumeLevel')
+        ?? this.switchAccessory.addService(Service.Lightbulb, name, 'volumeLevel');
+      this.#applyName('volumeLevel', light, name);
+      this.services.set('volumeLevel', light);
+      light.getCharacteristic(Characteristic.On).onGet(() => this.on && !this.muted).onSet(async (v) => {
+        // Off is mute, on is sound back; a TV that is off is left alone.
+        if (this.on && Boolean(v) === this.muted) {
+          await this.#press('KEY_MUTE', 'mute');
+          this.muted = !v;
+        }
+        setTimeout(() => this.#push(), 300).unref?.();
+      });
+      light.getCharacteristic(Characteristic.Brightness).onGet(() => this.volume ?? 0).onSet(async (v) => this.#setVolume(Number(v)));
     }
     for (const { key, suffix, code, label } of TV_SWITCHES.filter((d) => this.switches.includes(d.key))) {
       if (key === 'power') {
@@ -555,6 +611,69 @@ export class TvAccessory {
     }
   }
 
+  /** Press the keys of a sequence in turn; a wait step pauses; nothing is sent while the TV is off. */
+  async #sequence(name, steps) {
+    if (!(await this.#canTake())) {
+      this.#notSent(name);
+      return;
+    }
+    let first = true;
+    for (const step of steps) {
+      if (step.wait) {
+        await new Promise((r) => setTimeout(r, step.wait));
+        first = true; // a written wait replaces the usual gap
+        continue;
+      }
+      if (!first) {
+        await new Promise((r) => setTimeout(r, SEQUENCE_GAP_MS));
+      }
+      first = false;
+      try {
+        await this.#key(step.key);
+      } catch (err) {
+        this.#failed(name, err);
+        return;
+      }
+    }
+    this.log.info(`[${this.displayName}] sequence "${name}" sent: ${steps.map((st) => (st.wait ? `wait ${st.wait}` : st.key.slice(4))).join(', ')}.`);
+  }
+
+  /** The volume set to a level from the slider; read back at the next round. */
+  async #setVolume(level) {
+    if (!this.on) {
+      this.#notSent('volume');
+      setTimeout(() => this.#push(), 300).unref?.();
+      return;
+    }
+    try {
+      await writeVolume(this.entry.host, level, this.volumeOptions);
+      this.volume = Math.round(level);
+    } catch (err) {
+      this.#failed('volume', err);
+      const { HapStatusError, HAPStatus } = this.hap;
+      throw new HapStatusError(HAPStatus.SERVICE_COMMUNICATION_FAILURE);
+    }
+  }
+
+  /** While the screen is on, the volume and mute as the TV has them (its own remote changes them too). */
+  async #readVolume() {
+    if (!this.volumeSlider || !this.on) {
+      return;
+    }
+    const now = await readVolume(this.entry.host, this.volumeOptions);
+    if (!now) {
+      return;
+    }
+    const changed = now.level !== this.volume || (now.muted !== null && now.muted !== this.muted);
+    this.volume = now.level;
+    if (now.muted !== null) {
+      this.muted = now.muted;
+    }
+    if (changed) {
+      this.#push();
+    }
+  }
+
   #info(accessory = this.accessory) {
     const { Service, Characteristic } = this.hap;
     accessory?.getService(Service.AccessoryInformation)
@@ -569,5 +688,12 @@ export class TvAccessory {
     this.services.get('speaker')?.updateCharacteristic(Characteristic.Mute, this.muted);
     this.services.get('power')?.updateCharacteristic(Characteristic.On, this.on);
     this.services.get('mute')?.updateCharacteristic(Characteristic.On, this.muted);
+    const level = this.services.get('volumeLevel');
+    if (level) {
+      level.updateCharacteristic(Characteristic.On, this.on && !this.muted);
+      if (this.volume !== null) {
+        level.updateCharacteristic(Characteristic.Brightness, this.volume);
+      }
+    }
   }
 }
