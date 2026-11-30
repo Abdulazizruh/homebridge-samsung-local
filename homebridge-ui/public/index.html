@@ -303,7 +303,7 @@
       showInHome: 'Shown in HomeKit', add: 'Add to configuration', update: 'Update configuration',
       followed: 'Address changed, followed automatically:', err_not_found: 'No appliance with this MAC address was found on the local network. Check that it is on and on the same network.',
       saved: 'Saved. Restart the child bridge to apply.',
-      confirmTitle: 'Change the tiles of this appliance?', shapeAtRestart: 'The new switch look follows at the next restart.', willAdd: 'added', willRemove: 'removed',
+      confirmTitle: 'Change the tiles of this appliance?', applying: 'Saved. Applying in Apple Home…', didAdd: 'added', didRemove: 'removed', notConfirmed: 'Saved, but the bridge has not confirmed it yet. If the tiles do not change in a minute, restart the child bridge.', shapeAtRestart: 'The new switch look follows at the next restart.', willAdd: 'added', willRemove: 'removed',
       removeWarn: 'A tile removed leaves its room and the automations that use it; adding it back makes a new tile.',
       appliesNow: 'Applied at once: no restart.', appliesRestart: 'Applied when the child bridge restarts.',
       confirmApply: 'Apply', appliedNow: 'Applied in Apple Home: no restart needed.', nameAtRestart: 'The new name follows at the next restart.',
@@ -481,7 +481,7 @@
       showInHome: 'ما يظهر في HomeKit', add: 'أضف إلى الإعدادات', update: 'حدّث الإعدادات',
       followed: 'تغيّر العنوان وتُوبع تلقائيًا:', err_not_found: 'لم يُعثر على جهاز بهذا العنوان الفيزيائي في الشبكة المحلية. تأكد أنه يعمل وعلى الشبكة نفسها.',
       saved: 'تم الحفظ. أعد تشغيل الجسر الفرعي للتطبيق.',
-      confirmTitle: 'هل تغيّر مربعات هذا الجهاز؟', shapeAtRestart: 'وشكل المفاتيح الجديد يظهر بعد إعادة التشغيل القادمة.', willAdd: 'يُضاف', willRemove: 'يُحذف',
+      confirmTitle: 'هل تغيّر مربعات هذا الجهاز؟', applying: 'حُفظ. جارٍ التطبيق في Apple Home…', didAdd: 'أُضيف', didRemove: 'حُذف', notConfirmed: 'حُفظ، لكن الجسر لم يؤكد التطبيق بعد. إذا لم تتغير المربعات خلال دقيقة فأعد تشغيل الجسر الفرعي.', shapeAtRestart: 'وشكل المفاتيح الجديد يظهر بعد إعادة التشغيل القادمة.', willAdd: 'يُضاف', willRemove: 'يُحذف',
       removeWarn: 'المربع المحذوف تذهب معه غرفته والأتمتة التي تستخدمه، وإعادته تنشئ مربعًا جديدًا.',
       appliesNow: 'يُطبّق فورًا دون إعادة تشغيل.', appliesRestart: 'يُطبّق بعد إعادة تشغيل الجسر الفرعي.',
       confirmApply: 'طبّق', appliedNow: 'طُبّق في Apple Home، ولا يحتاج إعادة تشغيل.', nameAtRestart: 'والاسم الجديد يظهر بعد إعادة التشغيل القادمة.',
@@ -1165,7 +1165,24 @@
         } else { config.devices.push(entry); }
       }, !(tilesChanged && status.liveOptions));
       if (tilesChanged && status.liveOptions) {
-        homebridge.toast.success(renamed || shapeChanged ? `${t('appliedNow')} ${t(renamed ? 'nameAtRestart' : 'shapeAtRestart')}` : t('appliedNow'));
+        // Saved is not applied: the bridge reads the saved settings within a few seconds and says what it
+        // did. Only then does the page say it is in Apple Home; without an answer it says so plainly.
+        const savedAt = Date.now();
+        homebridge.toast.info(t('applying'));
+        let did = null;
+        for (let i = 0; i < 10 && !did; i += 1) {
+          await new Promise((r) => setTimeout(r, 1000));
+          try { const now = await homebridge.request('/status'); status = now; } catch { /* asked again */ }
+          if ((status.applied?.at ?? 0) >= savedAt - 500) { did = status.applied.devices?.[p.deviceId] ?? { added: [], removed: [] }; }
+        }
+        const join = (list) => list.map(esc).join(lang === 'ar' ? '، ' : ', ');
+        if (did) {
+          const what = [did.added?.length ? `${t('didAdd')}: ${join(did.added)}` : '', did.removed?.length ? `${t('didRemove')}: ${join(did.removed)}` : ''].filter(Boolean).join(' · ');
+          homebridge.toast.success(`${t('appliedNow')}${what ? ` ${what}.` : ''}${renamed || shapeChanged ? ` ${t(renamed ? 'nameAtRestart' : 'shapeAtRestart')}` : ''}`);
+        } else {
+          homebridge.toast.warning(t('notConfirmed'));
+        }
+        render();
       }
     });
   }

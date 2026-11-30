@@ -4,14 +4,22 @@ Versions follow [Semantic Versioning](https://semver.org/). Releases are publish
 
 ## 1.11.1
 
-The connected count at the top of the settings says what it counts. Nothing to set, and your settings are kept.
+The settings page waits for the bridge before it says a change is in Apple Home, the log shows each part of a slow command, and the count at the top says what it counts. Nothing to set, and your settings are kept.
+
+- **"Applied" only once the bridge says so.** 1.11.0 said a tile change was in Apple Home as soon as it was saved, while the bridge applies it a few seconds later. Now the page says "Saved. Applying in Apple Home…", waits for the bridge's own answer, and then says what was added and removed; with no answer within ten seconds it says so, and that a restart of the child bridge applies it.
+- **Every part of a slow command in the log**: "sent: power on (0.7 s; waited 2.0 s; checked 3.1 s; 5.8 s in all)": the appliance's answer, the wait for its turn, the check of a 4.00 answer against the next reading, and the total. A quick command still reads "(0.7 s)".
+- **More tests of use in a row**: switching on, dragging the speed to 0 and then switching off; options changed while readings keep coming; the link dropping and coming back.
 
 - **"Home appliances: 6 of 6 connected".** The count at the top covers air conditioners, washers and other appliances; TVs are not in it, since a TV's line ("linked to Homebridge") says whether it allows the plugin, not whether it is on now. With TVs on the page the plain "6 of 6 connected" read as if some were missing.
 - **Works the same with either engine**, Python or JavaScript.
 
 **بالعربية**
 
-عدد الأجهزة المتصلة أعلى صفحة الإعدادات يذكر ما يعدّه. لا تحتاج إعداد شيء، وتبقى إعداداتك كما هي.
+تنتظر صفحة الإعدادات تأكيد الجسر قبل أن تقول إن التغيير صار في Apple Home، ويذكر السجل كل جزء من الأمر البطيء، والعدد في الأعلى يذكر ما يعدّه. لا تحتاج إعداد شيء، وتبقى إعداداتك كما هي.
+
+- **«طُبّق» بعد تأكيد الجسر فقط.** كان 1.11.0 يقول إن تغيير المربعات صار في Apple Home فور الحفظ، والجسر يطبّقه بعد ثوانٍ. الآن تقول الصفحة «حُفظ. جارٍ التطبيق في Apple Home…»، وتنتظر رد الجسر نفسه، ثم تذكر ما أُضيف وما حُذف. وإذا لم يرد خلال عشر ثوانٍ تقول ذلك، وأن إعادة تشغيل الجسر الفرعي تطبّقه.
+- **كل جزء من الأمر البطيء في السجل**: «sent: power on (0.7 s; waited 2.0 s; checked 3.1 s; 5.8 s in all)»: رد الجهاز، وانتظار الدور، والتحقق من رد 4.00 بالقراءة التالية، والمجموع. والأمر السريع يبقى «(0.7 s)».
+- **اختبارات أكثر للاستخدام المتتابع**: التشغيل ثم سحب السرعة إلى صفر ثم الإطفاء، وتغيير الخيارات والقراءات مستمرة، وانقطاع الاتصال ثم عودته.
 
 - **«الأجهزة المنزلية: 6 من 6 متصلة».** العدد في الأعلى يشمل المكيفات والغسالات وباقي الأجهزة، ولا يدخل فيه التلفزيون، لأن سطره («مرتبط بـ Homebridge») يذكر هل يسمح للبلقن، وليس هل هو يعمل الآن. ومع ظهور التلفزيونات في الصفحة كانت عبارة «6 من 6 متصل» توحي بأن بعض الأجهزة ناقصة.
 - **يعمل بالطريقة نفسها مع المحركين** Python وJavaScript.

@@ -116,6 +116,7 @@ export class SamsungLocalPlatform {
     }
     const saved = Array.isArray(block.devices) ? block.devices : [];
     let later = false;
+    const done = {};
     for (const [deviceId, device] of this.devices) {
       const next = saved.find((d) => d && d.id === deviceId);
       if (!next) {
@@ -150,12 +151,17 @@ export class SamsungLocalPlatform {
         }
       }
       this.api.updatePlatformAccessories([device.accessory]);
+      done[deviceId] = { added, removed };
       const said = [added.length ? `added ${added.join(', ')}` : '', removed.length ? `removed ${removed.join(', ')}` : ''].filter(Boolean).join('; ');
       this.log.info(`[${device.entry.name ?? deviceId}] options applied without a restart${said ? `: ${said}` : ''}.`);
     }
     if (saved.some((d) => d?.id && !this.devices.has(d.id) && d.enabled !== false && d.type !== 'tv')) {
       later = true; // a new appliance: at the next start
     }
+    try {
+      // The settings page waits for this before it says the change is in Apple Home.
+      writeJson(this.paths.applied, { at: Date.now(), devices: done, later });
+    } catch { /* the page then says it could not confirm */ }
     if (later && !this.saidLater) {
       this.saidLater = true;
       this.log.info('Some of the saved changes (appliances added or removed, names, a switch shape, TV options) apply at the next restart of this bridge.');

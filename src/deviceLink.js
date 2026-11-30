@@ -339,8 +339,9 @@ export class DeviceLink extends EventEmitter {
    * acknowledged, and the queue is capped so a stuck appliance is never flooded. `stale` is asked
    * when the command's turn comes: a command overtaken while it waited (a slider dragged over three
    * speeds) is dropped, so only the last value reaches the appliance, with one beep. Resolves with
-   * 'stale' then, else with { waitMs, answerMs }: how long it waited its turn, and how long the
-   * appliance took to answer, kept apart so a slow moment shows where the time went.
+   * 'stale' then, else with { waitMs, answerMs, checkMs }: how long it waited its turn, how long the
+   * appliance took to answer, and how long a 4.00 answer was checked against the next reading, kept
+   * apart so a slow moment shows where the time went.
    */
   send(writes, { stale } = {}) {
     if (!writes?.length) {
@@ -367,6 +368,7 @@ export class DeviceLink extends EventEmitter {
       }
       const waitMs = Date.now() - askedAt;
       let answerMs = 0;
+      let checkMs = 0; // after a 4.00 answer: the wait for the reading that shows whether it was carried out
       for (const write of writes) {
         let result;
         let started = Date.now();
@@ -381,7 +383,9 @@ export class DeviceLink extends EventEmitter {
             // awaited first; the command is sent once more only when that
             // reading does not show it. No extra question goes to the appliance.
             this.overtakenCheck = false;
+            const checkStarted = Date.now();
             const carried = await this.#carriedOut(write, Date.now() - started);
+            checkMs += Date.now() - checkStarted;
             if (carried !== false) {
               result = { ...result, accepted: true };
               this.emit(carried ? 'confirmed' : 'unread', write.path.join('/'), this.overtakenCheck);
@@ -409,7 +413,7 @@ export class DeviceLink extends EventEmitter {
         }
       }
       this.#timed(answerMs);
-      return { waitMs, answerMs };
+      return { waitMs, answerMs, checkMs };
     });
     this.queue = job.catch(() => {}).finally(() => {
       this.queued -= 1;

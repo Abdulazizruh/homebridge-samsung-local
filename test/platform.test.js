@@ -1385,6 +1385,8 @@ test('options saved while the bridge runs: an air conditioner gets or loses the 
   await waitFor(() => handler.services.has('beep'), 3000);
   assert.ok(accessory.services.some((s) => s.subtype === 'sl-beep'), 'the tile is on the accessory Apple Home sees');
   assert.ok(quietLog.lines.some(([, m]) => /\[Test AC\] options applied without a restart: added Beep\./.test(m)), JSON.stringify(quietLog.lines));
+  const applied = JSON.parse(fsm.readFileSync(p.join(storage, 'samsung-local', 'applied.json'), 'utf8'));
+  assert.deepEqual(applied.devices[DI], { added: ['Beep'], removed: [] }, 'the settings page can tell it was applied');
   if (api.updated) { assert.ok(api.updated.length > updates, 'the cache is saved'); }
   await new Promise((r) => setTimeout(r, 50));
   block.devices[0].features = { beep: false };

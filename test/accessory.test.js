@@ -671,6 +671,50 @@ test('Swing L-R pressed while the unit is off switches it on, one command, and s
 test('the sent line gives the appliance answer time, and the wait for its turn only when there was one', async () => {
   const { timing } = await import('../src/homekit/acAccessory.js');
   assert.equal(timing({ waitMs: 10, answerMs: 700 }, 720), '0.7 s');
-  assert.equal(timing({ waitMs: 2000, answerMs: 700 }, 2700), '0.7 s; waited 2.0 s');
+  assert.equal(timing({ waitMs: 2000, answerMs: 700 }, 2700), '0.7 s; waited 2.0 s; 2.7 s in all');
+  assert.equal(timing({ waitMs: 0, answerMs: 700, checkMs: 3100 }, 3800), '0.7 s; checked 3.1 s; 3.8 s in all');
   assert.equal(timing(undefined, 900), '0.9 s');
+});
+
+test('in a row: switch on, drag the speed to 0, then a real off after the window switches off', async (t) => {
+  const saved = AcAccessory.dragMs;
+  AcAccessory.dragMs = 150;
+  t.after(() => { AcAccessory.dragMs = saved; });
+  const { link, set, C } = cooler({ on: false });
+  await set('heaterCooler', C.Active, 1);
+  await set('heaterCooler', C.RotationSpeed, 0);
+  await new Promise((r) => setTimeout(r, 250)); // past the window
+  link.sent.length = 0;
+  await set('heaterCooler', C.Active, 0);
+  assert.deepEqual(link.sent.map((w) => [w.path.join('/'), Object.values(w.body)[0]]), [['power/vs/0', 'Off']]);
+});
+
+test('options changed while readings keep coming: each tile once, and readings still reach it', async () => {
+  const { handler, link, accessory, C } = cooler();
+  for (let i = 0; i < 3; i += 1) {
+    handler.applyFeatures({ beep: i % 2 === 0 });
+    link.report();
+  }
+  handler.applyFeatures({ beep: true });
+  link.report();
+  const subtypes = accessory.services.map((s) => s.subtype).filter(Boolean);
+  assert.equal(new Set(subtypes).size, subtypes.length, 'no tile twice');
+  assert.ok(handler.services.has('beep'));
+  link.resources['/power/vs/0']['x.com.samsung.da.power'] = 'Off';
+  link.report();
+  assert.equal(handler.services.get('heaterCooler').getCharacteristic(C.Active).value, 0, 'the next reading is shown');
+});
+
+test('the link drops and comes back: a tap meanwhile fails at once, and the next one after it works', async () => {
+  const { link, set, svc, C } = cooler();
+  link.setOnline(false);
+  const started = Date.now();
+  await assert.rejects(set('heaterCooler', C.CoolingThresholdTemperature, 22));
+  assert.ok(Date.now() - started < 1000, 'answered at once, not left hanging');
+  link.setOnline(true);
+  link.report();
+  link.sent.length = 0;
+  await set('heaterCooler', C.CoolingThresholdTemperature, 22);
+  assert.equal(link.sent.length, 1, 'one command, sent');
+  assert.equal(svc('heaterCooler').getCharacteristic(C.CoolingThresholdTemperature).value, 22);
 });

@@ -33,6 +33,8 @@ export function pluginPaths(homebridgeStoragePath) {
     smartthings: path.join(root, 'smartthings.json'),
     // Written every half minute while this plugin's bridge runs, removed when it stops.
     running: path.join(root, 'running.json'),
+    // What the running bridge did with the last settings saved: the settings page waits for it.
+    applied: path.join(root, 'applied.json'),
   };
 }
 

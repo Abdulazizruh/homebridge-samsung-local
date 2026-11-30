@@ -59,13 +59,20 @@ const CONFIRM_MS = 12000; // after this an unconfirmed write is reported and dro
 const QUICK_REPLY_MS = 150;
 const PRESET_FEATURES = ['windFree', 'fast', 'quiet', 'sleep', 'smart', 'comfort', 'twoStep', 'motionDirect', 'motionIndirect'];
 
-/** "0.7 s", or "0.7 s; waited 2.0 s" when the command waited its turn for 0.3 s or more. */
+/**
+ * "0.7 s": the appliance's answer. When more went into it, each part and the total:
+ * "0.7 s; waited 2.0 s; checked 3.1 s; 5.8 s in all" (waited its turn, checked a 4.00 answer).
+ */
 export function timing(result, totalMs) {
   const s = (ms) => `${(ms / 1000).toFixed(1)} s`;
   if (!result || typeof result !== 'object' || !Number.isFinite(result.answerMs)) {
     return s(totalMs);
   }
-  return result.waitMs >= 300 ? `${s(result.answerMs)}; waited ${s(result.waitMs)}` : s(result.answerMs);
+  const parts = [s(result.answerMs)];
+  if (result.waitMs >= 300) { parts.push(`waited ${s(result.waitMs)}`); }
+  if (result.checkMs > 0) { parts.push(`checked ${s(result.checkMs)}`); }
+  if (parts.length > 1) { parts.push(`${s(totalMs)} in all`); }
+  return parts.join('; ');
 }
 
 /** What a remote changes: compared before and after a dropped power command. */
