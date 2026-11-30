@@ -345,12 +345,12 @@ test('a name given in the Home app survives restarts and settings changes', asyn
   const cachedAccessory = first.api.registered[0].accessory;
   const C = first.api.hap.Characteristic;
   // What the Home app does when the user renames the tile.
-  first.platform.devices.get(DI).handler.services.get('thermostat').getCharacteristic(C.ConfiguredName).updateValue('غرفة ليلى');
+  first.platform.devices.get(DI).handler.services.get('thermostat').getCharacteristic(C.ConfiguredName).updateValue('غرفة النوم');
   await first.platform.stop();
   for (const name of ['Bedroom AC Local', 'Bedroom AC', 'Something else']) {
     const next = await boot({ storage, devices: [ac('10.0.0.5')], config: { devices: [{ host: '10.0.0.5', id: DI, name }] }, cached: [cachedAccessory] });
     await online(next.platform);
-    assert.equal(next.platform.devices.get(DI).handler.services.get('thermostat').getCharacteristic(C.ConfiguredName).value, 'غرفة ليلى', name);
+    assert.equal(next.platform.devices.get(DI).handler.services.get('thermostat').getCharacteristic(C.ConfiguredName).value, 'غرفة النوم', name);
     await next.platform.stop();
   }
 });
