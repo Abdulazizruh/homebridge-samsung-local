@@ -2,6 +2,24 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.11.0
+
+The settings page opens on your appliances, and an air conditioner's tiles change without a restart, once you confirm. Nothing to set, and your settings are kept.
+
+- **Air conditioner options apply at once.** Tick or untick a tile in an air conditioner's options and press Update configuration: the page lists what will be added and what removed, and nothing changes until you press Apply. The running bridge then adds or removes the tiles in Apple Home straight away, and the log says which. A tile removed leaves its room and the automations that use it, which the question says. Names, appliances added or removed, washer and TV options, the engine and the air conditioner look still apply at the next restart; the log says so once when such a change is saved.
+- **The page opens on the appliances once everything is set up.** Each row says what the appliance is doing now (on, its mode and set temperature, or off) in place of "connected". Adding an appliance, general settings, the engine and delete fold to one line each with what they hold now, and open with a tap; one in use (an address being read, a scan) stays open. Before setup is complete, the page keeps the order of the steps.
+- **Long notes show their first sentence**, with "more" for the rest.
+- **Works the same with either engine**, Python or JavaScript.
+
+**بالعربية**
+
+تفتح صفحة الإعدادات على أجهزتك، وتتغير مربعات المكيف دون إعادة تشغيل بعد تأكيدك. لا تحتاج إعداد شيء، وتبقى إعداداتك كما هي.
+
+- **خيارات المكيف تُطبّق فورًا.** فعّل مربعًا أو ألغِه في خيارات المكيف واضغط «حدّث الإعدادات»: تعرض الصفحة ما سيُضاف وما سيُحذف، ولا يتغير شيء حتى تضغط «طبّق». بعدها يضيف الجسر المربعات أو يحذفها في Apple Home مباشرة، ويذكر السجل أيها. المربع المحذوف تذهب معه غرفته والأتمتة التي تستخدمه، والسؤال ينبّه إلى ذلك. أما الأسماء وإضافة الأجهزة أو حذفها وخيارات الغسالة والتلفزيون والمحرك وشكل المكيف فتُطبّق بعد إعادة التشغيل القادمة، ويذكر السجل ذلك مرة عند حفظ تغيير منها.
+- **تفتح الصفحة على الأجهزة بعد اكتمال الإعداد.** كل صف يذكر ما يفعله الجهاز الآن (يعمل مع الوضع والحرارة المضبوطة، أو مطفأ) بدل «متصل». وتُطوى إضافة جهاز والإعدادات العامة والمحرك والحذف في سطر واحد لكل منها يلخص ما فيها، ويُفتح بضغطة، ويبقى مفتوحًا ما هو قيد الاستخدام (قراءة عنوان أو مسح). وقبل اكتمال الإعداد تبقى الصفحة بترتيب الخطوات.
+- **الشروح الطويلة تعرض جملتها الأولى**، و«المزيد» لباقيها.
+- **يعمل بالطريقة نفسها مع المحركين** Python وJavaScript.
+
 ## 1.10.9
 
 Fixes from a full review, and figures to decide the next timings on. Nothing to set, and your settings are kept.

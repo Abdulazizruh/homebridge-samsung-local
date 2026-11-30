@@ -1361,3 +1361,35 @@ test('the daily line says how many files the plugin wrote, by kind, then counts 
   assert.match(line, /files written in the last 2\.0 h: 4 \(2 an hour; readings 2, running check 1, other 1;/);
   assert.equal(diskWrites.readings + diskWrites.heartbeat + diskWrites.other, 0);
 });
+
+test('options saved while the bridge runs: an air conditioner gets or loses the tiles at once, no restart', async (t) => {
+  const fsm = await import('node:fs');
+  const p = await import('node:path');
+  const storage = tmpDir();
+  const configPath = p.join(storage, 'config.json');
+  const block = { platform: PLATFORM_NAME, name: 'Samsung Local', acStyle: 'thermostat', devices: [{ host: '10.0.0.5', id: DI, name: 'Test AC', features: { beep: false } }] };
+  fsm.writeFileSync(configPath, JSON.stringify({ platforms: [block] }));
+  const saved = SamsungLocalPlatform.configWatchMs;
+  SamsungLocalPlatform.configWatchMs = 40;
+  t.after(() => { SamsungLocalPlatform.configWatchMs = saved; });
+  const { platform, api } = await boot({ storage, devices: [ac('10.0.0.5')], config: block, overrides: { configPath } });
+  t.after(() => platform.stop());
+  await online(platform);
+  const { handler, accessory } = platform.devices.get(DI);
+  assert.ok(!handler.services.has('beep'));
+  const updates = api.updated?.length ?? 0;
+  quietLog.lines.length = 0;
+  await new Promise((r) => setTimeout(r, 50)); // a later modification time than the first write
+  block.devices[0].features = { beep: true };
+  fsm.writeFileSync(configPath, JSON.stringify({ platforms: [block] }));
+  await waitFor(() => handler.services.has('beep'), 3000);
+  assert.ok(accessory.services.some((s) => s.subtype === 'sl-beep'), 'the tile is on the accessory Apple Home sees');
+  assert.ok(quietLog.lines.some(([, m]) => /\[Test AC\] options applied without a restart: added Beep\./.test(m)), JSON.stringify(quietLog.lines));
+  if (api.updated) { assert.ok(api.updated.length > updates, 'the cache is saved'); }
+  await new Promise((r) => setTimeout(r, 50));
+  block.devices[0].features = { beep: false };
+  block.devices[0].name = 'New name';
+  fsm.writeFileSync(configPath, JSON.stringify({ platforms: [block] }));
+  await waitFor(() => !handler.services.has('beep'), 3000);
+  await waitFor(() => quietLog.lines.some(([, m]) => /apply at the next restart/.test(m)), 3000);
+});

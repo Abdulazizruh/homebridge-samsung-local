@@ -72,6 +72,16 @@
   .sl-link { display: inline-flex; align-items: center; gap: 4px; } .sl-link svg { width: 14px; height: 14px; flex: none; }
   .sl-src-prev { background: #d9f0de; } .sl-src-legacy { background: #e5dcf5; } .sl-src-device { background: #e7f0ff; } .sl-src-new { background: rgba(128,128,128,.12); }
   .sl-now { background: #e7f0ff; color: #0b57b0; }
+  .sl-confirm { border: 2px solid #ffc107; border-radius: 10px; padding: 10px 12px; margin-top: 10px; background: rgba(255,193,7,.08); display: grid; gap: 6px; }
+  .sl-more { border: 0; background: none; padding: 0; color: #0d6efd; font-size: inherit; }
+  .sl-fold-head { display: none; }
+  .sl-settled .sl-foldable > .sl-fold-head { display: flex; width: 100%; align-items: center; gap: 10px; background: none; border: 0; padding: 0; color: inherit; text-align: start; }
+  .sl-settled .sl-foldable > .sl-fold-head strong { display: block; font-size: 1rem; }
+  .sl-settled .sl-foldable > .sl-fold-head small { display: block; opacity: .72; }
+  .sl-settled .sl-foldable > .sl-fold-head svg { width: 18px; height: 18px; margin-inline-start: auto; flex: none; opacity: .6; }
+  .sl-settled .sl-foldable > h6 { display: none; }
+  .sl-settled .sl-foldable:not(.sl-shut) > .sl-fold-head { margin-bottom: 10px; }
+  .sl-settled .sl-foldable.sl-shut > :not(.sl-fold-head) { display: none !important; }
   .sl-plus { display: none; } .sl-wrap:has(#sl-tv-tile:checked) .sl-plus { display: inline; }
   .sl-sw { display: flex; align-items: center; gap: 8px; padding: 6px 2px; margin: 0; border-bottom: 1px solid rgba(128,128,128,.15); cursor: pointer; }
   .sl-swbox:not(:has(#sl-tv-switches-on:checked)) .sl-swlist { display: none; }
@@ -136,7 +146,7 @@
   <div class="sl-badges" id="sl-badges"></div>
 
   <div class="sl-card" id="sl-steps"></div>
-  <div class="sl-card" id="sl-engine-card">
+  <div class="sl-card sl-foldable" id="sl-engine-card">
     <h6 data-t="engine"></h6>
     <select class="form-control sl-pick" id="sl-engine">
       <option value="" data-t="engineChoose"></option>
@@ -148,7 +158,7 @@
   </div>
   <div class="sl-card" id="sl-runtime"></div>
 
-  <div class="sl-card">
+  <div class="sl-card sl-foldable" id="sl-add-card">
     <h6 data-t="addTitle"></h6>
     <div class="sl-muted" data-t="addIntro"></div>
     <details class="sl-way sl-st" id="sl-st">
@@ -197,13 +207,13 @@
     </div>
   </div>
 
-  <div class="sl-card">
+  <div class="sl-card" id="sl-devices-card">
     <h6 data-t="devicesTitle"></h6>
     <div id="sl-devices"></div>
   </div>
 
   <div class="sl-card" id="sl-next" hidden></div>
-  <div class="sl-card">
+  <div class="sl-card sl-foldable" id="sl-general-card">
     <h6 data-t="generalTitle"></h6>
     <div class="sl-row">
       <label class="mb-0" data-t="pollInterval"></label>
@@ -227,7 +237,7 @@
 
   </div>
 
-  <div class="sl-card sl-danger">
+  <div class="sl-card sl-danger sl-foldable" id="sl-wipe-card">
     <h6 data-t="wipeTitle"></h6>
     <ul class="mb-2" id="sl-wipe-list"></ul>
     <div class="sl-row">
@@ -292,7 +302,12 @@
       ctlTitle: 'Control (trial)', ctlNote: '<ul class="mb-0"><li>Off by default. Each ticked control appears in Apple Home as a switch. A control with several values (spin, rinse, water) is a group of switches named after the washer\'s own values: the one that is on is the current value, and switching another on chooses it.</li><li>Each group is an accessory of its own; in Apple Home, "Show as Single Tile" keeps its switches together.</li><li>Using a switch sends its command to the washer. The log shows what was sent, what the washer answered and what it reports afterwards.</li><li>Models differ: if a control does nothing on yours after you tick it, come back here and untick it.</li><li>A washer may refuse commands until remote control is switched on at its panel.</li><li>The run switch can start a cycle: tick it only when that is what you want.</li></ul>',
       showInHome: 'Shown in HomeKit', add: 'Add to configuration', update: 'Update configuration',
       followed: 'Address changed, followed automatically:', err_not_found: 'No appliance with this MAC address was found on the local network. Check that it is on and on the same network.',
-      saved: 'Saved. Restart the child bridge to apply.', remove: 'Remove', options: 'Options', enabled: 'On', rename: 'Rename', saveName: 'Save name', cancel: 'Cancel', found: 'Found', reportsTitle: 'What the appliance reports', removeConfirm: 'Press again to remove', diagnostics: 'Diagnostics', changeIp: 'Change IP', configure: 'Configuration',
+      saved: 'Saved. Restart the child bridge to apply.',
+      confirmTitle: 'Change the tiles of this air conditioner?', willAdd: 'added', willRemove: 'removed',
+      removeWarn: 'A tile removed leaves its room and the automations that use it; adding it back makes a new tile.',
+      appliesNow: 'Applied at once: no restart.', appliesRestart: 'Applied when the child bridge restarts.',
+      confirmApply: 'Apply', appliedNow: 'Applied in Apple Home: no restart needed.', nameAtRestart: 'The new name follows at the next restart.',
+      more: 'more', less: 'less', foldAddSub: 'Network scan or an address', foldEngineReady: 'ready', foldEngineNot: 'needs preparing', foldPoll: 'reading every', foldSec: 's', foldStyle: 'Air conditioner look', foldWipeSub: 'Removes this plugin\'s stored files', remove: 'Remove', options: 'Options', enabled: 'On', rename: 'Rename', saveName: 'Save name', cancel: 'Cancel', found: 'Found', reportsTitle: 'What the appliance reports', removeConfirm: 'Press again to remove', diagnostics: 'Diagnostics', changeIp: 'Change IP', configure: 'Configuration',
       online: 'connected', offline: 'not reachable', unknownState: 'not contacted yet',
       thFeature: 'Function / reading', thDevice: 'Appliance', thPlugin: 'Plugin', thWhere: 'Shown in', thNote: 'Value / limits',
       yes: 'yes', no: 'no', unconfirmed: 'reports 0', readOnly: 'read-only', control: 'control',
@@ -465,7 +480,12 @@
       ctlTitle: 'التحكم (تجريبي)', ctlNote: '<ul class="mb-0"><li>مطفأ افتراضيًا. كل تحكم تختاره يظهر في Apple Home كمفتاح. والتحكم الذي له عدة قيم (العصر والشطف والماء) يظهر مجموعة مفاتيح بأسماء قيم الغسالة نفسها: المفعّل منها هو القيمة الحالية، وتشغيل غيره يختاره.</li><li>كل مجموعة جهاز مستقل، وخيار «Show as Single Tile» في Apple Home يجمع مفاتيحها في بلاطة واحدة.</li><li>استعمال المفتاح يرسل أمره إلى الغسالة. السجل يعرض ما أُرسل، وبماذا ردّت الغسالة، وما تعلنه بعد ذلك.</li><li>الموديلات تختلف: إذا لم يعمل تحكم معك بعد تفعيله فارجع إلى هنا وأزل علامته.</li><li>قد ترفض الغسالة الأوامر حتى يُفعَّل التحكم عن بعد من لوحتها.</li><li>مفتاح الدورة قد يبدأ دورة غسيل، فاختره فقط إذا كان هذا ما تريده.</li></ul>',
       showInHome: 'ما يظهر في HomeKit', add: 'أضف إلى الإعدادات', update: 'حدّث الإعدادات',
       followed: 'تغيّر العنوان وتُوبع تلقائيًا:', err_not_found: 'لم يُعثر على جهاز بهذا العنوان الفيزيائي في الشبكة المحلية. تأكد أنه يعمل وعلى الشبكة نفسها.',
-      saved: 'تم الحفظ. أعد تشغيل الجسر الفرعي للتطبيق.', remove: 'حذف', options: 'الخيارات', enabled: 'مفعّل', rename: 'تغيير الاسم', saveName: 'حفظ الاسم', cancel: 'إلغاء', found: 'تم العثور عليه', reportsTitle: 'ما يعلنه الجهاز', removeConfirm: 'اضغط مرة أخرى للحذف', diagnostics: 'التشخيص', changeIp: 'تغيير العنوان', configure: 'الإعدادات',
+      saved: 'تم الحفظ. أعد تشغيل الجسر الفرعي للتطبيق.',
+      confirmTitle: 'هل تغيّر مربعات هذا المكيف؟', willAdd: 'يُضاف', willRemove: 'يُحذف',
+      removeWarn: 'المربع المحذوف تذهب معه غرفته والأتمتة التي تستخدمه، وإعادته تنشئ مربعًا جديدًا.',
+      appliesNow: 'يُطبّق فورًا دون إعادة تشغيل.', appliesRestart: 'يُطبّق بعد إعادة تشغيل الجسر الفرعي.',
+      confirmApply: 'طبّق', appliedNow: 'طُبّق في Apple Home، ولا يحتاج إعادة تشغيل.', nameAtRestart: 'والاسم الجديد يظهر بعد إعادة التشغيل القادمة.',
+      more: 'المزيد', less: 'أقل', foldAddSub: 'مسح الشبكة أو بالعنوان', foldEngineReady: 'جاهز', foldEngineNot: 'يحتاج تجهيزًا', foldPoll: 'القراءة كل', foldSec: 'ث', foldStyle: 'شكل المكيف', foldWipeSub: 'يحذف ملفات هذه الإضافة المحفوظة', remove: 'حذف', options: 'الخيارات', enabled: 'مفعّل', rename: 'تغيير الاسم', saveName: 'حفظ الاسم', cancel: 'إلغاء', found: 'تم العثور عليه', reportsTitle: 'ما يعلنه الجهاز', removeConfirm: 'اضغط مرة أخرى للحذف', diagnostics: 'التشخيص', changeIp: 'تغيير العنوان', configure: 'الإعدادات',
       online: 'متصل', offline: 'غير متاح', unknownState: 'لم يُتصل به بعد',
       thFeature: 'الوظيفة أو القياس', thDevice: 'الجهاز', thPlugin: 'الإضافة', thWhere: 'مكان الظهور', thNote: 'القيمة والقيود',
       yes: 'نعم', no: 'لا يدعم', unconfirmed: 'يُرجع صفرًا', readOnly: 'قراءة فقط', control: 'تحكم',
@@ -1086,9 +1106,38 @@
       });
     });
     capsWire(p);
-    $('sl-add')?.addEventListener('click', async () => {
+    $('sl-add')?.addEventListener('click', async (ev) => {
       const features = {};
       box.querySelectorAll('[data-feat]').forEach((el) => { features[el.dataset.feat] = el.checked; });
+      // A known air conditioner whose tiles change: said first, and done only once confirmed, since a tile
+      // taken away leaves its room and automations with it. The running bridge applies it at once (1.11.0).
+      const acLive = Boolean(existing) && d.kind === 'airConditioner';
+      if (acLive && !ev.detail?.confirmed) {
+        const was = { ...DEFAULTS, ...(existing.features || {}) };
+        const turned = (on) => Object.keys(features).filter((k) => Boolean(was[k]) !== features[k] && features[k] === on).map((k) => esc(T[lang].feat[k] ?? k));
+        const added = turned(true); const removed = turned(false);
+        if (added.length || removed.length) {
+          box.querySelector('.sl-confirm')?.remove();
+          const ask = document.createElement('div');
+          ask.className = 'sl-confirm'; ask.setAttribute('role', 'alertdialog');
+          ask.innerHTML = `<strong>${t('confirmTitle')}</strong>
+            ${added.length ? `<div><span class="sl-pill sl-ok">${t('willAdd')}</span> ${added.join(lang === 'ar' ? '، ' : ', ')}</div>` : ''}
+            ${removed.length ? `<div><span class="sl-pill sl-bad">${t('willRemove')}</span> ${removed.join(lang === 'ar' ? '، ' : ', ')}</div><div class="sl-muted">${t('removeWarn')}</div>` : ''}
+            <div class="sl-muted">${status.liveOptions ? t('appliesNow') : t('appliesRestart')}</div>
+            <div class="sl-row mt-1"><button type="button" class="btn btn-sm btn-success" data-confirm="yes">${t('confirmApply')}</button>
+              <button type="button" class="btn btn-sm btn-outline-secondary" data-confirm="no">${t('cancel')}</button></div>`;
+          $('sl-add').before(ask);
+          // The "not saved yet" bar would cover the question: the question is the way to save now.
+          document.querySelector('.sl-dirty')?.remove(); dirty = null;
+          ask.querySelector('[data-confirm="no"]').addEventListener('click', () => ask.remove());
+          ask.querySelector('[data-confirm="yes"]').addEventListener('click', () => {
+            ask.remove();
+            $('sl-add').dispatchEvent(new CustomEvent('click', { detail: { confirmed: true } }));
+          });
+          ask.scrollIntoView?.({ block: 'nearest' });
+          return;
+        }
+      }
       const entry = { host: p.host, id: p.deviceId, enabled: true, features };
       if (p.mac) { entry.mac = p.mac; }
       if (p.protocol) { entry.protocol = p.protocol; }
@@ -1098,6 +1147,8 @@
       if ($('sl-cycle-style')) { entry.cycleStyle = $('sl-cycle-style').value; }
       if ($('sl-switch-shape')) { entry.switchShape = $('sl-switch-shape').value; }
       const caps = p.protocol === 'rac8888' ? capsNow(p) : null; if (caps) { entry.racCaps = caps; }
+      const renamed = Boolean(existing) && (entry.name ?? '') !== (existing.name ?? '');
+      const tilesChanged = acLive && JSON.stringify({ ...DEFAULTS, ...(existing.features || {}) }) !== JSON.stringify({ ...DEFAULTS, ...(existing.features || {}), ...features });
       done();
       await change(() => {
         const i = config.devices.findIndex((x) => (x.id && x.id === p.deviceId) || (!x.id && x.host === p.host));
@@ -1106,7 +1157,10 @@
           config.devices[i] = { ...before, ...entry, enabled: before.enabled !== false };
           if (entry.name && entry.name !== before.name && !entry.nameSuggested) { delete config.devices[i].nameSuggested; } // a name typed is a real one
         } else { config.devices.push(entry); }
-      });
+      }, !(tilesChanged && status.liveOptions));
+      if (tilesChanged && status.liveOptions) {
+        homebridge.toast.success(renamed ? `${t('appliedNow')} ${t('nameAtRestart')}` : t('appliedNow'));
+      }
     });
   }
 
@@ -1704,7 +1758,10 @@
       const snap = status.devices.find((s) => s.deviceId && s.deviceId === dev.id) || status.devices.find((s) => s.host === dev.host);
       // A TV: whether it allows this plugin (its answer to "Allow"), the base of everything else, beside its name.
       const allowed = dev.type === 'tv' ? status.tvAllowed?.[dev.id] : undefined;
-      const state = dev.type === 'tv' ? `<span class="sl-pill sl-link ${allowed === true ? 'sl-ok' : allowed === false ? 'sl-bad' : ''}">${allowed === null || allowed === undefined ? '' : ICON.bridgeLink}${allowed === true ? t('tvAllows') : allowed === false ? t('tvRefused') : esc(KINDS[lang].tv)}</span>` : !snap ? `<span class="sl-pill">${t('unknownState')}</span>` : snap.online ? `<span class="sl-pill sl-ok">${t('online')}</span>` : `<span class="sl-pill sl-bad">${t('offline')}</span>`;
+      // What it is doing now, in place of "online": on, mode and set temperature; off is just off.
+      const isOff = snap?.described?.features?.find((r) => r.id === 'power' && r.device)?.value === false;
+      const doing = dev.type !== 'tv' && snap?.online ? (isOff ? `<span class="sl-pill">${t('nowOff')}</span>` : nowState(snap.described)) : '';
+      const state = doing || dev.type === 'tv' ? doing || `<span class="sl-pill sl-link ${allowed === true ? 'sl-ok' : allowed === false ? 'sl-bad' : ''}">${allowed === null || allowed === undefined ? '' : ICON.bridgeLink}${allowed === true ? t('tvAllows') : allowed === false ? t('tvRefused') : esc(KINDS[lang].tv)}</span>` : !snap ? `<span class="sl-pill">${t('unknownState')}</span>` : snap.online ? `<span class="sl-pill sl-ok">${t('online')}</span>` : `<span class="sl-pill sl-bad">${t('offline')}</span>`;
       const energy = snap?.described?.features?.filter((r) => ['powerWatts', 'energyKWh'].includes(r.id) && r.device === true)
         .map((r) => `${esc(T[lang].f[r.id])}: <span dir="ltr">${esc(r.value ?? '—')}</span>`).join(' · ') ?? '';
       const moved = snap?.deviceId && snap.deviceId === dev.id && snap.host && snap.host !== dev.host;
@@ -1891,6 +1948,62 @@
     $('sl-steps').innerHTML = next === -1
       ? `<details><summary><strong>${t('stepsDone')}</strong> <span class="sl-pill sl-ok">✓</span></summary><div class="mt-2">${body}</div></details>`
       : `<h6>${t('stepsTitle')}</h6>${body}`;
+    return next;
+  }
+
+  /**
+   * Once everything is set up, the page is used for the appliances: they come first, and setting
+   * up (adding, general, engine, delete) folds to one line each, with what it holds now. Before
+   * that, the page keeps the order of the steps. Nothing is removed: each line opens with a tap.
+   */
+  const unfolded = new Set();
+  const plain = (title) => String(title).replace(/^\s*\d+\s*·\s*/, ''); // "2 · Add" is a step number: not on a folded line
+  function renderLayout(next) {
+    const root = $('sl-root');
+    const settled = next === -1 && config.devices.length > 0;
+    root.classList.toggle('sl-settled', settled);
+    const engineCard = $('sl-engine-card'); const runtime = $('sl-runtime');
+    if (settled) { engineCard.appendChild(runtime); } else if (runtime.parentElement !== root) { engineCard.after(runtime); }
+    const order = settled
+      ? ['sl-steps', 'sl-devices-card', 'sl-next', 'sl-add-card', 'sl-general-card', 'sl-engine-card', 'sl-wipe-card']
+      : ['sl-steps', 'sl-engine-card', 'sl-runtime', 'sl-add-card', 'sl-devices-card', 'sl-next', 'sl-general-card', 'sl-wipe-card'];
+    for (const id of order) { root.appendChild($(id)); }
+    const styleNow = config.acStyle ?? status.acStyle?.style ?? 'heaterCooler';
+    const summary = {
+      'sl-add-card': [plain(t('addTitle')), t('foldAddSub')],
+      'sl-general-card': [t('generalTitle'), `${t('foldStyle')}: ${t(styleNow === 'thermostat' ? 'acStyle_thermo' : 'acStyle_cooler')} · ${t('foldPoll')} <span dir="ltr">${esc(config.pollInterval ?? 5)}</span> ${t('foldSec')}`],
+      'sl-engine-card': [plain(t('engine')), `${status.engine === 'javascript' ? 'JavaScript' : 'Python'} · ${status.runtimeReady ? t('foldEngineReady') : t('foldEngineNot')}`],
+      'sl-wipe-card': [t('wipeTitle'), t('foldWipeSub')],
+    };
+    // A step under way inside a card keeps it open: an address being read, a scan, options of a new appliance.
+    const busy = { 'sl-add-card': Boolean((lastProbe && !openKey) || scanBusy()) };
+    for (const [id, [title, sub]] of Object.entries(summary)) {
+      const card = $(id);
+      let head = card.querySelector(':scope > .sl-fold-head');
+      if (!head) {
+        head = document.createElement('button');
+        head.type = 'button'; head.className = 'sl-fold-head';
+        head.addEventListener('click', () => { if (unfolded.has(id)) { unfolded.delete(id); } else { unfolded.add(id); } renderLayout(next); });
+        card.prepend(head);
+      }
+      const open = unfolded.has(id) || busy[id];
+      head.setAttribute('aria-expanded', String(Boolean(open)));
+      head.innerHTML = `<span><strong>${esc(title)}</strong><small>${sub}</small></span>${open ? ICON.up : ICON.down}`;
+      card.classList.toggle('sl-shut', settled && !open);
+    }
+  }
+
+  /** A long note shows its first sentence; the rest is one tap away. */
+  const longOpen = new Set();
+  function shortenNotes() {
+    $('sl-root').querySelectorAll('.sl-foldable .sl-muted[data-t]').forEach((el) => {
+      const key = el.dataset.t; const text = t(key);
+      const m = text.length > 110 ? text.match(/^([\s\S]{20,}?[.؟?!])\s+([\s\S]+)$/) : null;
+      if (!m) { return; }
+      const open = longOpen.has(key);
+      el.innerHTML = `${esc(open ? text : m[1])} <button type="button" class="sl-more" aria-expanded="${open}">${t(open ? 'less' : 'more')}</button>`;
+      el.querySelector('.sl-more').addEventListener('click', () => { if (open) { longOpen.delete(key); } else { longOpen.add(key); } shortenNotes(); });
+    });
   }
 
   function renderRuntime() {
@@ -1927,7 +2040,7 @@
     $('sl-lang').textContent = t('langButton');
     $('sl-wipe-list').innerHTML = ['wipe4', 'wipe1', 'wipe2', 'wipe3'].map((k) => `<li>${t(k)}</li>`).join('');
     renderBadges();
-    renderSteps();
+    const next = renderSteps();
     // A value saved below the minimum (older versions allowed 2) is shown as 4 and stored with the next save.
     const savedPoll = Number(config.pollInterval);
     const below = Number.isFinite(savedPoll) && savedPoll > 0 && savedPoll < 4;
@@ -1942,6 +2055,8 @@
     $('sl-ac-style-before').hidden = !(!config.acStyle && status.acStyle?.fromBefore);
     $('sl-engine').value = config.engine ?? (config.devices.length ? (status.engine ?? 'python') : '');
     renderRuntime(); renderDevices(); renderResult(); renderScan(); renderStBox(); renderStOpen();
+    renderLayout(next);
+    shortenNotes();
   }
 
   $('sl-devices').addEventListener('input', markDirty);

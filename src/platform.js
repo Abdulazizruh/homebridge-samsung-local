@@ -29,6 +29,9 @@ const SNAPSHOT_SAME_MS = 60_000; // unchanged readings only refresh the file's t
  * helper running, and pairs each configured appliance with an accessory.
  */
 export class SamsungLocalPlatform {
+  /** How often the saved settings are looked at for changes (see #watchConfig). */
+  static configWatchMs = 2000;
+
   /**
    * @param {import('homebridge').Logging} log
    * @param {import('homebridge').PlatformConfig} config
@@ -69,6 +72,84 @@ export class SamsungLocalPlatform {
     api.on('shutdown', () => {
       this.stop();
     });
+  }
+
+  /**
+   * The settings saved while the bridge runs. Homebridge reads them only at start; an air
+   * conditioner's options (which tiles it has) are applied at once instead, so ticking a switch on
+   * or off needs no restart. The rest (appliances added or removed, names, engine, the air
+   * conditioner look) still waits for the next start, and the log says so.
+   */
+  #watchConfig() {
+    const file = this.overrides.configPath ?? this.api.user?.configPath?.();
+    if (!file) {
+      return;
+    }
+    let timer = null;
+    const onChange = (now, before) => {
+      if (now.mtimeMs === before.mtimeMs) {
+        return;
+      }
+      clearTimeout(timer);
+      timer = setTimeout(() => this.#configChanged(file), 300);
+      timer.unref?.();
+    };
+    fs.watchFile(file, { interval: SamsungLocalPlatform.configWatchMs, persistent: false }, onChange);
+    this.unwatchConfig = () => { clearTimeout(timer); fs.unwatchFile(file, onChange); };
+  }
+
+  #configChanged(file) {
+    if (this.stopping) {
+      return;
+    }
+    let block;
+    try {
+      const all = JSON.parse(fs.readFileSync(file, 'utf8'));
+      const mine = (all.platforms ?? []).filter((p) => p?.platform === PLATFORM_NAME);
+      block = mine.find((p) => p.name === this.config.name) ?? mine[0];
+    } catch {
+      return; // half written or not JSON yet: the next save is read
+    }
+    if (!block) {
+      return;
+    }
+    const saved = Array.isArray(block.devices) ? block.devices : [];
+    let later = false;
+    for (const [deviceId, device] of this.devices) {
+      const next = saved.find((d) => d && d.id === deviceId);
+      if (!next) {
+        later = true; // removed: at the next start
+        continue;
+      }
+      const was = JSON.stringify(device.entry.features ?? {});
+      const now = JSON.stringify(next.features ?? {});
+      if ((next.name ?? null) !== (device.entry.name ?? null) || next.enabled === false) {
+        later = true;
+      }
+      if (was === now) {
+        continue;
+      }
+      if (!(device.handler instanceof AcAccessory)) {
+        later = true;
+        continue;
+      }
+      const { added, removed } = device.handler.applyFeatures(next.features ?? {});
+      device.entry.features = next.features;
+      const kept = (this.config.devices ?? []).find((d) => d && d.id === deviceId);
+      if (kept) {
+        kept.features = next.features;
+      }
+      this.api.updatePlatformAccessories([device.accessory]);
+      const said = [added.length ? `added ${added.join(', ')}` : '', removed.length ? `removed ${removed.join(', ')}` : ''].filter(Boolean).join('; ');
+      this.log.info(`[${device.entry.name ?? deviceId}] options applied without a restart${said ? `: ${said}` : ''}.`);
+    }
+    if (saved.some((d) => d?.id && !this.devices.has(d.id) && d.enabled !== false && d.type !== 'tv')) {
+      later = true; // a new appliance: at the next start
+    }
+    if (later && !this.saidLater) {
+      this.saidLater = true;
+      this.log.info('Some of the saved changes (appliances added or removed, names, washer or TV options) apply at the next restart of this bridge.');
+    }
   }
 
   /** Homebridge hands back accessories from its cache before launch. */
@@ -130,11 +211,13 @@ export class SamsungLocalPlatform {
     this.#notePollFloor();
     ensureDir(this.paths.root);
     // A heartbeat, so the settings page can tell this bridge is running before it deletes the plugin's data.
-    const beat = () => { if (!this.stopping) { try { writeJson(this.paths.running, { at: Date.now(), pid: process.pid }); } catch { /* best effort */ } } };
+    // liveOptions: this bridge applies air conditioner options saved in the settings without a restart.
+    const beat = () => { if (!this.stopping) { try { writeJson(this.paths.running, { at: Date.now(), pid: process.pid, liveOptions: true }); } catch { /* best effort */ } } };
     beat();
     const heart = setInterval(beat, HEARTBEAT_MS);
     heart.unref?.();
     this.retryTimers.add(heart);
+    this.#watchConfig();
     let entries = this.entries();
     try {
       rememberNames(this.paths.names, entries); // so an appliance removed later comes back with its name
@@ -697,6 +780,7 @@ export class SamsungLocalPlatform {
       return;
     }
     this.stopping = true;
+    this.unwatchConfig?.();
     for (const timer of this.retryTimers) {
       clearTimeout(timer);
     }

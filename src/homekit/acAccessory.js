@@ -136,6 +136,25 @@ export class AcAccessory {
     }
   }
 
+  /**
+   * New options for this unit, saved in the settings while the bridge runs: the tiles are added or
+   * removed at once, no restart. Says which tiles came and went.
+   */
+  applyFeatures(features = {}) {
+    const before = new Map([...this.services].map(([k, s]) => [k, s.displayName]));
+    this.features = { ...DEFAULT_FEATURES, ...features };
+    if (!this.model) {
+      return { added: [], removed: [] };
+    }
+    this.#buildServices();
+    this.#push();
+    const after = this.services;
+    return {
+      added: [...after.keys()].filter((k) => !before.has(k)).map((k) => LABELS[k] ?? k),
+      removed: [...before.keys()].filter((k) => !after.has(k)).map((k) => LABELS[k] ?? k),
+    };
+  }
+
   // ----------------------------------------------------------------- state
 
   get online() {

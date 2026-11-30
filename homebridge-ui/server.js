@@ -116,6 +116,8 @@ class UiServer extends HomebridgePluginUiServer {
       tvSetup: this.tvSetup(),
       // How air conditioners are shown now, as the plugin decided at its last start.
       acStyle: readJson(this.paths.acStyle),
+      // The running bridge applies an air conditioner's options as soon as they are saved (1.11.0).
+      liveOptions: bridgeRunning(this.paths) && Boolean(readJson(this.paths.running)?.liveOptions),
       // Whether each TV allows this plugin: what it last answered, else whether a key from it is kept.
       tvAllowed: (() => {
         const facts = readJson(this.paths.tvFacts) ?? {};

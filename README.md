@@ -32,7 +32,7 @@ Local, cloud-free control of Samsung appliances from Apple Home: air conditioner
 
 [العربية](README.ar.md)
 
-> **Status: 1.10.9.** Running daily in one home on five air conditioners from two model families (`ARTIK051_PRAC_20K` and `TP1X_DA-AC-RAC-01001`), one washer (`WA80F16B9CYL`) and four TVs (`UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D`), with Homebridge in Docker on a Raspberry Pi. The plugin shows the features your own appliance reports, so the result depends on the target appliance. See [What has been tested](#what-has-been-tested).
+> **Status: 1.11.0.** Running daily in one home on five air conditioners from two model families (`ARTIK051_PRAC_20K` and `TP1X_DA-AC-RAC-01001`), one washer (`WA80F16B9CYL`) and four TVs (`UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D`), with Homebridge in Docker on a Raspberry Pi. The plugin shows the features your own appliance reports, so the result depends on the target appliance. See [What has been tested](#what-has-been-tested).
 > Unofficial project. Not affiliated with, endorsed by or supported by Samsung.
 
 ## What it does
@@ -169,7 +169,11 @@ Press **Prepare now** in the plugin settings if the Python runtime is not ready 
 
 The settings page shows these steps with a tick beside each one that is done, the version, the engine in use and how many appliances are connected.
 
-<p><img src="assets/screenshots/setup-page.png" alt="The plugin settings page: the version and connection badges, the setup steps with what is done, the connection engine, and the Python runtime" width="360"></p>
+Once everything is set up, the page opens on your appliances: each row says what it is doing now (on, mode and set temperature, or off), and adding, general settings, the engine and delete fold to one line each, opened with a tap.
+
+**Changing an air conditioner's tiles needs no restart.** Open its options, tick or untick, and press **Update configuration**: the page says which tiles will be added and which removed, and applies them once you confirm. A tile removed leaves its room and the automations that use it. Names, appliances added or removed, washer and TV options and the engine still apply at the next restart of the child bridge.
+
+<p><img src="assets/screenshots/setup-page.png" alt="The plugin settings page once set up: the badges, the appliances with what each is doing now, and adding, general settings, the engine and delete folded to one line each (sample names)" width="360"></p>
 
 ## General settings
 
