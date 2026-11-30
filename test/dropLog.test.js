@@ -58,3 +58,28 @@ test('daily stability line: figures survive a restart of the bridge, and the res
   assert.equal(second.due(), true);
   assert.deepEqual(second.report(), ['[AC] last 24 hours: 1 new connection loss, longest gap 1m 30s.']);
 });
+
+test('the figures keep seven days, with commands answered and missed, for the stability report', async () => {
+  const { DropLog } = await import('../src/dropLog.js');
+  let now = 0;
+  const log = new DropLog({ now: () => now, periodMs: 1000 });
+  for (let day = 0; day < 9; day += 1) {
+    log.expect('A');
+    log.note('A', true);
+    log.answered('A', 500 + day * 100);
+    log.answered('A', 2500);
+    log.command('A', 'not-applied');
+    now += 1000;
+    const [line] = log.report();
+    if (day === 8) {
+      assert.match(line, /commands answered: 2, on average in 1\.9 s, the slowest 2\.5 s \(1 took 2 s or more\); accepted but not carried out: 1\./);
+    }
+  }
+  log.answered('A', 400);
+  const { days } = log.snapshot();
+  assert.equal(days.length, 8, 'seven days kept and the day so far');
+  assert.equal(days.at(-1).partial, true);
+  assert.equal(days.at(-1).devices.A.commands, 1);
+  assert.equal(days[0].devices.A.commands, 2);
+  assert.equal(days[0].devices.A.notApplied, 1);
+});

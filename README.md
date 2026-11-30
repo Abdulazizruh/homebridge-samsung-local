@@ -32,7 +32,7 @@ Local, cloud-free control of Samsung appliances from Apple Home: air conditioner
 
 [العربية](README.ar.md)
 
-> **Status: 1.11.1.** Running daily in one home on five air conditioners from two model families (`ARTIK051_PRAC_20K` and `TP1X_DA-AC-RAC-01001`), one washer (`WA80F16B9CYL`) and four TVs (`UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D`), with Homebridge in Docker on a Raspberry Pi. The plugin shows the features your own appliance reports, so the result depends on the target appliance. See [What has been tested](#what-has-been-tested).
+> **Status: 1.12.0.** Running daily in one home on five air conditioners from two model families (`ARTIK051_PRAC_20K` and `TP1X_DA-AC-RAC-01001`), one washer (`WA80F16B9CYL`) and four TVs (`UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D`), with Homebridge in Docker on a Raspberry Pi. The plugin shows the features your own appliance reports, so the result depends on the target appliance. See [What has been tested](#what-has-been-tested).
 > Unofficial project. Not affiliated with, endorsed by or supported by Samsung.
 
 ## What it does
@@ -120,6 +120,17 @@ The client certificate is generated on your machine. Its private key never leave
 | A command refused with 4.00 and asked once more | **Confirmed on a real air conditioner**: accepted on the second ask |
 
 **It depends on your appliance.** Each model reports its own set of features. Use "Test & discover" in the settings: the table it shows is what your own appliance reports, and that is what appears in Apple Home.
+
+### Appliances known to work
+
+| Kind | Model | What is confirmed | Reported by |
+|---|---|---|---|
+| Air conditioner | `ARTIK051_PRAC_20K` | Power, modes, temperature, fan speeds with Auto and Turbo, swing up and down and left and right, WindFree, Fast, display light, power use | the maintainer (two units) |
+| Air conditioner | `TP1X_DA-AC-RAC-01001` | Power, modes, temperature, fan speeds with Auto and Turbo, Eco (the unit's Smart mode), power use | the maintainer (three units) |
+| Washer | `WA80F16B9CYL` (`DA_WM_TP1_21_COMMON`) | Running state, stage, time remaining, cycle finished, water and energy used; control as a trial | the maintainer |
+| TV | `UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D` | Power, inputs, volume, the iPhone remote | the maintainer |
+
+**Add yours.** If your appliance works, open [My appliance works](https://github.com/Abdulazizruh/homebridge-samsung-local/issues/new?template=appliance-works.yml); if something does not, [Something does not work](https://github.com/Abdulazizruh/homebridge-samsung-local/issues/new?template=something-wrong.yml). The **stability report** in the settings ("Stability, last 7 days" → Download the report) gives a week of figures for each appliance (connection losses, short pauses, commands and how long they took to answer), naming each one by kind, number and model only.
 
 ### Moving from the existing plugin
 

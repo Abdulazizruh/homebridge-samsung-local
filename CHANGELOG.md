@@ -2,6 +2,26 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.12.0
+
+A week of figures for each appliance, in the settings and as a report to share, and a way for other homes to say which models work. Nothing to set, and your settings are kept.
+
+- **Stability, last 7 days.** A new card in the settings shows, for each appliance, the connection losses and the longest, the short pauses that were not shown, the commands, their average and slowest answer and how many took 2 s or more, and commands accepted but not carried out. The bridge keeps seven days of these figures (the day so far included).
+- **A report to share.** "Download the report" gives the same figures as a table for a GitHub report, in English, naming each appliance by kind, number and model only: no names, addresses or device ids. On a phone it also opens with Share and Copy.
+- **The daily log line says more**: how many commands each appliance answered, on average in how long, the slowest, and how many were accepted but not carried out.
+- **Which models work.** The README lists the models known to work and what is confirmed on each, and two GitHub forms let anyone add theirs ("My appliance works") or report a problem ("Something does not work"), each reminding to leave out the HomeKit setup code and names.
+- **Works the same with either engine**, Python or JavaScript.
+
+**بالعربية**
+
+أرقام أسبوع لكل جهاز في الإعدادات، وتقرير يمكن مشاركته، وطريقة تخبر بها بيوت أخرى بالموديلات التي تعمل. لا تحتاج إعداد شيء، وتبقى إعداداتك كما هي.
+
+- **الثبات في آخر 7 أيام.** بطاقة جديدة في الإعدادات تعرض لكل جهاز: الانقطاعات وأطولها، والتوقفات القصيرة التي لم تظهر، والأوامر ومتوسط زمن ردها وأبطأها وعدد ما أخذ ثانيتين أو أكثر، والأوامر التي قُبلت ولم تُنفّذ. يحتفظ الجسر بأرقام سبعة أيام، ومعها اليوم الحالي.
+- **تقرير للمشاركة.** «تنزيل التقرير» يعطي الأرقام نفسها في جدول لبلاغ على GitHub، بالإنجليزية، ويسمّي كل جهاز بنوعه ورقمه وموديله فقط، دون أسماء أو عناوين أو معرّفات. وعلى الجوال يفتح أيضًا مع زرّي المشاركة والنسخ.
+- **السطر اليومي في السجل يذكر أكثر**: عدد الأوامر التي رد عليها كل جهاز، ومتوسط زمن ردها، وأبطأها، وعدد ما قُبل ولم يُنفّذ.
+- **أي الموديلات تعمل.** يذكر README الموديلات التي ثبت عملها وما تأكد في كل منها، ونموذجان على GitHub يتيحان لأي أحد إضافة جهازه («My appliance works») أو الإبلاغ عن مشكلة («Something does not work»)، مع تذكير بحذف رمز إقران HomeKit والأسماء.
+- **يعمل بالطريقة نفسها مع المحركين** Python وJavaScript.
+
 ## 1.11.1
 
 The settings page waits for the bridge before it says a change is in Apple Home, the log shows each part of a slow command, and the count at the top says what it counts. Nothing to set, and your settings are kept.

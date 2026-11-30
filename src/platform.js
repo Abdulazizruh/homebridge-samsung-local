@@ -734,6 +734,7 @@ export class SamsungLocalPlatform {
     this.drops.expect(name);
     link.on('commandOutcome', (outcome) => this.drops.command(name, outcome));
     link.on('pause', (ms) => this.drops.pause(name, ms));
+    link.on('answered', (ms) => this.drops.answered(name, ms));
     link.on('availability', (online) => {
       if (!this.stopping) {
         this.drops.note(name, online);

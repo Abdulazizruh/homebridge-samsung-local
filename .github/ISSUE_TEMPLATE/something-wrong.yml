@@ -1,0 +1,57 @@
+name: Something does not work
+description: A command, a tile or a connection that does not behave as it should. / أمر أو مربع أو اتصال لا يعمل كما ينبغي.
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Before pasting a log, remove the HomeKit setup code (the "Setup Payload" and the boxed number Homebridge prints at start) and any names you prefer to keep private.
+        قبل لصق السجل احذف رمز إقران HomeKit (سطر «Setup Payload» والرقم داخل الإطار) وأي أسماء تفضّل إخفاءها.
+  - type: input
+    id: version
+    attributes:
+      label: Plugin version
+      placeholder: "1.11.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: engine
+    attributes:
+      label: Connection engine
+      options: [Python, JavaScript]
+  - type: input
+    id: homebridge
+    attributes:
+      label: Homebridge version, and how it runs
+      placeholder: "2.5.1 in Docker on a Raspberry Pi"
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind of appliance
+      options: [Air conditioner, Washer, Dryer, TV, Other, More than one]
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Model
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+      placeholder: "I switched the air conditioner on from its tile; it beeped twice and the fan went to Turbo. I expected one beep and the fan as it was."
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log lines from that moment
+      description: The lines of this plugin from a minute before to a minute after. "sent:" lines show each command and how long it took.
+      render: text
+  - type: textarea
+    id: stability
+    attributes:
+      label: Stability report (optional)
+      description: Settings → "Stability, last 7 days" → Download the report.
+      render: markdown

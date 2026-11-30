@@ -39,6 +39,7 @@ class UiServer extends HomebridgePluginUiServer {
     this.onRequest('/remove-runtime', () => this.removeRuntime());
     this.onRequest('/scan', (payload) => this.scan(payload));
     this.onRequest('/names', () => this.names());
+    this.onRequest('/stability', () => this.stability());
     // Optional, one time: names and rooms from SmartThings, read with a token that is never stored.
     this.onRequest('/smartthings-import', async (payload) => {
       try {
@@ -90,6 +91,45 @@ class UiServer extends HomebridgePluginUiServer {
         raw: String(err.message ?? '').slice(0, 300),
       },
     });
+  }
+
+  /**
+   * The last seven days of figures for each appliance, for the settings page and for a report
+   * the owner may share: each appliance is named by its kind, a number and its model, never by the
+   * name given here, and no address or device id is in it.
+   */
+  async stability() {
+    const stored = readJson(this.paths.stability) ?? {};
+    const config = { ...(await this.pluginConfig()), ...this.savedDevices() };
+    const snaps = listSnapshots(this.paths);
+    const devices = (config.devices ?? []).filter((d) => d && d.type !== 'tv');
+    const counter = {};
+    const appliances = devices.map((d) => {
+      const snap = snaps.find((x) => x.deviceId && x.deviceId === d.id) ?? snaps.find((x) => x.host === d.host);
+      const kind = snap?.described?.kind ?? (snap?.resources ? describeDevice(snap.identity, snap.resources).kind : 'appliance');
+      counter[kind] = (counter[kind] ?? 0) + 1;
+      return { name: d.name ?? null, kind, n: counter[kind], model: snap?.resources ? describeDevice(snap.identity, snap.resources).model ?? null : null };
+    });
+    const day = (start, end, list, partial = false) => ({
+      start, end, partial,
+      appliances: appliances.map((a) => {
+        const e = a.name ? list?.[a.name] : null;
+        if (!e) { return null; }
+        return {
+          connected: Boolean(e.connected), drops: e.drops ?? 0, longestMs: e.longestMs ?? 0, pauses: e.pauses ?? 0,
+          commands: e.commands ?? 0, answerAvgMs: e.commands ? Math.round(e.answerSumMs / e.commands) : null, answerMaxMs: e.answerMaxMs ?? null,
+          slow: e.slow ?? 0, notApplied: e.notApplied ?? 0, powerRetried: (e.retriedOk ?? 0) + (e.notCarried ?? 0), powerMissed: e.notCarried ?? 0,
+        };
+      }),
+    });
+    const days = [...(stored.history ?? []).map((h) => day(h.start, h.end, h.devices)),
+      ...(Number.isFinite(stored.periodStart) ? [day(stored.periodStart, Date.now(), stored.devices, true)] : [])];
+    return {
+      generatedAt: Date.now(), version: PLUGIN_VERSION, engine: chosenEngine(config), node: process.version, arch: process.arch,
+      pollInterval: config.pollInterval ?? 5,
+      appliances: appliances.map(({ kind, n, model }) => ({ kind, n, model })),
+      days,
+    };
   }
 
   async status() {

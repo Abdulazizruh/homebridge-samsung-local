@@ -1,0 +1,52 @@
+name: My appliance works
+description: Tell which Samsung appliance works with the plugin, so the list of models in the README grows. / أخبرنا بجهاز سامسونج يعمل مع الإضافة، لتكبر قائمة الموديلات.
+title: "[Works] "
+labels: [compatibility]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. Please leave out names, addresses and codes: the diagnostics file and the stability report from the plugin settings already have none.
+        شكرًا لك. لا تكتب أسماء أو عناوين أو رموزًا؛ ملف التشخيص وتقرير الثبات من إعدادات الإضافة خاليان منها.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind of appliance
+      options: [Air conditioner, Washer, Dryer, TV, Other]
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Model
+      description: As the settings show it under "What the appliance reports" (for example ARTIK051_PRAC_20K or QA65QN70F).
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Plugin version
+      placeholder: "1.11.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: engine
+    attributes:
+      label: Connection engine
+      options: [Python, JavaScript]
+  - type: textarea
+    id: works
+    attributes:
+      label: What works, and anything that does not
+      placeholder: "Power, modes, temperature and fan speed from Apple Home; swing up and down; WindFree. The filter tile shows nothing."
+    validations:
+      required: true
+  - type: textarea
+    id: stability
+    attributes:
+      label: Stability report (optional)
+      description: Settings → "Stability, last 7 days" → Download the report, then paste it here.
+      render: markdown
+  - type: markdown
+    attributes:
+      value: The diagnostics file (an appliance's card → Diagnostics) can be attached below the form; it helps when something is missing.

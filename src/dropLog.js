@@ -11,6 +11,10 @@
  * - An appliance that never connected during the period is reported as such.
  */
 const PERIOD_MS = 24 * 60 * 60 * 1000;
+/** Days kept for the stability report in the settings. */
+export const HISTORY_DAYS = 7;
+/** A command answered in this much or more counts as slow in the figures. */
+export const SLOW_MS = 2000;
 
 export class DropLog {
   #now;
@@ -68,10 +72,40 @@ export class DropLog {
       entry.retriedOk = (entry.retriedOk ?? 0) + 1;
     } else if (outcome === 'not-carried') {
       entry.notCarried = (entry.notCarried ?? 0) + 1;
+    } else if (outcome === 'not-applied') {
+      // Accepted by the appliance, and its readings never showed it.
+      entry.notApplied = (entry.notApplied ?? 0) + 1;
     } else {
       return;
     }
     this.#save(this.#state);
+  }
+
+  /** A command the appliance answered, and how long its answer took. */
+  answered(name, ms) {
+    if (!Number.isFinite(ms)) {
+      return;
+    }
+    const entry = this.#entry(name);
+    entry.commands = (entry.commands ?? 0) + 1;
+    entry.answerSumMs = (entry.answerSumMs ?? 0) + ms;
+    entry.answerMaxMs = Math.max(entry.answerMaxMs ?? 0, ms);
+    entry.slow = (entry.slow ?? 0) + (ms >= SLOW_MS ? 1 : 0);
+    this.#save(this.#state);
+  }
+
+  /**
+   * The figures for the stability report: each day kept (up to HISTORY_DAYS) and the day so far,
+   * by appliance name. The names stay on this side: the report replaces them.
+   */
+  snapshot() {
+    const now = this.#now();
+    const today = {};
+    for (const [name, entry] of Object.entries(this.#state.devices)) {
+      const open = this.#since.has(name);
+      today[name] = { ...entry, longestMs: Math.max(entry.longestMs, open ? now - Math.max(this.#since.get(name), this.#state.periodStart) : 0), open };
+    }
+    return { days: [...(this.#state.history ?? []), { start: this.#state.periodStart, end: now, devices: today, partial: true }] };
   }
 
   /** Record a short pause: the appliance stopped answering and came back before it was shown. */
@@ -93,6 +127,13 @@ export class DropLog {
     const hours = Math.max(1, Math.round((now - this.#state.periodStart) / 3_600_000));
     const period = `last ${hours} ${hours === 1 ? 'hour' : 'hours'}`;
     const lines = [];
+    // The day as measured goes into the history before it starts again (see snapshot()).
+    const day = {};
+    for (const [name, entry] of Object.entries(this.#state.devices)) {
+      const open = this.#since.has(name);
+      day[name] = { ...entry, longestMs: Math.max(entry.longestMs, open ? now - Math.max(this.#since.get(name), this.#state.periodStart) : 0), open };
+    }
+    this.#state.history = [...(this.#state.history ?? []), { start: this.#state.periodStart, end: now, devices: day }].slice(-HISTORY_DAYS);
     for (const [name, entry] of Object.entries(this.#state.devices)) {
       const open = this.#since.has(name);
       const carried = this.#carried.has(name);
@@ -110,7 +151,11 @@ export class DropLog {
       const paused = entry.pauses ?? 0;
       const pauses = paused === 0 ? ''
         : `; short ${paused === 1 ? 'pause' : 'pauses'} not shown in Apple Home: ${paused} (each answered again before it was shown as not responding${entry.longestPauseMs ? `; the longest went on ${span(entry.longestPauseMs)} after the first unanswered reading` : ''})`;
-      const extra = commands + pauses;
+      const sent = entry.commands ?? 0;
+      const answers = sent === 0 ? ''
+        : `; commands answered: ${sent}, on average in ${(entry.answerSumMs / sent / 1000).toFixed(1)} s, the slowest ${(entry.answerMaxMs / 1000).toFixed(1)} s${entry.slow ? ` (${entry.slow} took 2 s or more)` : ''}`;
+      const missed = entry.notApplied ? `; accepted but not carried out: ${entry.notApplied}` : '';
+      const extra = commands + pauses + answers + missed;
       if (!entry.connected && !open) {
         lines.push(`[${name}] ${period}: did not connect during the period${extra}.`);
       } else if (entry.drops === 0 && !open && !carried) {

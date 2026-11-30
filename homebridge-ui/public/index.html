@@ -73,6 +73,8 @@
   .sl-src-prev { background: #d9f0de; } .sl-src-legacy { background: #e5dcf5; } .sl-src-device { background: #e7f0ff; } .sl-src-new { background: rgba(128,128,128,.12); }
   .sl-now { background: #e7f0ff; color: #0b57b0; }
   .sl-confirm { border: 2px solid #ffc107; border-radius: 10px; padding: 10px 12px; margin-top: 10px; background: rgba(255,193,7,.08); display: grid; gap: 6px; }
+  .sl-stab-row { padding: 8px 0; border-bottom: 1px solid rgba(128,128,128,.2); }
+  .sl-stab-row:last-child { border-bottom: 0; }
   .sl-more { border: 0; background: none; padding: 0; color: #0d6efd; font-size: inherit; }
   .sl-fold-head { display: none; }
   .sl-settled .sl-foldable > .sl-fold-head { display: flex; width: 100%; align-items: center; gap: 10px; background: none; border: 0; padding: 0; color: inherit; text-align: start; }
@@ -213,6 +215,13 @@
   </div>
 
   <div class="sl-card" id="sl-next" hidden></div>
+  <div class="sl-card sl-foldable" id="sl-stab-card">
+    <h6 data-t="stabTitle"></h6>
+    <div class="sl-muted" data-t="stabNote"></div>
+    <div id="sl-stab" class="mt-2"></div>
+    <button type="button" class="btn btn-sm btn-outline-secondary mt-2" id="sl-stab-dl" data-t="stabDownload"></button>
+    <div class="sl-muted mt-1" data-t="stabPrivacy"></div>
+  </div>
   <div class="sl-card sl-foldable" id="sl-general-card">
     <h6 data-t="generalTitle"></h6>
     <div class="sl-row">
@@ -303,7 +312,13 @@
       showInHome: 'Shown in HomeKit', add: 'Add to configuration', update: 'Update configuration',
       followed: 'Address changed, followed automatically:', err_not_found: 'No appliance with this MAC address was found on the local network. Check that it is on and on the same network.',
       saved: 'Saved. Restart the child bridge to apply.',
-      confirmTitle: 'Change the tiles of this appliance?', applying: 'Saved. Applying in Apple Home…', didAdd: 'added', didRemove: 'removed', notConfirmed: 'Saved, but the bridge has not confirmed it yet. If the tiles do not change in a minute, restart the child bridge.', shapeAtRestart: 'The new switch look follows at the next restart.', willAdd: 'added', willRemove: 'removed',
+      confirmTitle: 'Change the tiles of this appliance?', applying: 'Saved. Applying in Apple Home…',
+      stabTitle: 'Stability, last 7 days', stabSub: 'Connection losses and answer times of each appliance',
+      stabNote: 'Measured by the bridge on each appliance: losses shown in Apple Home, short pauses that were not, and how long each command took to answer.',
+      stabDownload: 'Download the report', stabPrivacy: 'The report names each appliance by kind, number and model only: no names, addresses or ids. Attach it to a GitHub report.',
+      stabNone: 'No figures yet: they start with the first day the bridge runs.', stabNoData: 'no figures yet',
+      stabDays: (n) => (n === 1 ? '1 day' : `${n} days`), stabDrops: 'connection losses', stabLongest: 'longest', stabPauses: 'short pauses, not shown',
+      stabCommands: 'commands', stabAvg: 'average', stabMax: 'slowest', stabSlow: '2 s or more', stabMissed: 'accepted, not carried out', stabMin: 'min', didAdd: 'added', didRemove: 'removed', notConfirmed: 'Saved, but the bridge has not confirmed it yet. If the tiles do not change in a minute, restart the child bridge.', shapeAtRestart: 'The new switch look follows at the next restart.', willAdd: 'added', willRemove: 'removed',
       removeWarn: 'A tile removed leaves its room and the automations that use it; adding it back makes a new tile.',
       appliesNow: 'Applied at once: no restart.', appliesRestart: 'Applied when the child bridge restarts.',
       confirmApply: 'Apply', appliedNow: 'Applied in Apple Home: no restart needed.', nameAtRestart: 'The new name follows at the next restart.',
@@ -481,7 +496,13 @@
       showInHome: 'ما يظهر في HomeKit', add: 'أضف إلى الإعدادات', update: 'حدّث الإعدادات',
       followed: 'تغيّر العنوان وتُوبع تلقائيًا:', err_not_found: 'لم يُعثر على جهاز بهذا العنوان الفيزيائي في الشبكة المحلية. تأكد أنه يعمل وعلى الشبكة نفسها.',
       saved: 'تم الحفظ. أعد تشغيل الجسر الفرعي للتطبيق.',
-      confirmTitle: 'هل تغيّر مربعات هذا الجهاز؟', applying: 'حُفظ. جارٍ التطبيق في Apple Home…', didAdd: 'أُضيف', didRemove: 'حُذف', notConfirmed: 'حُفظ، لكن الجسر لم يؤكد التطبيق بعد. إذا لم تتغير المربعات خلال دقيقة فأعد تشغيل الجسر الفرعي.', shapeAtRestart: 'وشكل المفاتيح الجديد يظهر بعد إعادة التشغيل القادمة.', willAdd: 'يُضاف', willRemove: 'يُحذف',
+      confirmTitle: 'هل تغيّر مربعات هذا الجهاز؟', applying: 'حُفظ. جارٍ التطبيق في Apple Home…',
+      stabTitle: 'الثبات في آخر 7 أيام', stabSub: 'انقطاعات كل جهاز وزمن رده على الأوامر',
+      stabNote: 'يقيسها الجسر على كل جهاز: الانقطاعات التي ظهرت في Apple Home، والتوقفات القصيرة التي لم تظهر، وزمن رد الجهاز على كل أمر.',
+      stabDownload: 'تنزيل التقرير', stabPrivacy: 'يسمّي التقرير كل جهاز بنوعه ورقمه وموديله فقط، دون أسماء أو عناوين أو معرّفات، فيمكن إرفاقه ببلاغ على GitHub.',
+      stabNone: 'لم تتجمع أرقام بعد: تبدأ من أول يوم يعمل فيه الجسر.', stabNoData: 'لم تتجمع أرقام بعد',
+      stabDays: (n) => (n === 1 ? 'يوم واحد' : n === 2 ? 'يومان' : `${n} أيام`), stabDrops: 'الانقطاعات', stabLongest: 'أطولها', stabPauses: 'توقفات قصيرة لم تظهر',
+      stabCommands: 'الأوامر', stabAvg: 'المتوسط', stabMax: 'الأبطأ', stabSlow: 'ثانيتان أو أكثر', stabMissed: 'قُبلت ولم تُنفّذ', stabMin: 'د', didAdd: 'أُضيف', didRemove: 'حُذف', notConfirmed: 'حُفظ، لكن الجسر لم يؤكد التطبيق بعد. إذا لم تتغير المربعات خلال دقيقة فأعد تشغيل الجسر الفرعي.', shapeAtRestart: 'وشكل المفاتيح الجديد يظهر بعد إعادة التشغيل القادمة.', willAdd: 'يُضاف', willRemove: 'يُحذف',
       removeWarn: 'المربع المحذوف تذهب معه غرفته والأتمتة التي تستخدمه، وإعادته تنشئ مربعًا جديدًا.',
       appliesNow: 'يُطبّق فورًا دون إعادة تشغيل.', appliesRestart: 'يُطبّق بعد إعادة تشغيل الجسر الفرعي.',
       confirmApply: 'طبّق', appliedNow: 'طُبّق في Apple Home، ولا يحتاج إعادة تشغيل.', nameAtRestart: 'والاسم الجديد يظهر بعد إعادة التشغيل القادمة.',
@@ -806,7 +827,7 @@
     } catch (err) { homebridge.toast.error(errorText(err)); }
   }
 
-  function showDiagnostics(text, name) {
+  function showDiagnostics(text, name, title = t('diagTitle')) {
     let box = $('sl-diag-panel');
     if (!box) {
       box = document.createElement('div');
@@ -815,7 +836,7 @@
       $('sl-result').closest('.sl-card').after(box);
     }
     const canShare = typeof navigator.share === 'function' && typeof File === 'function';
-    box.innerHTML = `<h6>${t('diagTitle')}</h6><div class="sl-muted mb-2">${t('diagHelp')}</div>
+    box.innerHTML = `<h6>${title}</h6><div class="sl-muted mb-2">${t('diagHelp')}</div>
       <div class="sl-row mb-2">
         ${canShare ? `<button class="btn btn-sm btn-primary" id="sl-diag-share">${t('diagShare')}</button>` : ''}
         <button class="btn btn-sm btn-outline-secondary" id="sl-diag-copy">${t('diagCopy')}</button>
@@ -1981,23 +2002,28 @@
    * that, the page keeps the order of the steps. Nothing is removed: each line opens with a tap.
    */
   const unfolded = new Set();
+  let lastNext = null;
+  const renderStepsNext = () => lastNext;
   const plain = (title) => String(title).replace(/^\s*\d+\s*·\s*/, ''); // "2 · Add" is a step number: not on a folded line
   function renderLayout(next) {
+    lastNext = next;
     const root = $('sl-root');
     const settled = next === -1 && config.devices.length > 0;
     root.classList.toggle('sl-settled', settled);
     const engineCard = $('sl-engine-card'); const runtime = $('sl-runtime');
     if (settled) { engineCard.appendChild(runtime); } else if (runtime.parentElement !== root) { engineCard.after(runtime); }
     const order = settled
-      ? ['sl-steps', 'sl-devices-card', 'sl-next', 'sl-add-card', 'sl-general-card', 'sl-engine-card', 'sl-wipe-card']
-      : ['sl-steps', 'sl-engine-card', 'sl-runtime', 'sl-add-card', 'sl-devices-card', 'sl-next', 'sl-general-card', 'sl-wipe-card'];
-    for (const id of order) { root.appendChild($(id)); }
+      ? ['sl-steps', 'sl-devices-card', 'sl-next', 'sl-stab-card', 'sl-diag-panel', 'sl-add-card', 'sl-general-card', 'sl-engine-card', 'sl-wipe-card']
+      : ['sl-steps', 'sl-engine-card', 'sl-runtime', 'sl-add-card', 'sl-diag-panel', 'sl-devices-card', 'sl-next', 'sl-general-card', 'sl-stab-card', 'sl-wipe-card'];
+    // The panel with a diagnostics file or a report sits under what it came from, once it exists.
+    for (const id of order) { if ($(id)) { root.appendChild($(id)); } }
     const styleNow = config.acStyle ?? status.acStyle?.style ?? 'heaterCooler';
     const summary = {
       'sl-add-card': [plain(t('addTitle')), t('foldAddSub')],
       'sl-general-card': [t('generalTitle'), `${t('foldStyle')}: ${t(styleNow === 'thermostat' ? 'acStyle_thermo' : 'acStyle_cooler')} · ${t('foldPoll')} <span dir="ltr">${esc(config.pollInterval ?? 5)}</span> ${t('foldSec')}`],
       'sl-engine-card': [plain(t('engine')), `${status.engine === 'javascript' ? 'JavaScript' : 'Python'} · ${status.runtimeReady ? t('foldEngineReady') : t('foldEngineNot')}`],
       'sl-wipe-card': [t('wipeTitle'), t('foldWipeSub')],
+      'sl-stab-card': [t('stabTitle'), stabSummary()],
     };
     // A step under way inside a card keeps it open: an address being read, a scan, options of a new appliance.
     const busy = { 'sl-add-card': Boolean((lastProbe && !openKey) || scanBusy()) };
@@ -2016,6 +2042,80 @@
       card.classList.toggle('sl-shut', settled && !open);
     }
   }
+
+  // ---- Stability over the last seven days: the owner's own names here; the report to share has none.
+  let stab = null;
+  async function loadStability() {
+    try { stab = await homebridge.request('/stability'); } catch { stab = null; }
+    renderStability();
+    renderLayout(renderStepsNext());
+  }
+  // Only the figure runs left to right, so its unit stays on the reading side in Arabic.
+  const sec = (ms) => (ms == null ? '—' : `<span dir="ltr">${(ms / 1000).toFixed(1)}</span> ${t('foldSec')}`);
+  const gap = (ms) => { const v = Math.round((ms ?? 0) / 1000); return v < 60 ? `<span dir="ltr">${v}</span> ${t('foldSec')}` : `<span dir="ltr">${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}</span> ${t('stabMin')}`; };
+  /** One appliance over the days kept: sums, the longest gap, and the answers weighed by count. */
+  function stabTotals(i) {
+    const days = (stab?.days ?? []).map((d) => d.appliances[i]).filter(Boolean);
+    const sum = (k) => days.reduce((a, d) => a + (d[k] ?? 0), 0);
+    const commands = sum('commands');
+    const weighted = days.reduce((a, d) => a + (d.answerAvgMs ?? 0) * (d.commands ?? 0), 0);
+    return { days: days.length, drops: sum('drops'), longestMs: Math.max(0, ...days.map((d) => d.longestMs ?? 0)), pauses: sum('pauses'),
+      commands, answerAvgMs: commands ? Math.round(weighted / commands) : null, answerMaxMs: Math.max(0, ...days.map((d) => d.answerMaxMs ?? 0)) || null,
+      slow: sum('slow'), notApplied: sum('notApplied') };
+  }
+  function stabSummary() {
+    if (!stab?.appliances?.length) { return t('stabSub'); }
+    const all = stab.appliances.map((_, i) => stabTotals(i));
+    const drops = all.reduce((a, x) => a + x.drops, 0);
+    const days = Math.max(0, ...all.map((x) => x.days));
+    return `${t('stabDays')(days)} · ${t('stabDrops')}: <span dir="ltr">${drops}</span>`;
+  }
+  function renderStability() {
+    const box = $('sl-stab');
+    if (!stab?.appliances?.length) { box.innerHTML = `<span class="sl-muted">${t('stabNone')}</span>`; $('sl-stab-dl').disabled = true; return; }
+    $('sl-stab-dl').disabled = false;
+    const mine = config.devices.filter((d) => d.type !== 'tv');
+    box.innerHTML = stab.appliances.map((a, i) => {
+      const x = stabTotals(i);
+      const name = mine[i]?.name || `${KINDS[lang][a.kind] ?? a.kind} ${a.n}`;
+      if (!x.days) { return `<div class="sl-stab-row"><strong>${esc(name)}</strong> <span class="sl-muted">${t('stabNoData')}</span></div>`; }
+      const bad = x.drops > 0 || x.notApplied > 0;
+      const cap = (w) => (lang === 'en' ? w.charAt(0).toUpperCase() + w.slice(1) : w);
+      const facts = [
+        `${cap(t('stabDrops'))}: <span dir="ltr">${x.drops}</span>${x.drops ? ` (${t('stabLongest')} ${gap(x.longestMs)})` : ''}`,
+        `${cap(t('stabPauses'))}: <span dir="ltr">${x.pauses}</span>`,
+        x.commands ? `${cap(t('stabCommands'))}: <span dir="ltr">${x.commands}</span> · ${t('stabAvg')} ${sec(x.answerAvgMs)} · ${t('stabMax')} ${sec(x.answerMaxMs)}${x.slow ? ` · ${t('stabSlow')}: <span dir="ltr">${x.slow}</span>` : ''}` : `${cap(t('stabCommands'))}: 0`,
+        x.notApplied ? `${cap(t('stabMissed'))}: <span dir="ltr">${x.notApplied}</span>` : '',
+      ].filter(Boolean);
+      return `<div class="sl-stab-row"><div><strong>${esc(name)}</strong> <span class="sl-pill ${bad ? 'sl-warn' : 'sl-ok'}">${t('stabDays')(x.days)}</span></div>
+        <div class="sl-muted">${facts.join('<br>')}</div></div>`;
+    }).join('');
+  }
+  /** The report to share: in English for any reader, appliances by kind and number, no names or addresses. */
+  function stabReport() {
+    const d = new Date(stab.generatedAt);
+    const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const s1 = (ms) => (ms == null ? '-' : `${(ms / 1000).toFixed(1)} s`);
+    const rows = stab.appliances.map((a, i) => {
+      const x = stabTotals(i);
+      return `| ${KINDS.en[a.kind] ?? a.kind} ${a.n} | ${a.model ?? '-'} | ${x.days} | ${x.drops} | ${x.drops ? s1(x.longestMs) : '-'} | ${x.pauses} | ${x.commands} | ${s1(x.answerAvgMs)} | ${s1(x.answerMaxMs)} | ${x.slow} | ${x.notApplied} |`;
+    });
+    return [`# Samsung Local stability report, ${date}`, '',
+      `Plugin ${stab.version} · engine ${stab.engine === 'javascript' ? 'JavaScript' : 'Python'} · Node ${stab.node} · ${stab.arch} · reading every ${stab.pollInterval} s`,
+      `Days measured: up to ${Math.max(0, ...stab.appliances.map((_, i) => stabTotals(i).days))} (the last one is the day so far). No names, addresses or device ids.`, '',
+      '| Appliance | Model | Days | Connection losses | Longest | Short pauses (not shown) | Commands | Average answer | Slowest | 2 s or more | Accepted, not carried out |',
+      '|---|---|---|---|---|---|---|---|---|---|---|', ...rows, ''].join('\n');
+  }
+  $('sl-stab-dl').addEventListener('click', () => {
+    if (!stab) { return; }
+    const text = stabReport();
+    const d = new Date(stab.generatedAt);
+    const name = `Samsung Local stability report ${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.md`;
+    showDiagnostics(text, name, t('stabDownload'));
+    renderLayout(lastNext);
+    $('sl-diag-panel')?.scrollIntoView?.({ block: 'nearest' });
+    try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/markdown' })); a.download = name; a.click(); } catch { /* the panel still has the text */ }
+  });
 
   /** A long note shows its first sentence; the rest is one tap away. */
   const longOpen = new Set();
@@ -2079,6 +2179,7 @@
     $('sl-ac-style-before').hidden = !(!config.acStyle && status.acStyle?.fromBefore);
     $('sl-engine').value = config.engine ?? (config.devices.length ? (status.engine ?? 'python') : '');
     renderRuntime(); renderDevices(); renderResult(); renderScan(); renderStBox(); renderStOpen();
+    renderStability();
     renderLayout(next);
     shortenNotes();
   }
@@ -2226,5 +2327,6 @@
   try { ({ remembered, legacyById } = await homebridge.request('/names')); } catch { remembered = {}; legacyById = {}; }
   try { stImport = (await homebridge.request('/smartthings-saved')) || null; } catch { stImport = null; }
   await refreshStatus();
+  loadStability();
 })();
 </script>

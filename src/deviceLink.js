@@ -285,6 +285,7 @@ export class DeviceLink extends EventEmitter {
     this.commandTimes = [...(this.commandTimes ?? []), ms].slice(-20);
     this.commandMs = Math.round(this.commandTimes.reduce((a, b) => a + b, 0) / this.commandTimes.length);
     this.emit('timing', this.commandMs);
+    this.emit('answered', ms); // each one, for the daily figures
   }
 
   /**

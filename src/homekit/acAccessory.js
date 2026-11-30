@@ -427,6 +427,9 @@ export class AcAccessory {
         }
         const shown = st[key.split(':')[0]];
         const reports = shown === undefined || typeof shown === 'object' ? '' : ` (it reports ${shown})`;
+        if (!p.retry) {
+          this.link.emit?.('commandOutcome', 'not-applied');
+        }
         this.log.warn(`[${this.displayName}] the appliance accepted "${p.label}" but did not apply it${reports}. Showing its real state.`);
       }
     }
