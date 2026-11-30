@@ -2,6 +2,20 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.11.1
+
+The connected count at the top of the settings says what it counts. Nothing to set, and your settings are kept.
+
+- **"Home appliances: 6 of 6 connected".** The count at the top covers air conditioners, washers and other appliances; TVs are not in it, since a TV's line ("linked to Homebridge") says whether it allows the plugin, not whether it is on now. With TVs on the page the plain "6 of 6 connected" read as if some were missing.
+- **Works the same with either engine**, Python or JavaScript.
+
+**بالعربية**
+
+عدد الأجهزة المتصلة أعلى صفحة الإعدادات يذكر ما يعدّه. لا تحتاج إعداد شيء، وتبقى إعداداتك كما هي.
+
+- **«الأجهزة المنزلية: 6 من 6 متصلة».** العدد في الأعلى يشمل المكيفات والغسالات وباقي الأجهزة، ولا يدخل فيه التلفزيون، لأن سطره («مرتبط بـ Homebridge») يذكر هل يسمح للبلقن، وليس هل هو يعمل الآن. ومع ظهور التلفزيونات في الصفحة كانت عبارة «6 من 6 متصل» توحي بأن بعض الأجهزة ناقصة.
+- **يعمل بالطريقة نفسها مع المحركين** Python وJavaScript.
+
 ## 1.11.0
 
 The settings page opens on your appliances, and the tiles of an air conditioner or a washer change without a restart, once you confirm. Nothing to set, and your settings are kept.
