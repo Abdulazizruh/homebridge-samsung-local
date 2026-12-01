@@ -2,6 +2,24 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.12.1
+
+Decided on the first day of figures: a tenth of the files written, and the short losses of the air conditioners no longer shown. Nothing to set, and your settings are kept.
+
+- **About a tenth of the files written.** The daily line of 1.12.0 measured 8,050 files in 2.7 hours (3,019 an hour, 54.6 MB), on what is often a Raspberry Pi's memory card: nearly every reading differs from the one before (room temperature, power use, counters), and each was saved within 3 s. Now what the settings page shows (on or off, mode, set temperature, a washer's cycle) is still saved within 3 s; the rest of a reading at most every five minutes; an unchanged one every ten; and the "bridge is running" mark every 60 s instead of 30. The settings page takes a reading of up to fifteen minutes as the bridge's latest while the bridge runs, so opening an appliance still asks the appliance nothing.
+- **An air conditioner is shown as not responding after about 40 s, not 30.** In the first day after the scan was fixed (1.10.1), losses went from 9 to 22 a day to 3 to 5 on the units that had them, and most of what remained lasted 22 to 40 s in all, each shown for a few seconds. Those are now not shown; the real ones, lasting minutes, still are. The washer keeps its 30 s.
+- **A switch-on that timed out and went through all the same says so** in the log ("it went through after all; not sent again"), where before the line saying it would be sent once more had no follow-up.
+- **Works the same with either engine**, Python or JavaScript.
+
+**بالعربية**
+
+قرارات من أول يوم أرقام: عُشر الملفات المكتوبة تقريبًا، ولا تظهر الانقطاعات القصيرة للمكيفات. لا تحتاج إعداد شيء، وتبقى إعداداتك كما هي.
+
+- **نحو عُشر الملفات المكتوبة.** قاس السطر اليومي في 1.12.0 كتابة 8,050 ملفًا في 2.7 ساعة (3,019 في الساعة، و54.6 ميجابايت) على ما يكون غالبًا بطاقة ذاكرة Raspberry Pi، لأن كل قراءة تقريبًا تختلف عن سابقتها (حرارة الغرفة، واستهلاك الطاقة، والعدادات) وكانت كل واحدة تُحفظ خلال 3 ثوانٍ. الآن ما تعرضه صفحة الإعدادات (التشغيل والإطفاء، والوضع، والحرارة المضبوطة، ودورة الغسالة) يُحفظ خلال 3 ثوانٍ كما كان، وباقي القراءة كل خمس دقائق على الأكثر، والقراءة التي لم تتغير كل عشر دقائق، وعلامة «الجسر يعمل» كل 60 ثانية بدل 30. وتعدّ صفحة الإعدادات القراءة التي عمرها حتى خمس عشرة دقيقة آخر قراءة للجسر ما دام يعمل، فلا يُسأل الجهاز شيئًا عند فتحه.
+- **يظهر المكيف «لا يستجيب» بعد نحو 40 ثانية بدل 30.** في أول يوم بعد إصلاح المسح (1.10.1) نزلت الانقطاعات من 9 إلى 22 في اليوم إلى 3 إلى 5 في المكيفات التي كانت تنقطع، وأغلب ما بقي يدوم بين 22 و40 ثانية، ويظهر ثوانٍ قليلة فقط. هذه لم تعد تظهر، والانقطاعات الحقيقية التي تدوم دقائق ما زالت تظهر. وتبقى الغسالة على 30 ثانية.
+- **أمر التشغيل الذي انتهت مهلته ووصل مع ذلك يذكر ذلك** في السجل («it went through after all; not sent again»)، وكان سطر «سيُرسل مرة أخرى» يبقى بلا متابعة.
+- **يعمل بالطريقة نفسها مع المحركين** Python وJavaScript.
+
 ## 1.12.0
 
 A week of figures for each appliance, in the settings and as a report to share, a way for other homes to say which models work, and two trial options for TVs: a volume slider and key sequences. Nothing to set, and your settings are kept.

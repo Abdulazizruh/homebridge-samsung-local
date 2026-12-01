@@ -21,8 +21,20 @@ const RETRY_STEPS_MS = [15_000, 30_000, 60_000, 120_000, 300_000];
 const START_GAP_MS = 1000;
 const START_SETTLE_MS = 5000;
 const HELPER_RETRY_MS = [30_000, 60_000, 120_000, 300_000, 600_000];
-const SNAPSHOT_CHANGED_MS = 3_000; // changed readings reach the disk this soon
-const SNAPSHOT_SAME_MS = 60_000; // unchanged readings only refresh the file's time
+// Measured in 1.12.0: nearly every reading differs from the one before (room temperature, power use,
+// counters), which wrote about 3,000 files an hour, 54.6 MB in 2.7 h, on what is often a memory card.
+// What the settings page shows (on or off, mode, set temperature, a cycle) reaches the disk at once;
+// the rest of a reading at most every five minutes; an unchanged one every ten.
+const SNAPSHOT_CHANGED_MS = 3_000; // a change the settings page shows reaches the disk this soon
+const SNAPSHOT_DETAIL_MS = 300_000; // other changes (temperatures, energy, counters) at most this often
+const SNAPSHOT_SAME_MS = 600_000; // unchanged readings only refresh the file's time
+/** Parts of a reading that move on their own all the time and are not what the page shows first. */
+const DRIFTING = /^\/(energy|humidity|sensors|diagnosis|realtimenotiforclient|timezone|alarms|file|information|configuration)\/|^\/temperature\/current\//;
+
+/** A reading without its drifting parts: when this changes, the snapshot is written at once. */
+export function headline(resources) {
+  return JSON.stringify(Object.fromEntries(Object.entries(resources ?? {}).filter(([path]) => !DRIFTING.test(path))));
+}
 
 /**
  * Homebridge dynamic platform. Glue only: it reads the config, keeps the
@@ -442,10 +454,13 @@ export class SamsungLocalPlatform {
     this.snapshots ??= new Map();
     const slot = this.snapshots.get(deviceId) ?? {};
     const text = JSON.stringify(resources);
+    const head = headline(resources);
     const changed = text !== slot.saved;
+    const shown = head !== slot.savedHead;
     slot.build = build;
     slot.text = text;
-    const due = Date.now() + (changed ? SNAPSHOT_CHANGED_MS : SNAPSHOT_SAME_MS);
+    slot.head = head;
+    const due = Date.now() + (shown ? SNAPSHOT_CHANGED_MS : changed ? SNAPSHOT_DETAIL_MS : SNAPSHOT_SAME_MS);
     if (slot.timer && slot.due <= due) {
       this.snapshots.set(deviceId, slot);
       return;
@@ -468,6 +483,7 @@ export class SamsungLocalPlatform {
     try {
       writeJson(snapshotFile(this.paths, deviceId), slot.build());
       slot.saved = slot.text;
+      slot.savedHead = slot.head;
     } catch (err) {
       this.log.debug(`could not save readings: ${err.message}`);
     }

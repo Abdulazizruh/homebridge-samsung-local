@@ -104,7 +104,7 @@ export function snapshotFile(paths, deviceId) {
 }
 
 /** Whether this plugin's bridge is running now: its heartbeat is fresh. */
-export const HEARTBEAT_MS = 30_000;
+export const HEARTBEAT_MS = 60_000; // the bridge says it runs (1.12.1: was 30 s, half the files)
 export function bridgeRunning(paths, now = Date.now()) {
   const beat = readJson(paths.running);
   return Boolean(beat && Number.isFinite(beat.at) && now - beat.at < HEARTBEAT_MS * 2.5);

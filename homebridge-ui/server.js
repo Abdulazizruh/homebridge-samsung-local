@@ -283,7 +283,10 @@ class UiServer extends HomebridgePluginUiServer {
   async probeHost(host, typedMac = null) {
     // The running plugin already holds a session to this appliance: reuse its
     // latest reading instead of opening a second connection to the device.
-    const live = listSnapshots(this.paths).find((s) => s.host === host && s.online && Date.now() - s.updatedAt < 90_000);
+    // Its file is written at once when what the page shows changes, and at least every ten minutes
+    // otherwise (1.12.1): while the bridge runs, a file up to fifteen minutes old is its latest reading.
+    const running = bridgeRunning(this.paths);
+    const live = listSnapshots(this.paths).find((s) => s.host === host && s.online && Date.now() - s.updatedAt < (running ? 900_000 : 90_000));
     if (live) {
       return this.present(live, 'running-plugin');
     }

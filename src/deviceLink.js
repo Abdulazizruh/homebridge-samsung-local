@@ -51,10 +51,12 @@ export class DeviceLink extends EventEmitter {
    * A short pause is not shown. Seen on real units: several appliances stop answering for a few
    * seconds every five minutes, on the clock, and answer again by themselves. The engine says
    * "stalled" after one reading had no answer for 10 s; only when the silence goes on for this much
-   * longer (about 30 s in all) is the appliance shown as not responding. Commands sent meanwhile
-   * wait for it, for at most waitMs.
+   * longer (about 40 s in all) is the appliance shown as not responding. Commands sent meanwhile
+   * wait for it, for at most waitMs. 1.12.1: 30 s, was 20 s. A day of figures after the scan was
+   * fixed (1.10.1) showed most losses of the air conditioners lasting 22 to 40 s in all, each shown
+   * for a few seconds only, and the real ones lasting minutes: the shorter ones are now not shown.
    */
-  static pauseTiming = { graceMs: 20_000, waitMs: 10_000 };
+  static pauseTiming = { graceMs: 30_000, waitMs: 10_000 };
 
   /**
    * A washer or dryer is given longer: what matters there is its state (running, done, still full),

@@ -1422,3 +1422,10 @@ test('washer options saved while the bridge runs: tiles and the cycle tile look 
   await waitFor(() => !accessory.getServiceById(S.Valve, 'cycle'), 3000);
   assert.ok(quietLog.lines.some(([, m]) => /\[Washer\] options applied without a restart: added .*; removed /.test(m)), JSON.stringify(quietLog.lines.slice(-3)));
 });
+
+test('a reading is written at once only when what the page shows changes; drifting parts wait', async () => {
+  const { headline } = await import('../src/platform.js');
+  const r = (power, temp, watts) => ({ '/power/vs/0': { p: power }, '/temperature/current/0': { t: temp }, '/energy/consumption/vs/0': { w: watts }, '/mode/vs/0': { m: 'Cool' } });
+  assert.equal(headline(r('On', 24, 300)), headline(r('On', 25, 410)), 'room temperature and power use drift: not shown first');
+  assert.notEqual(headline(r('On', 24, 300)), headline(r('Off', 24, 300)), 'on and off is shown at once');
+});

@@ -277,6 +277,7 @@ export class AcAccessory {
     if ((retry || (!waiting && !this.inflight.has(key))) && expectedAfter(kind, value)(this.model.state)) {
       if (retry) {
         // It went through after all (a late report): nothing more to send.
+        this.log.info(`[${this.displayName}] ${label}: it went through after all (the appliance reports it); not sent again.`);
         this.pending.delete(key);
         this.link.emit?.('commandOutcome', 'retried-ok');
         return;
