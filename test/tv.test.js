@@ -475,7 +475,8 @@ test('iPhone remote: a press while the TV is shown as off asks the TV at once, a
   assert.deepEqual(tv.keys, ['KEY_DOWN']);
   assert.equal(handler.on, true, 'the fresh answer is shown too');
 
-  // Really gone: nothing is sent, and the log says why once.
+  // Really gone: the TV closed its channel, nothing is sent, and the log says why once.
+  handler.remote.close();
   tv.deaf = 1000;
   handler.on = false;
   handler.reachable = false;
@@ -487,6 +488,35 @@ test('iPhone remote: a press while the TV is shown as off asks the TV at once, a
   assert.deepEqual(from.notes.slice(1).sort(), ['button:off', 'move:off']);
   assert.deepEqual(tv.keys, ['KEY_DOWN']);
   assert.equal(quietLog.lines.filter(([, m]) => /not sent: the TV is shown as off/.test(m)).length, 1);
+});
+
+test('iPhone remote: a TV that stops answering the status question while its remote channel is open still gets every key', async (t) => {
+  const tv = await fakeTv();
+  const { platform } = await bootTv(tv, 'tile', tmpDir(), { appleRemote: true });
+  t.after(() => { platform.stop(); tv.close(); });
+  const handler = platform.tvs[0];
+  await waitFor(() => handler.phone && handler.on);
+  const from = { notes: [], note(kind, outcome) { this.notes.push(`${kind}:${outcome}`); } };
+  let open = 1; // a remote is open on an iPhone
+  Object.defineProperty(handler.phone, 'sessions', { get: () => open, configurable: true });
+  handler.phone.emit('sessions', open);
+  handler.phone.emit('key', 'KEY_DOWN', from);
+  await waitFor(() => tv.keys.length === 1);
+
+  tv.deaf = 1000; // the TV keeps its screen on but stops answering the status question
+  await waitFor(() => handler.on === false, 15_000);
+  assert.equal(handler.remote.connected, true, 'the open channel is kept while the iPhone remote is in use');
+  handler.phone.emit('key', 'KEY_UP', from);
+  await waitFor(() => tv.keys.length === 2);
+  assert.deepEqual(tv.keys, ['KEY_DOWN', 'KEY_UP']);
+  assert.deepEqual(from.notes, ['button:sent', 'button:sent']);
+
+  open = 0; // the remote was closed on the iPhone: nothing holds the channel now
+  handler.phone.emit('sessions', open);
+  tv.deaf = 0;
+  tv.power = 'standby';
+  await waitFor(() => handler.reachable === true && handler.on === false);
+  await waitFor(() => handler.remote.connected === false);
 });
 
 test('TV power: a retry after a failed press is sent, and so is a wish after the TV was switched by its own remote', async (t) => {

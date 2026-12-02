@@ -319,12 +319,26 @@ export class TvAccessory {
         this.remote.open().catch(() => {}); // keep listening for the keyboard while a remote is open
       }
     }
+    // An open channel must not keep a TV that was switched off awake. A TV that only stopped
+    // answering the status question while an iPhone remote is open keeps it: if the TV is really
+    // off the channel closes by itself, and if not the keys still reach it. It is closed once the
+    // TV says it is off, or once the remote on the iPhone is closed.
+    const closeNow = reachable || !(this.phone?.sessions > 0);
+    if (on) {
+      this.channelKept = false;
+    } else if (this.channelKept && closeNow) {
+      this.channelKept = false;
+      this.remote.close();
+    }
     if (on !== this.on) {
       this.on = on;
       if (!on) {
         this.muted = false;
-        // An open channel must not keep a TV that was switched off awake.
-        this.remote.close();
+        if (closeNow) {
+          this.remote.close();
+        } else {
+          this.channelKept = true;
+        }
       }
       this.#push();
     }
@@ -430,7 +444,10 @@ export class TvAccessory {
    * missed one question: it is asked at once rather than the press dropped until the next round.
    */
   async #canTake() {
-    if (this.on || this.reachable) {
+    // An open remote channel is the TV itself listening: seen on real TVs, the status question went
+    // unanswered for a minute while the screen was on and the iPhone remote in use, and every key
+    // in that minute was dropped. The channel closes by itself when the TV goes to standby.
+    if (this.on || this.reachable || this.remote.connected) {
       return true;
     }
     if (!this.checking && Date.now() - (this.offCheckedAt ?? 0) < OFF_RECHECK_MS) {

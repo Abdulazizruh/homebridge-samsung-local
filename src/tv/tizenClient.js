@@ -236,6 +236,11 @@ export class TizenRemote {
     this.idleTimer.unref?.();
   }
 
+  /** The channel is open now: a key goes straight through, whatever the last question to the TV said. */
+  get connected() {
+    return this.socket?.readyState === WebSocket.OPEN;
+  }
+
   hold(on) {
     this.held = Boolean(on);
     if (this.socket) {

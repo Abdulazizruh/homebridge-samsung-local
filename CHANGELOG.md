@@ -2,6 +2,20 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.12.2
+
+One fix for the iPhone remote on TVs. Nothing to set, and your settings are kept; the air conditioners and the washer are not touched.
+
+- **iPhone remote keys are no longer dropped while the TV is on but slow to answer.** A TV sometimes stops answering the status question for a minute while its screen is on: it was then shown as off, its remote channel was closed, and every key pressed in that minute was refused ("not sent"). In one session that was 31 of 226 presses. Now, while a remote is open on an iPhone, the channel stays open and the keys go through it. It is closed as before once the TV says it is off, or once the remote on the iPhone is closed; a TV that is really off closes the channel by itself.
+- **Works the same with either engine**, Python or JavaScript.
+
+**بالعربية**
+
+إصلاح واحد لريموت الآيفون في التلفزيونات. لا تحتاج إعداد شيء، وتبقى إعداداتك كما هي، ولا يمسّ التحديث المكيفات، ولا يمسّ الغسالة.
+
+- **لم تعد أزرار ريموت الآيفون تضيع والتلفزيون يعمل لكنه بطيء في الرد.** يتوقف التلفزيون أحيانًا عن الرد على سؤال الحالة دقيقة كاملة وشاشته تعمل، فكان يظهر مطفأً وتُغلق قناة الريموت ويُرفض كل زر ضُغط في تلك الدقيقة («not sent»)، وبلغ ذلك في جلسة واحدة 31 من 226 ضغطة. الآن ما دام الريموت مفتوحًا على الآيفون تبقى القناة مفتوحة وتمر الأزرار عبرها. وتُغلق كما كانت حين يقول التلفزيون إنه مطفأ، أو حين يُغلق الريموت على الآيفون؛ والتلفزيون المطفأ فعلًا يغلق القناة من نفسه.
+- **يعمل بالطريقة نفسها مع المحركين** Python وJavaScript.
+
 ## 1.12.1
 
 Decided on the first day of figures: a tenth of the files written, and the short losses of the air conditioners no longer shown. Nothing to set, and your settings are kept.
