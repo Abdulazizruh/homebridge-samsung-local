@@ -2,6 +2,26 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.13.0
+
+The settings page follows your appliances while it is open, and its figures come first. Nothing to set, and your settings are kept; the air conditioners, the washer and the TVs work as before.
+
+- **The appliance list stays current while the page is open.** Each row (on or off, mode, temperature, connected) and the "Home appliances" count follow the bridge's latest readings every 15 s. The appliances are asked nothing, and nothing moves while you type, edit an appliance or scan.
+- **A quicker page.** Each status question no longer starts Python and walks the whole Python runtime folder (over a thousand files, slow on a memory card): both are looked up once while the settings are open, and again after the runtime is prepared, removed or wiped. Ten status questions with a real runtime took 306 ms before and 41 ms after on a test machine. The page also asks its first questions together.
+- **Stability, figures first.** Each appliance shows its connection losses, longest loss, commands and average answer as numbers in boxes, and says "steady" or "worth a look" in place of a colour alone. The rest (short pauses, slowest answer, 2 s or more, not carried out) is on one line under them. The report to share is unchanged.
+- **"Setup complete" folds like the other cards** and says what is done: engine ready, appliances added, child bridge on.
+- **Works the same with either engine**, Python or JavaScript.
+
+**بالعربية**
+
+صفحة الإعدادات تتابع أجهزتك وهي مفتوحة، وأرقامها أولًا. لا تحتاج إعداد شيء، وتبقى إعداداتك كما هي، وتعمل المكيفات والغسالة والتلفزيونات كما كانت.
+
+- **قائمة الأجهزة تبقى محدّثة والصفحة مفتوحة.** كل صف (يعمل أو مطفأ، والوضع، والحرارة، والاتصال) وعدد «الأجهزة المنزلية» يتبعان آخر قراءة للجسر كل 15 ثانية. لا تُسأل الأجهزة شيئًا، ولا يتحرك شيء وأنت تكتب أو تعدّل جهازًا أو تمسح الشبكة.
+- **صفحة أسرع.** لم يعد كل سؤال عن الحالة يشغّل Python ويمر على مجلده كاملًا (أكثر من ألف ملف، وهذا بطيء على بطاقة الذاكرة)، بل يُعرفان مرة واحدة ما دامت الإعدادات مفتوحة، ثم من جديد بعد تجهيز Python أو حذفه أو حذف بيانات الإضافة. عشرة أسئلة عن الحالة مع Python حقيقي أخذت 306 مللي ثانية قبل و41 بعد على جهاز اختبار. وتطلب الصفحة بياناتها الأولى معًا.
+- **الثبات: الأرقام أولًا.** يعرض كل جهاز الانقطاعات وأطول انقطاع والأوامر ومتوسط الرد أرقامًا في مربعات، ويقول «مستقر» أو «يستحق المتابعة» بدل لون وحده. والباقي (التوقفات القصيرة، والأبطأ، وثانيتان أو أكثر، وما لم يُنفّذ) في سطر واحد تحتها. ويبقى التقرير المشارك كما هو.
+- **«اكتمل الإعداد» يُطوى مثل باقي البطاقات** ويذكر ما تم: المحرك جاهز، والأجهزة مضافة، والجسر الفرعي مفعّل.
+- **يعمل بالطريقة نفسها مع المحركين** Python وJavaScript.
+
 ## 1.12.3
 
 One small change on the settings page.
