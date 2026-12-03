@@ -1016,6 +1016,24 @@ export class AcAccessory {
       .onGet(this.#shown(target, ['targetTemperature'], (st) => this.#clampTarget(st.targetTemperature)))
       .onSet((value) => this.#command('targetTemperature', Number(value), `target ${value}°C`));
 
+    // Apple Home draws Auto (and Dry or Fan, shown as Auto) as a range between a heating and a cooling
+    // temperature: without the two it shows "Set to (null)" and no control. The unit has one target, so
+    // both ends show it, and moving either end sets it. The end Apple Home sends back unchanged is skipped,
+    // so it cannot undo the end that was moved.
+    for (const Char of [Characteristic.CoolingThresholdTemperature, Characteristic.HeatingThresholdTemperature]) {
+      const char = this.#optional(service, Char, valid.includes(T.AUTO));
+      if (char) {
+        this.#temperatureRange(char, range)
+          .onGet(this.#shown(char, ['targetTemperature'], (st) => this.#clampTarget(st.targetTemperature)))
+          .onSet(async (value) => {
+            if (Number(value) === this.#clampTarget(this.#intended().targetTemperature)) {
+              return;
+            }
+            await this.#command('targetTemperature', Number(value), `target ${value}°C`);
+          });
+      }
+    }
+
     // Celsius only: the appliance's own unit is converted in the model.
     service.getCharacteristic(Characteristic.TemperatureDisplayUnits)
       .setProps({ validValues: [Characteristic.TemperatureDisplayUnits.CELSIUS] })
@@ -1263,6 +1281,11 @@ export class AcAccessory {
       }
       if (free('targetTemperature') && st.targetTemperature !== null) {
         thermostat.updateCharacteristic(Characteristic.TargetTemperature, this.#clampTarget(st.targetTemperature));
+        for (const c of [Characteristic.CoolingThresholdTemperature, Characteristic.HeatingThresholdTemperature]) {
+          if (thermostat.testCharacteristic(c)) {
+            thermostat.updateCharacteristic(c, this.#clampTarget(st.targetTemperature));
+          }
+        }
       }
       if (live && thermostat.testCharacteristic(this.eve.Consumption) && st.powerWatts !== undefined) {
         thermostat.updateCharacteristic(this.eve.Consumption, st.powerWatts ?? 0);

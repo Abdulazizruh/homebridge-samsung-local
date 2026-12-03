@@ -72,6 +72,32 @@ test('thermostat: Celsius, appliance range, real state', async () => {
   assert.equal(await get('thermostat', C.TargetHeatingCoolingState), C.TargetHeatingCoolingState.COOL);
 });
 
+test('thermostat in Auto: both ends of the range show the one target, and moving one end sets it', async () => {
+  const res = structuredClone(wf.resources);
+  const { svc, get, set, link, C, res: live } = setup({ resources: res });
+  live['/mode/vs/0'][`${V}modes`] = ['Auto'];
+  link.report?.();
+  const thermostat = svc('thermostat');
+  for (const c of [C.CoolingThresholdTemperature, C.HeatingThresholdTemperature]) {
+    assert.ok(thermostat.testCharacteristic(c), c.name);
+    const char = thermostat.getCharacteristic(c);
+    assert.deepEqual([char.props.minValue, char.props.maxValue], [16, 30], 'the unit range, not HomeKit\'s 0–25 for heating');
+    assert.equal(await get('thermostat', c), 26);
+  }
+  // Apple Home sends the moved end and the unchanged one: only the move is sent to the unit.
+  await Promise.all([set('thermostat', C.HeatingThresholdTemperature, 26), set('thermostat', C.CoolingThresholdTemperature, 24)]);
+  assert.equal(link.sent.length, 1, 'one command, for the end that moved');
+  assert.equal(await get('thermostat', C.HeatingThresholdTemperature), 24);
+});
+
+test('thermostat without Auto: no range is added', () => {
+  const res = structuredClone(wf.resources);
+  res['/mode/vs/0'][`${V}supportedModes`] = ['Cool', 'Wind'];
+  const { svc, C } = setup({ resources: res });
+  assert.ok(!svc('thermostat').testCharacteristic(C.CoolingThresholdTemperature));
+  assert.ok(!svc('thermostat').testCharacteristic(C.HeatingThresholdTemperature));
+});
+
 test('thermostat: choosing a mode while off powers on first, then sets the mode', async () => {
   const { link, set, C } = setup({ on: false });
   await set('thermostat', C.TargetHeatingCoolingState, C.TargetHeatingCoolingState.HEAT);
