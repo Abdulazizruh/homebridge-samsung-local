@@ -73,6 +73,19 @@
   .sl-src-prev { background: #d9f0de; } .sl-src-legacy { background: #e5dcf5; } .sl-src-device { background: #e7f0ff; } .sl-src-new { background: rgba(128,128,128,.12); }
   .sl-now { background: #e7f0ff; color: #0b57b0; }
   .sl-confirm { border: 2px solid #ffc107; border-radius: 10px; padding: 10px 12px; margin-top: 10px; background: rgba(255,193,7,.08); display: grid; gap: 6px; }
+  .sl-done > summary { list-style: none; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+  .sl-done > summary::-webkit-details-marker { display: none; }
+  .sl-done > summary strong { display: block; font-size: 1rem; }
+  .sl-done > summary small { display: block; opacity: .72; }
+  .sl-done > summary svg { width: 18px; height: 18px; margin-inline-start: auto; flex: none; opacity: .6; transition: transform .15s; }
+  .sl-done[open] > summary svg { transform: rotate(180deg); }
+  .sl-stab-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .sl-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
+  .sl-tile { border: 1px solid rgba(128,128,128,.25); border-radius: 8px; padding: 6px 8px; min-width: 0; }
+  .sl-tile b { display: block; font-size: clamp(.9rem, 3.8vw, 1.05rem); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .sl-tile span.sl-tl { display: block; font-size: .74rem; opacity: .72; line-height: 1.25; }
+  .sl-tile.sl-tw { border-color: rgba(255,193,7,.7); background: rgba(255,193,7,.08); }
+  @media (max-width: 360px) { .sl-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .sl-stab-row { padding: 8px 0; border-bottom: 1px solid rgba(128,128,128,.2); }
   .sl-stab-row:last-child { border-bottom: 0; }
   .sl-more { border: 0; background: none; padding: 0; color: #0d6efd; font-size: inherit; }
@@ -266,7 +279,7 @@
       runtimePrepare: 'Prepare now', runtimePreparing: 'Preparing… this can take a few minutes on a Raspberry Pi',
       runtimeNote: 'One-time download of pinned packages from PyPI into the plugin folder. No root access, nothing installed system-wide.',
       pythonFound: 'Python found', pythonProblem: 'Python problem',
-      stepsTitle: 'Getting started', stepsDone: 'Setup complete', stepDone: 'done', stepNow: 'do this now', stepsOrder: 'The page follows the same order, from top to bottom.', nextTitle: 'After adding: two steps outside this page',
+      stepsTitle: 'Getting started', stepsDone: 'Setup complete', stepsDoneSub: 'Engine ready · appliances added · child bridge on', stepDone: 'done', stepNow: 'do this now', stepsOrder: 'The page follows the same order, from top to bottom.', nextTitle: 'After adding: two steps outside this page',
       step1: 'Choose the engine and prepare it', step1Text: 'Choose the connection engine in box 1 below. Python then asks you to press "Prepare now" once (it can take a few minutes); JavaScript needs nothing more.',
       step2: 'Add your appliance', step2Text: 'In box 2, "Add an appliance": press "Scan the network", tick what you want and press "Add selected". Or type the IP or MAC address of one appliance, press "Test & discover", then "Add to configuration".',
       step3: 'Turn on the child bridge', step3Text: 'Press SAVE at the bottom. On the plugin card open ⋮ → Bridge Settings, switch the bridge on, save, and restart Homebridge.',
@@ -320,7 +333,7 @@
       stabNote: 'Measured by the bridge on each appliance: losses shown in Apple Home, short pauses that were not, and how long each command took to answer.',
       stabDownload: 'Download the report', stabPrivacy: 'The report names each appliance by kind, number and model only: no names, addresses or ids. Attach it to a GitHub report.',
       stabNone: 'No figures yet: they start with the first day the bridge runs.', stabNoData: 'no figures yet',
-      stabDays: (n) => (n === 1 ? '1 day' : `${n} days`), stabDrops: 'connection losses', stabLongest: 'longest', stabPauses: 'short pauses, not shown',
+      stabDays: (n) => (n === 1 ? '1 day' : `${n} days`), stabDrops: 'connection losses', stabLongest: 'longest', stabLongestT: 'longest loss', stabAvgT: 'average answer', stabSteady: 'steady', stabSeen: 'worth a look', stabPauses: 'short pauses, not shown',
       stabCommands: 'commands', stabAvg: 'average', stabMax: 'slowest', stabSlow: '2 s or more', stabMissed: 'accepted, not carried out', stabMin: 'min', didAdd: 'added', didRemove: 'removed', notConfirmed: 'Saved, but the bridge has not confirmed it yet. If the tiles do not change in a minute, restart the child bridge.', shapeAtRestart: 'The new switch look follows at the next restart.', willAdd: 'added', willRemove: 'removed',
       removeWarn: 'A tile removed leaves its room and the automations that use it; adding it back makes a new tile.',
       appliesNow: 'Applied at once: no restart.', appliesRestart: 'Applied when the child bridge restarts.',
@@ -453,7 +466,7 @@
       runtimePrepare: 'جهّزها الآن', runtimePreparing: 'جارٍ التجهيز… قد يستغرق دقائق على Raspberry Pi',
       runtimeNote: 'تنزيل لمرة واحدة لحزم محددة الإصدار من PyPI داخل مجلد الإضافة. لا يحتاج صلاحيات المدير، ولا يثبّت شيئًا على مستوى النظام.',
       pythonFound: 'Python الموجود', pythonProblem: 'مشكلة في Python',
-      stepsTitle: 'خطوات البدء', stepsDone: 'اكتمل الإعداد', stepDone: 'تم', stepNow: 'نفّذ هذه الآن', stepsOrder: 'والصفحة مرتبة بالترتيب نفسه، من الأعلى إلى الأسفل.', nextTitle: 'بعد الإضافة: خطوتان خارج هذه الصفحة',
+      stepsTitle: 'خطوات البدء', stepsDone: 'اكتمل الإعداد', stepsDoneSub: 'المحرك جاهز · الأجهزة مضافة · الجسر الفرعي مفعّل', stepDone: 'تم', stepNow: 'نفّذ هذه الآن', stepsOrder: 'والصفحة مرتبة بالترتيب نفسه، من الأعلى إلى الأسفل.', nextTitle: 'بعد الإضافة: خطوتان خارج هذه الصفحة',
       step1: 'اختر المحرك وجهّزه', step1Text: 'اختر محرك الاتصال في المربع 1 أدناه. مع Python اضغط بعدها «جهّزها الآن» مرة واحدة (قد يأخذ دقائق)، ومع JavaScript لا تحتاج شيئًا آخر.',
       step2: 'أضف جهازك', step2Text: 'في المربع 2 «إضافة جهاز»: اضغط «مسح الشبكة»، حدّد ما تريد ثم اضغط «إضافة المحدد». أو اكتب عنوان IP أو MAC لجهاز واحد، اضغط «اختبار واكتشاف»، ثم «أضف إلى الإعدادات».',
       step3: 'فعّل الجسر الفرعي', step3Text: 'اضغط SAVE في الأسفل. من بطاقة الإضافة افتح ⋮ ← Bridge Settings، فعّل الجسر، احفظ، ثم أعد تشغيل Homebridge.',
@@ -507,7 +520,7 @@
       stabNote: 'يقيسها الجسر على كل جهاز: الانقطاعات التي ظهرت في Apple Home، والتوقفات القصيرة التي لم تظهر، وزمن رد الجهاز على كل أمر.',
       stabDownload: 'تنزيل التقرير', stabPrivacy: 'يسمّي التقرير كل جهاز بنوعه ورقمه وموديله فقط، دون أسماء أو عناوين أو معرّفات، فيمكن إرفاقه ببلاغ على GitHub.',
       stabNone: 'لم تتجمع أرقام بعد: تبدأ من أول يوم يعمل فيه الجسر.', stabNoData: 'لم تتجمع أرقام بعد',
-      stabDays: (n) => (n === 1 ? 'يوم واحد' : n === 2 ? 'يومان' : `${n} أيام`), stabDrops: 'الانقطاعات', stabLongest: 'أطولها', stabPauses: 'توقفات قصيرة لم تظهر',
+      stabDays: (n) => (n === 1 ? 'يوم واحد' : n === 2 ? 'يومان' : `${n} أيام`), stabDrops: 'الانقطاعات', stabLongest: 'أطولها', stabLongestT: 'أطول انقطاع', stabAvgT: 'متوسط الرد', stabSteady: 'مستقر', stabSeen: 'يستحق المتابعة', stabPauses: 'توقفات قصيرة لم تظهر',
       stabCommands: 'الأوامر', stabAvg: 'المتوسط', stabMax: 'الأبطأ', stabSlow: 'ثانيتان أو أكثر', stabMissed: 'قُبلت ولم تُنفّذ', stabMin: 'د', didAdd: 'أُضيف', didRemove: 'حُذف', notConfirmed: 'حُفظ، لكن الجسر لم يؤكد التطبيق بعد. إذا لم تتغير المربعات خلال دقيقة فأعد تشغيل الجسر الفرعي.', shapeAtRestart: 'وشكل المفاتيح الجديد يظهر بعد إعادة التشغيل القادمة.', willAdd: 'يُضاف', willRemove: 'يُحذف',
       removeWarn: 'المربع المحذوف تذهب معه غرفته والأتمتة التي تستخدمه، وإعادته تنشئ مربعًا جديدًا.',
       appliesNow: 'يُطبّق فورًا دون إعادة تشغيل.', appliesRestart: 'يُطبّق بعد إعادة تشغيل الجسر الفرعي.',
@@ -2007,7 +2020,7 @@
       <div><div class="sl-step-title">${t('step' + n)}</div><div class="sl-step-text sl-muted">${t('step' + n + 'Text')}</div></div></div>`).join('')}`;
     // Once everything detectable is done the guide folds away, still one tap from view.
     $('sl-steps').innerHTML = next === -1
-      ? `<details><summary><strong>${t('stepsDone')}</strong> <span class="sl-pill sl-ok">✓</span></summary><div class="mt-2">${body}</div></details>`
+      ? `<details class="sl-done"><summary><span><strong>${t('stepsDone')} <span class="sl-pill sl-ok">✓</span></strong><small>${t('stepsDoneSub')}</small></span>${ICON.down}</summary><div class="mt-2">${body}</div></details>`
       : `<h6>${t('stepsTitle')}</h6>${body}`;
     return next;
   }
@@ -2097,14 +2110,23 @@
       if (!x.days) { return `<div class="sl-stab-row"><strong>${esc(name)}</strong> <span class="sl-muted">${t('stabNoData')}</span></div>`; }
       const bad = x.drops > 0 || x.notApplied > 0;
       const cap = (w) => (lang === 'en' ? w.charAt(0).toUpperCase() + w.slice(1) : w);
+      // The figures first, each in its own box; what explains them on one line under.
+      const tile = (value, label, warn) => `<div class="sl-tile${warn ? ' sl-tw' : ''}"><b>${value}</b><span class="sl-tl">${label}</span></div>`;
+      const tiles = [
+        tile(`<span dir="ltr">${x.drops}</span>`, cap(t('stabDrops')), x.drops > 0),
+        tile(x.drops ? gap(x.longestMs) : '—', cap(t('stabLongestT')), false),
+        tile(`<span dir="ltr">${x.commands}</span>`, cap(t('stabCommands')), false),
+        tile(x.commands ? sec(x.answerAvgMs) : '—', cap(t('stabAvgT')), x.answerAvgMs >= 2000),
+      ];
       const facts = [
-        `${cap(t('stabDrops'))}: <span dir="ltr">${x.drops}</span>${x.drops ? ` (${t('stabLongest')} ${gap(x.longestMs)})` : ''}`,
         `${cap(t('stabPauses'))}: <span dir="ltr">${x.pauses}</span>`,
-        x.commands ? `${cap(t('stabCommands'))}: <span dir="ltr">${x.commands}</span> · ${t('stabAvg')} ${sec(x.answerAvgMs)} · ${t('stabMax')} ${sec(x.answerMaxMs)}${x.slow ? ` · ${t('stabSlow')}: <span dir="ltr">${x.slow}</span>` : ''}` : `${cap(t('stabCommands'))}: 0`,
+        x.commands ? `${t('stabMax')} ${sec(x.answerMaxMs)}` : '',
+        x.slow ? `${t('stabSlow')}: <span dir="ltr">${x.slow}</span>` : '',
         x.notApplied ? `${cap(t('stabMissed'))}: <span dir="ltr">${x.notApplied}</span>` : '',
       ].filter(Boolean);
-      return `<div class="sl-stab-row"><div><strong>${esc(name)}</strong> <span class="sl-pill ${bad ? 'sl-warn' : 'sl-ok'}">${t('stabDays')(x.days)}</span></div>
-        <div class="sl-muted">${facts.join('<br>')}</div></div>`;
+      return `<div class="sl-stab-row"><div class="sl-stab-head"><strong>${esc(name)}</strong> <span class="sl-pill ${bad ? 'sl-warn' : 'sl-ok'}">${t(bad ? 'stabSeen' : 'stabSteady')} · ${t('stabDays')(x.days)}</span></div>
+        <div class="sl-tiles">${tiles.join('')}</div>
+        <div class="sl-muted mt-1">${facts.join(' · ')}</div></div>`;
     }).join('');
   }
   /** The report to share: in English for any reader, appliances by kind and number, no names or addresses. */
@@ -2212,6 +2234,29 @@
 
   $('sl-devices').addEventListener('input', markDirty);
   $('sl-devices').addEventListener('change', markDirty);
+
+  // While the page is open and nothing in it is being edited, the appliance rows and the header follow
+  // what the bridge last read (on or off, mode, connected), every 15 s. It reads the bridge's saved
+  // readings only: the appliances are asked nothing. A row being edited, a scan or a field in use waits.
+  const LIVE_MS = 15_000;
+  let liveAsking = false;
+  function quietNow() {
+    const focused = document.activeElement;
+    const typing = focused && $('sl-root').contains(focused) && /^(INPUT|SELECT|TEXTAREA)$/.test(focused.tagName);
+    return !document.hidden && !openKey && !renaming && !lastProbe && !dirty && !scanBusy() && !typing
+      && !$('sl-root').querySelector('[data-armed="1"]');
+  }
+  function watchLive() {
+    setInterval(async () => {
+      if (liveAsking || !quietNow()) { return; }
+      liveAsking = true;
+      try {
+        const now = await homebridge.request('/status');
+        // Drawn only if the page is still quiet; otherwise the next round draws it.
+        if (quietNow()) { status = now; renderBadges(); renderDevices(); }
+      } catch { /* asked again next time */ } finally { liveAsking = false; }
+    }, LIVE_MS);
+  }
 
   async function refreshStatus() {
     try { status = await homebridge.request('/status'); } catch { /* keep the previous status */ }
@@ -2349,10 +2394,15 @@
     } catch (err) { homebridge.toast.error(errorText(err)); }
   });
 
-  try { legacyNames = (await homebridge.request('/legacy-devices')).names; } catch { legacyNames = []; }
-  try { ({ remembered, legacyById } = await homebridge.request('/names')); } catch { remembered = {}; legacyById = {}; }
-  try { stImport = (await homebridge.request('/smartthings-saved')) || null; } catch { stImport = null; }
-  await refreshStatus();
+  // Asked together, not one after another: the page is drawn once, when all four have answered.
+  const ask = (route) => homebridge.request(route).then((v) => v, () => undefined);
+  const [legacy, names, saved, firstStatus] = await Promise.all([ask('/legacy-devices'), ask('/names'), ask('/smartthings-saved'), ask('/status')]);
+  legacyNames = legacy?.names ?? [];
+  ({ remembered = {}, legacyById = {} } = names ?? {});
+  stImport = saved || null;
+  if (firstStatus) { status = firstStatus; }
+  render();
   loadStability();
+  watchLive();
 })();
 </script>

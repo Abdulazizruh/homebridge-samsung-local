@@ -26,7 +26,7 @@ class UiServer extends HomebridgePluginUiServer {
     this.onRequest('/probe', (payload) => this.probe(payload));
     this.onRequest('/diagnostics', (payload) => this.diagnostics(payload));
     this.onRequest('/legacy-devices', () => this.legacyDevices());
-    this.onRequest('/wipe', (payload) => this.wipe(payload));
+    this.onRequest('/wipe', (payload) => Promise.resolve(this.wipe(payload)).finally(() => this.forgetRuntime()));
     this.onRequest('/saved-devices', () => this.savedDevices());
     this.onRequest('/tv-pair', (payload) => this.tvPair(payload));
     this.onRequest('/rac-pair', (payload) => this.racPair(payload));
@@ -133,20 +133,20 @@ class UiServer extends HomebridgePluginUiServer {
   }
 
   async status() {
-    let python = null;
-    let pythonError = null;
-    try {
-      python = await findPython();
-    } catch (err) {
-      pythonError = { code: err.code, message: err.message };
-    }
+    // Asked once while the settings are open, not at every refresh: finding Python starts a Python process,
+    // and the size walks the whole runtime folder (over a thousand files, slow on a memory card).
+    // Both are asked again after the runtime is prepared, removed or wiped.
+    this.pythonFound ??= findPython().then((python) => ({ python, pythonError: null }),
+      (err) => ({ python: null, pythonError: { code: err.code, message: err.message } }));
+    const { python, pythonError } = await this.pythonFound;
+    this.runtimeBytes ??= folderSize(this.paths.venv);
     const engine = chosenEngine(await this.pluginConfig());
     return {
       engine,
       version: PLUGIN_VERSION,
       defaultEngine: DEFAULT_ENGINE,
       // Megabytes the unused Python runtime still takes (also in every backup).
-      pythonRuntimeMb: Math.round(folderSize(this.paths.venv) / 1e6),
+      pythonRuntimeMb: Math.round(this.runtimeBytes / 1e6),
       // The JavaScript engine has nothing to prepare.
       runtimeReady: engine === 'javascript' || runtimeStatus(this.paths).ready,
       python,
@@ -240,12 +240,21 @@ class UiServer extends HomebridgePluginUiServer {
     };
   }
 
+  /** The runtime changed: Python and its folder size are looked up again at the next status. */
+  forgetRuntime() {
+    this.pythonFound = null;
+    this.runtimeBytes = null;
+  }
+
   async prepare() {
+    this.forgetRuntime();
     try {
       const result = await ensureRuntime(this.paths, { pythonPath: (await this.pluginConfig()).pythonPath });
       return { ok: true, installed: result.installed };
     } catch (err) {
       return this.fail(err);
+    } finally {
+      this.forgetRuntime(); // a status asked while it was being prepared measured it half-done
     }
   }
 
@@ -545,6 +554,7 @@ class UiServer extends HomebridgePluginUiServer {
       throw new RequestError('The Python runtime is in use. Switch to the JavaScript engine first.', { code: 'runtime_in_use' });
     }
     const { freed } = removePythonRuntime(this.paths);
+    this.forgetRuntime();
     return { freedMb: Math.round(freed / 1e6) };
   }
 
