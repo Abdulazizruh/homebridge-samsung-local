@@ -4,13 +4,12 @@
 #   lines are 1.4.0-beta.N (finished by 1.5.0) and 1.5.1-beta.N with 1.6.0-beta.N, taken as one
 #   line (finished by 1.6.0). Tags are kept, so every version stays in the history; only the
 #   long list on the Releases page gets shorter.
-# - npm: the trial versions of finished lines are marked as superseded, with a pointer to the
-#   full release. Nothing is removed: npm asks the owner's one-time code for that.
+# - npm: nothing is done here. Marking or removing versions on npm asks the owner's one-time
+#   code, so the owner does that by hand (npm deprecate) when wanted. No npm token is stored.
 # - The first versions of the project (0.x, including 0.0.0-stage, 0.1.0-beta.2 and
 #   0.1.0-beta.3) are never touched: they are its foundation.
 #
 # "preview" only lists what would be done. "apply" does it; removed release pages do not come back.
-# Requires the repository secret NPM_TOKEN, as the Release workflow does.
 name: Tidy old trial versions
 on:
   workflow_dispatch:
@@ -33,10 +32,6 @@ jobs:
       MODE: ${{ inputs.mode }}
       KEEP: ${{ inputs.keep }}
     steps:
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          registry-url: https://registry.npmjs.org
       - name: Release pages of the finished trial lines
         run: |
           case "$KEEP" in ''|*[!0-9]*) echo "keep must be a number" >&2; exit 1 ;; esac
@@ -57,25 +52,3 @@ jobs:
             gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --yes   # the tag itself stays
             echo "removed the release page of $tag"
           done < remove.txt
-      - name: Mark the trial versions of finished lines on npm as superseded
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: |
-          # Removing a version from npm needs the owner's one-time code, which a workflow never
-          # has. The owner can remove them by hand; here they are marked, with a pointer.
-          mark() {   # range, note
-            range=$1; note=$2
-            newest=$(npm view "homebridge-samsung-local@$range" version --json | node -e 'const v=JSON.parse(require("fs").readFileSync(0,"utf8"));console.log([].concat(v).pop())')
-            if [ "$(npm view "homebridge-samsung-local@$newest" deprecated)" = "$note" ]; then
-              echo "$range: already marked."; return   # npm refuses to set the same note twice
-            fi
-            if [ "$MODE" != "apply" ]; then echo "Preview only: would mark $range"; return; fi
-            npm deprecate "homebridge-samsung-local@$range" "$note"
-            echo "$range: marked."
-          }
-          old='Trial version of a finished line. Use the full release (1.5.0 or later).'
-          mark '>=1.1.0-beta.1 <1.1.0' "$old"
-          mark '>=1.4.0-beta.1 <1.4.0' "$old"
-          new='Trial version of a finished line. Use the full release (1.6.0 or later).'
-          mark '>=1.5.1-beta.1 <1.5.1' "$new"
-          mark '>=1.6.0-beta.1 <1.6.0' "$new"
