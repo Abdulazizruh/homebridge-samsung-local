@@ -4,16 +4,16 @@ Versions follow [Semantic Versioning](https://semver.org/). Releases are publish
 
 ## 1.13.2
 
-A fix for air conditioners shown as a thermostat. Nothing to set, and your settings are kept.
+A fix for Auto on every air conditioner that has it, in both tile styles. Nothing to set, and your settings are kept.
 
-- **Auto no longer empties the thermostat.** With the unit in Auto, Dry or Fan, Apple Home showed "Set to (null)" and no temperature control, because it draws those as a range between a heating and a cooling temperature and the thermostat had neither. Units that have Auto now get both: each end shows the unit's one target temperature, and moving either end sets it. The end Apple Home sends back unchanged is skipped, so the unit gets one command. Units without Auto are unchanged, and so is the other tile style.
+- **Auto no longer empties the temperature control.** With the unit in Auto, Dry or Fan, Apple Home showed "Set to (null)" and no temperature control, because it draws those as a range between a heating and a cooling temperature and the tile had one end or none. Every unit that has Auto now gets both ends, in the thermostat and in the air conditioner page: each end shows the unit's one target temperature, and moving either end sets it. In Auto many units choose that target themselves (Samsung's AI suggestion), so the range shows the value the unit chose, which the SmartThings app also shows. The end Apple Home sends back unchanged is skipped, so the unit gets one command. Units without Auto are unchanged, and Heat is offered only on units that have it.
 - **Works the same with either engine**, Python or JavaScript.
 
 **بالعربية**
 
-إصلاح للمكيفات المعروضة بشكل منظّم الحرارة. لا تحتاج إعداد شيء، وتبقى إعداداتك كما هي.
+إصلاح للوضع التلقائي في كل مكيف فيه هذا الوضع، وفي شكلي البطاقة. لا تحتاج إعداد شيء، وتبقى إعداداتك كما هي.
 
-- **لم يعد الوضع التلقائي يُفرغ منظّم الحرارة.** حين يكون المكيف على التلقائي أو التجفيف أو المروحة، كان Apple Home يعرض «Set to (null)» دون تحكم في الحرارة، لأنه يرسم هذه الأوضاع نطاقًا بين حرارة للتدفئة وحرارة للتبريد، ولم يكن في منظّم الحرارة أيٌّ منهما. الآن تحصل المكيفات التي فيها الوضع التلقائي على الاثنين: كل طرف يعرض حرارة المكيف المطلوبة الواحدة، وتحريك أي طرف يضبطها. والطرف الذي يعيده Apple Home دون تغيير يُتجاهل، فيصل المكيف أمر واحد. ولا تتغير المكيفات التي ليس فيها الوضع التلقائي، ولا يتغير شكل البطاقة الآخر.
+- **لم يعد الوضع التلقائي يُخفي التحكم في الحرارة.** حين يكون المكيف على التلقائي أو التجفيف أو المروحة، كان Apple Home يعرض «Set to (null)» دون تحكم في الحرارة، لأنه يرسم هذه الأوضاع نطاقًا بين حرارة للتدفئة وحرارة للتبريد، وكان في البطاقة طرف واحد أو لم يكن فيها شيء. الآن يحصل كل مكيف فيه الوضع التلقائي على الطرفين، في منظّم الحرارة وفي صفحة المكيف: كل طرف يعرض حرارة المكيف المطلوبة الواحدة، وتحريك أي طرف يضبطها. وكثير من المكيفات تختار هذه الحرارة بنفسها في الوضع التلقائي (اقتراح الذكاء الاصطناعي من Samsung)، فيعرض النطاق القيمة التي اختارها المكيف، وهي نفسها في تطبيق SmartThings. والطرف الذي يعيده Apple Home دون تغيير يُتجاهل، فيصل المكيف أمر واحد. ولا تتغير المكيفات التي ليس فيها الوضع التلقائي، ولا يظهر خيار التدفئة إلا في المكيف الذي فيه تدفئة.
 - **يعمل بالطريقة نفسها مع المحركين** Python وJavaScript.
 
 ## 1.13.1

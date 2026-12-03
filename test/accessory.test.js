@@ -401,6 +401,23 @@ test('air conditioner page: a cool-only unit gets one temperature and no unsuppo
   assert.deepEqual(page.getCharacteristic(C.TargetHeaterCoolerState).props.validValues, [C.TargetHeaterCoolerState.COOL]);
 });
 
+test('air conditioner page: a unit with Cool and Auto but no Heat gets both ends of the range for Auto', async () => {
+  const res = structuredClone(wf.resources);
+  res['/mode/vs/0'][`${V}supportedModes`] = ['Cool', 'Dry', 'Auto'];
+  const { svc, set, get, link, C } = cooler({ resources: res });
+  const page = svc('heaterCooler');
+  for (const c of [C.CoolingThresholdTemperature, C.HeatingThresholdTemperature]) {
+    assert.ok(page.testCharacteristic(c), c.name);
+    assert.deepEqual([page.getCharacteristic(c).props.minValue, page.getCharacteristic(c).props.maxValue], [16, 30]);
+    assert.equal(await get('heaterCooler', c), 26);
+  }
+  const T = C.TargetHeaterCoolerState;
+  assert.deepEqual(page.getCharacteristic(T).props.validValues, [T.AUTO, T.COOL], 'Heat is still not offered');
+  await Promise.all([set('heaterCooler', C.CoolingThresholdTemperature, 26), set('heaterCooler', C.HeatingThresholdTemperature, 22)]);
+  assert.equal(link.sent.length, 1, 'one command, for the end that moved');
+  assert.equal(await get('heaterCooler', C.CoolingThresholdTemperature), 22);
+});
+
 test('air conditioner page: switching on with a mode sends power then mode, once', async () => {
   const { link, set, C } = cooler({ on: false });
   await Promise.all([

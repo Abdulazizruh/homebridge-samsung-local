@@ -751,6 +751,22 @@ export class AcAccessory {
   }
 
   /**
+   * One end of the heating-cooling range Apple Home shows: it reads the unit's one target and sets it.
+   * When one end is moved Apple Home also sends the other, unchanged: that one is skipped, so it cannot
+   * undo the move or send a second command.
+   */
+  #rangeEnd(char, range) {
+    this.#temperatureRange(char, range)
+      .onGet(this.#shown(char, ['targetTemperature'], (st) => this.#clampTarget(st.targetTemperature)))
+      .onSet(async (value) => {
+        if (Number(value) === this.#clampTarget(this.#intended().targetTemperature)) {
+          return;
+        }
+        await this.#command('targetTemperature', Number(value), `target ${value}°C`);
+      });
+  }
+
+  /**
    * The air conditioner page, as Apple Home draws it for a heater-cooler: power, mode and the target
    * temperature, with fan speed, up-and-down swing, filter and humidity inside the same page, each
    * only when the unit has it. The separate tiles chosen per appliance stay as they are.
@@ -790,17 +806,17 @@ export class AcAccessory {
       .onGet(() => this.#requireOnline().currentTemperature ?? 0);
 
     // One target temperature on the unit: each threshold Apple Home shows is that same target.
-    // Cooling when the unit cools, heating when it heats (a unit with Auto only gets one of them).
+    // Cooling when the unit cools, heating when it heats, and both when it has Auto: Apple Home draws
+    // Auto as a range and shows "Set to (null)" with one end missing.
     const range = s.temperatureRange ?? { min: 16, max: 30, step: 1 };
+    const auto = Boolean(s.modes?.auto);
     const cools = Boolean(s.modes?.cool) || !s.modes?.heat;
     for (const [Char, wanted] of [
-      [Characteristic.CoolingThresholdTemperature, cools], [Characteristic.HeatingThresholdTemperature, Boolean(s.modes?.heat)],
+      [Characteristic.CoolingThresholdTemperature, cools || auto], [Characteristic.HeatingThresholdTemperature, Boolean(s.modes?.heat) || auto],
     ]) {
       const char = this.#optional(service, Char, wanted);
       if (char) {
-        this.#temperatureRange(char, range)
-          .onGet(this.#shown(char, ['targetTemperature'], (st) => this.#clampTarget(st.targetTemperature)))
-          .onSet((value) => this.#command('targetTemperature', Number(value), `target ${value}°C`));
+        this.#rangeEnd(char, range);
       }
     }
     service.getCharacteristic(Characteristic.TemperatureDisplayUnits)
@@ -1023,14 +1039,7 @@ export class AcAccessory {
     for (const Char of [Characteristic.CoolingThresholdTemperature, Characteristic.HeatingThresholdTemperature]) {
       const char = this.#optional(service, Char, valid.includes(T.AUTO));
       if (char) {
-        this.#temperatureRange(char, range)
-          .onGet(this.#shown(char, ['targetTemperature'], (st) => this.#clampTarget(st.targetTemperature)))
-          .onSet(async (value) => {
-            if (Number(value) === this.#clampTarget(this.#intended().targetTemperature)) {
-              return;
-            }
-            await this.#command('targetTemperature', Number(value), `target ${value}°C`);
-          });
+        this.#rangeEnd(char, range);
       }
     }
 
