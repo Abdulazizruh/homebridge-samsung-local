@@ -2,6 +2,18 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.12.3
+
+One small change on the settings page.
+
+- **One notice when a change is saved, not two.** The blue "Saved. Applying in Apple Home…" no longer appears: the green "Applied in Apple Home" alone says it is done (or a yellow notice if the bridge has not confirmed it).
+
+**بالعربية**
+
+تغيير صغير في صفحة الإعدادات.
+
+- **إشعار واحد عند الحفظ بدل اثنين.** لم يعد يظهر الإشعار الأزرق «حُفظ. جارٍ التطبيق في Apple Home…»، ويكفي الإشعار الأخضر «طُبّق في Apple Home» ليقول إن التغيير تم (أو إشعار أصفر إذا لم يؤكد الجسر التطبيق).
+
 ## 1.12.2
 
 One fix for the iPhone remote on TVs. Nothing to set, and your settings are kept; the air conditioners and the washer are not touched.
