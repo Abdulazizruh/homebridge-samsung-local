@@ -2,6 +2,18 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.13.1
+
+One wording change. Nothing to set, and your settings are kept.
+
+- **"Remote like Apple TV" is no longer marked as a trial.** It has long been in daily use, with an iPhone, an iPad and an Apple Watch (see What has been tested in the README). The settings page, the settings form and the README now name it without "(trial)", and its note on a slow first connection no longer starts with "Trial:". It still works like an Apple TV without being one, so an iOS update could change it; the README keeps saying so. The pointer touch area stays a trial.
+
+**بالعربية**
+
+تغيير واحد في التسمية. لا تحتاج إعداد شيء، وتبقى إعداداتك كما هي.
+
+- **لم يعد «ريموت مثل Apple TV» موسومًا بأنه تجريبي.** يُستعمل يوميًا منذ مدة، مع آيفون وآيباد وساعة Apple (راجع «ما تم اختباره» في الملف التعريفي). وصارت صفحة الإعدادات ونموذج الإعدادات والملف التعريفي تسمّيه دون «(تجريبي)»، ولم تعد ملاحظته عن بطء الاتصال الأول تبدأ بكلمة «تجريبي». وما زال يعمل كأنه Apple TV دون أن يكونه، فقد يغيّره تحديث لنظام iOS، والملف التعريفي ما زال يذكر ذلك. وتبقى مساحة اللمس بالمؤشر تجريبية.
+
 ## 1.13.0
 
 The settings page follows your appliances while it is open, and its figures come first. Nothing to set, and your settings are kept; the air conditioners, the washer and the TVs work as before.
