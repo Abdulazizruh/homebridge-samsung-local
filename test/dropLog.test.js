@@ -96,6 +96,8 @@ test('iPhone remote figures: openings by how they went, the waits and the first 
   log.remoteKey('Bed TV', { ms: 200, reached: true });
   log.remoteKey('Bed TV', { ms: 600, reached: true });
   log.remoteKey('Bed TV', { ms: 900, reached: false });
+  log.remoteUnopened('Bed TV');
+  assert.equal(log.snapshot().days.at(-1).remotes['Bed TV'].unopened, 1);
   const r = log.snapshot().days.at(-1).remotes['Bed TV'];
   assert.deepEqual([r.opens, r.first, r.waited, r.again, r.timed], [4, 2, 1, 1, 3]);
   assert.equal(r.feltSumMs, 8800);
@@ -105,8 +107,8 @@ test('iPhone remote figures: openings by how they went, the waits and the first 
   now = 1000;
   const lines = log.report();
   const line = lines.find((l) => l.startsWith('[Bed TV]'));
-  assert.match(line, /iPhone remote opened 4 times: 2 at the first choice, 1 after a short wait, 1 once the TV was chosen again/);
-  assert.match(line, /ready on the phone in 2\.9s on average, the slowest 6\.0s \(the plugin's part 0\.4s\)/);
+  assert.match(line, /iPhone remote opened 4 times: 2 at the first choice, 1 after a short wait, 1 after the phone left and came back/);
+  assert.match(line, /from the first connection to ready 2\.9s on average, the slowest 6\.0s \(the plugin's part 0\.4s\)/);
   assert.match(line, /first press reached the TV in 0\.4s on average, the slowest 0\.6s; 1 did not reach it/);
   assert.equal(log.snapshot().days.at(-2).remotes['Bed TV'].opens, 4, 'the day goes into the history');
   assert.equal(log.snapshot().days.at(-1).remotes['Bed TV'], undefined, 'and a new day starts empty');

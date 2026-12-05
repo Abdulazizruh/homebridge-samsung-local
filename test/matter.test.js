@@ -18,7 +18,8 @@ const AC = idOf('ac_windfree');
 let real;
 // Where the Matter server cannot be built at all (no network stack for it), these are skipped
 // and said so, rather than failed for a reason that is not the plugin's.
-before(async () => { real = await realMatter(tmpDir()).catch(() => null); });
+// On GitHub they must run: there, a server that cannot be built fails the run instead.
+before(async () => { real = await realMatter(tmpDir()).catch((err) => { if (process.env.CI) { throw err; } return null; }); });
 after(async () => { await real?.stop(); });
 // One Matter server for every test, as one bridge has one: emptied between tests.
 afterEach(async () => {
@@ -63,7 +64,7 @@ async function open(name, { via, extra = {}, withMatter = true, config = {}, sto
 }
 const shape = (api) => api.registered.map((r) => [r.accessory.UUID, r.accessory.services.map((s) => `${s.UUID}/${s.subtype ?? ''}`).sort()]);
 const matterWarnings = () => quietLog.lines.filter(([level, m]) => level === 'warn' && /Matter/.test(m));
-const skipped = (t) => { if (!real) { t.skip('the Matter server could not be built here'); } return !real; };
+const skipped = (t) => { if (!real) { assert.ok(!process.env.CI, 'the Matter tests must run on GitHub'); t.skip('the Matter server could not be built here'); } return !real; };
 
 test('HomeKit is the same with Matter switched on for the bridge and the choice left on HomeKit', async (t) => {
   if (skipped(t)) { return; }
@@ -377,4 +378,19 @@ test('an appliance taken out of the settings is taken off Matter at the next sta
   kept.forEach((a) => platform.configureMatterAccessory(a));
   await platform.start();
   await waitFor(() => removed.length === kept.length, 2000);
+});
+
+test('a state the Matter server does not take is written again, not counted as sent', async (t) => {
+  if (skipped(t)) { return; }
+  const ac = await open('ac_windfree', { via: 'both' });
+  t.after(() => ac.platform.stop());
+  await waitFor(() => ac.state('climate', 'thermostat')?.occupiedCoolingSetpoint === 2600);
+  // The next write of the thermostat fails once, as in a passing fault.
+  const side = ac.platform.matterSide;
+  const update = side.matter.updateAccessoryState;
+  let failed = 0;
+  side.matter = { ...side.matter, updateAccessoryState: async (uuid, cluster, ...rest) => { if (cluster === 'thermostat' && !failed) { failed += 1; throw new Error('busy'); } return update(uuid, cluster, ...rest); } };
+  await ac.platform.helper.request('sim', { key: AC, action: 'remote', path: ['temperature', 'desired', '0'], body: { temperature: 23 } });
+  await waitFor(() => ac.state('climate', 'thermostat').occupiedCoolingSetpoint === 2300, 4000);
+  assert.equal(failed, 1, 'the first write failed, and the same reading was written again');
 });

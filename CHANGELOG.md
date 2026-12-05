@@ -10,6 +10,10 @@ Fixes for appliances shown over Matter, and the word "trial" taken off what has 
 - **After a restart of the bridge, an appliance stayed away from Matter for some seconds, or until it answered, and was then added again**, which can lose its room and automations in the other app. It is now over Matter from the first moment, as it was last known and under the same identity, marked unreachable until it answers. An appliance shown over Matter alone is built from its last reading for this; and what was kept for an appliance still in the settings is never taken away while waiting for it.
 - **An appliance away when the bridge starts is marked unreachable over Matter** every time; the mark could be lost when it was set before the accessory was ready.
 - **The word "trial" is gone from what has been tried:** washer control, the stage and drum clean sensors, the pointer for the remote's touch area (three newer TVs), and an air conditioner's power and energy over Matter, which show in Apple Home itself. The keyboard check in a TV's options is now "Keyboard test". What has not been tried on a real appliance keeps the word.
+- **Linking the Matter bridge to a second system** (Google Home, Alexa, SmartThings): the steps are now in the Matter card of the settings page and in the README. The code in Homebridge links the first system; the first system's app then gives a new code for the next.
+- **A state the Matter server does not take is written again.** It was counted as sent before the write was done, so after a passing fault the other app could stay on an old state until the next change. It is now counted only once taken, and written again up to three times.
+- **The iPhone remote's figures say what they measure.** "After choosing the TV again" is now "after the phone left and came back", since the phone can do that by itself; the wait is named "first connection to ready", since a wait on the phone before it is not seen; and attempts that ended with no open remote are counted, the phone's own background connections included.
+- **On GitHub the Matter tests cannot be skipped:** if their server cannot be built there, the run fails.
 
 **بالعربية**
 
@@ -19,6 +23,10 @@ Fixes for appliances shown over Matter, and the word "trial" taken off what has 
 - **بعد إعادة تشغيل الجسر كان الجهاز يغيب عن Matter ثوانيَ، أو حتى يرد، ثم يُضاف من جديد**، وهذا قد يفقده غرفته وأتمتته في التطبيق الآخر. صار يظهر عبر Matter من أول لحظة بآخر حالة معروفة وبالهوية نفسها، ويُعلَّم «غير متاح» حتى يرد. والجهاز المعروض عبر Matter فقط يُبنى لذلك من آخر قراءة له؛ وما حُفظ لجهاز ما زال في الإعدادات لا يُزال أثناء انتظاره.
 - **الجهاز الغائب عند بدء الجسر يُعلَّم «غير متاح» عبر Matter** في كل مرة؛ كانت العلامة تضيع أحيانًا إذا وُضعت قبل أن يجهز الملحق.
 - **حُذفت كلمة «تجريبي» مما جُرِّب:** التحكم بالغسالة، وحساسات المراحل وتنظيف الحوض، والمؤشر في مساحة لمس الريموت (ثلاثة تلفزيونات حديثة)، وقدرة المكيف واستهلاكه عبر Matter، ويظهران في تطبيق المنزل نفسه. وصار فحص الكيبورد في خيارات التلفزيون «اختبار الكيبورد». وما لم يُجرَّب على جهاز حقيقي يبقى بكلمته.
+- **ربط جسر Matter بمنصة ثانية** (Google Home أو Alexa أو SmartThings): صارت الخطوات في بطاقة Matter في صفحة الإعدادات وفي الملف التعريفي. الرمز في Homebridge يربط المنصة الأولى، ثم يعطي تطبيق المنصة الأولى رمزًا جديدًا للتالية.
+- **الحالة التي لا يقبلها خادم Matter تُكتب من جديد.** كانت تُحسب مُرسَلة قبل اكتمال الكتابة، فبعد عطل عابر قد يبقى التطبيق الآخر على حالة قديمة حتى التغيير التالي. صارت تُحسب بعد قبولها فقط، وتُعاد كتابتها حتى ثلاث مرات.
+- **أرقام ريموت الآيفون تقول ما تقيسه.** «بعد اختيار التلفزيون مرة أخرى» صارت «بعد خروج الجوال وعودته»، لأن الجوال قد يفعل ذلك من نفسه؛ والانتظار صار اسمه «من أول اتصال حتى الجاهزية»، لأن الانتظار على الجوال قبله لا يُرى هنا؛ وتُعدّ المحاولات التي انتهت دون فتح الريموت، ومنها اتصالات الجوال في الخلفية.
+- **فحوص Matter على GitHub لا يمكن تخطيها:** إذا تعذّر بناء خادمها هناك فشل الفحص.
 
 ## 2.0.0
 

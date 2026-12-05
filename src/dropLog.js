@@ -128,6 +128,13 @@ export class DropLog {
     this.#save(this.#state);
   }
 
+  /** An attempt that ended without the remote opening (some are the phone's own background connections). */
+  remoteUnopened(name) {
+    const r = this.#remote(name);
+    r.unopened = (r.unopened ?? 0) + 1;
+    this.#save(this.#state);
+  }
+
   /** The first button pressed on an open iPhone remote: how long until the TV took it, or that it did not. */
   remoteKey(name, { ms, reached } = {}) {
     if (!Number.isFinite(ms)) {
@@ -216,7 +223,7 @@ export class DropLog {
       this.#state.devices[name] = { connected: Boolean(this.#up.get(name)) && !open, drops: 0, longestMs: 0 };
     }
     for (const [name, r] of Object.entries(this.#state.remotes ?? {})) {
-      if (r.opens || r.keys || r.keysMissed) {
+      if (r.opens || r.keys || r.keysMissed || r.unopened) {
         lines.push(`[${name}] ${period}: ${remoteLine(r)}.`);
       }
     }
@@ -250,9 +257,12 @@ function span(ms) {
 export function remoteLine(r) {
   const s1 = (ms) => `${(ms / 1000).toFixed(1)}s`;
   const parts = [`iPhone remote opened ${r.opens} ${r.opens === 1 ? 'time' : 'times'}`
-    + (r.opens ? `: ${r.first} at the first choice, ${r.waited} after a short wait, ${r.again} once the TV was chosen again` : '')];
+    + (r.opens ? `: ${r.first} at the first choice, ${r.waited} after a short wait, ${r.again} after the phone left and came back (taken as the TV chosen again)` : '')];
+  if (r.unopened) {
+    parts.push(`${r.unopened} ${r.unopened === 1 ? 'attempt' : 'attempts'} did not open it (the phone's own background connections included)`);
+  }
   if (r.timed) {
-    parts.push(`ready on the phone in ${s1(r.feltSumMs / r.timed)} on average, the slowest ${s1(r.feltMaxMs)} (the plugin's part ${s1(r.readySumMs / r.timed)})`);
+    parts.push(`from the first connection to ready ${s1(r.feltSumMs / r.timed)} on average, the slowest ${s1(r.feltMaxMs)} (the plugin's part ${s1(r.readySumMs / r.timed)})`);
   }
   if (r.keys || r.keysMissed) {
     parts.push(`first press reached the TV ${r.keys ? `in ${s1(r.keySumMs / r.keys)} on average, the slowest ${s1(r.keyMaxMs)}` : 'never'}${r.keysMissed ? `; ${r.keysMissed} did not reach it` : ''}`);

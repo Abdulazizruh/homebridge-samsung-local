@@ -616,6 +616,7 @@ export class CompanionServer extends EventEmitter {
         this.log.info(`[${this.name}] last hour: the remote was opened ${this.opens ?? 0} time${this.opens === 1 ? '' : 's'}, ${this.delayed ?? 0} of them after a short wait and ${this.again ?? 0} once the TV was chosen again; ${this.silent ?? 0} connection${this.silent === 1 ? '' : 's'} without an open remote (details in debug mode)${this.made ? `; ${this.made} idle connection${this.made === 1 ? '' : 's'} closed to make room` : ''}${this.refused ? `; ${this.refused} refused, every place taken by an open remote` : ''}.`);
       }
       this.silent = 0; this.opens = 0; this.delayed = 0; this.again = 0; this.made = 0; this.refused = 0;
+      this.#unopened();
     }, 3_600_000);
     this.hourly.unref?.();
     return new Promise((resolve, reject) => {
@@ -647,9 +648,23 @@ export class CompanionServer extends EventEmitter {
   /** A device proved itself: the start of an attempt to open its remote, or one more step of the one under way. */
   attempt(connection) {
     const now = Date.now();
+    this.#unopened(now);
     const known = this.attempts.get(connection.verified);
     if (known && now - known.lastAt <= ATTEMPT_GAP_MS) { known.lastAt = now; return; }
     this.attempts.set(connection.verified, { startedAt: connection.born, lastAt: now, phoneLeft: false, pluginClosed: false });
+  }
+
+  /**
+   * Attempts that ended without the remote opening: counted once their device has been quiet for a
+   * while. Some are the phone's own connections in the background, with nobody choosing the TV.
+   */
+  #unopened(now = Date.now()) {
+    for (const [device, attempt] of this.attempts) {
+      if (now - attempt.lastAt > ATTEMPT_GAP_MS) {
+        this.attempts.delete(device);
+        this.emit('unopened', { phoneLeft: attempt.phoneLeft });
+      }
+    }
   }
 
   /**

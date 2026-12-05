@@ -19,6 +19,7 @@ const ENERGY_EVERY_MS = 60_000;
 /** A registration that fails (the Matter server still starting) is tried again this often. */
 const RETRY_MS = 5_000;
 const RETRIES = 6;
+const PUSH_RETRIES = 3;
 /** Matter's thermostat modes. */
 export const MODE = { off: 0, auto: 1, cool: 3, heat: 4, fan: 7, dry: 8 };
 
@@ -684,6 +685,17 @@ export class MatterSide {
         entry.reachable = yes; // only once it is taken: asked before the accessory is registered, it is asked again after
       } catch (err) {
         this.log.debug?.(`Matter reachability not updated: ${err.message}`);
+        // Asked before the accessory was ready, or a passing fault: asked again shortly, once.
+        if (!entry.reachRetry && !this.stopped) {
+          entry.reachRetry = setTimeout(() => {
+            this.timers.delete(entry.reachRetry);
+            entry.reachRetry = null;
+            const now = this.shown.get(key);
+            if (now) { this.reachable(key, Boolean(now.online())).catch(() => {}); }
+          }, this.retryMs / 2);
+          entry.reachRetry.unref?.();
+          this.timers.add(entry.reachRetry);
+        }
       }
     }
     if (yes) {
@@ -763,18 +775,42 @@ export class MatterSide {
           }
           entry.energyAt[part] = Date.now();
         }
-        entry.sent[k] = text;
         entry.pushing ??= new Map();
         entry.pushing.set(k, (entry.pushing.get(k) ?? 0) + 1);
+        entry.sent[k] = text; // a change arriving while this one is written is compared with it
         try {
           await this.matter.updateAccessoryState(uuid, cluster, attributes, part || undefined);
+          entry.failed = 0;
         } catch (err) {
+          // Not taken: not counted as sent, so the same reading is written again, a few times.
+          if (entry.sent[k] === text) {
+            delete entry.sent[k];
+          }
+          if (cluster === 'electricalEnergyMeasurement') {
+            entry.energyAt[part] = 0;
+          }
           this.log.debug?.(`Matter state not updated (${cluster}): ${err.message}`);
+          this.#again(uuid, entry);
         } finally {
           entry.pushing.set(k, entry.pushing.get(k) - 1);
         }
       }
     }
+  }
+
+  /** A state the Matter server did not take is written again shortly, three times at most in a row. */
+  #again(uuid, entry) {
+    entry.failed = (entry.failed ?? 0) + 1;
+    if (entry.failed > PUSH_RETRIES || entry.retry || this.stopped) {
+      return;
+    }
+    entry.retry = setTimeout(() => {
+      this.timers.delete(entry.retry);
+      entry.retry = null;
+      this.#push(uuid).catch(() => {});
+    }, this.retryMs / 2);
+    entry.retry.unref?.();
+    this.timers.add(entry.retry);
   }
 
   /** Closed (to be opened again, or for good): its listeners go, its endpoints stay. */

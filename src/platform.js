@@ -889,6 +889,7 @@ export class SamsungLocalPlatform {
           this.stabilityNames.add(name);
           phone.on('opened', (figures) => this.drops.remoteOpened(name, figures));
           phone.on('firstKey', (figures) => this.drops.remoteKey(name, figures));
+          phone.on('unopened', () => this.drops.remoteUnopened(name));
         })
         .catch((err) => this.log.warn(`[${name}] the iPhone remote option could not start: ${err.message}`));
     }

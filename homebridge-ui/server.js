@@ -122,7 +122,7 @@ class UiServer extends HomebridgePluginUiServer {
     const tvs = (config.devices ?? []).filter((d) => d && d.type === 'tv' && d.appleRemote === true)
       .map((d, i) => ({ name: d.name ?? null, kind: 'tv', n: i + 1, model: typeof d.model === 'string' ? d.model : null }));
     const remote = (r) => (!r ? null : {
-      opens: r.opens ?? 0, first: r.first ?? 0, waited: r.waited ?? 0, again: r.again ?? 0, timed: r.timed ?? 0,
+      unopened: r.unopened ?? 0, opens: r.opens ?? 0, first: r.first ?? 0, waited: r.waited ?? 0, again: r.again ?? 0, timed: r.timed ?? 0,
       feltAvgMs: r.timed ? Math.round(r.feltSumMs / r.timed) : null, feltMaxMs: r.timed ? r.feltMaxMs : null,
       readyAvgMs: r.timed ? Math.round(r.readySumMs / r.timed) : null,
       keys: r.keys ?? 0, keyAvgMs: r.keys ? Math.round(r.keySumMs / r.keys) : null, keyMaxMs: r.keys ? r.keyMaxMs : null, keysMissed: r.keysMissed ?? 0,
