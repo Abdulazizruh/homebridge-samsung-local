@@ -19,6 +19,9 @@
 <a href="https://github.com/Abdulazizruh/homebridge-samsung-local/commits/main"><img alt="last commit" src="https://badgen.net/github/last-commit/Abdulazizruh/homebridge-samsung-local"></a>
 <br>
 <a href="https://nodejs.org"><img alt="node" src="https://badgen.net/npm/node/homebridge-samsung-local"></a>
+<br>
+<a href="#matter-اختياري"><img alt="Matter: اختياري، بجانب HomeKit" src="https://badgen.net/badge/Matter/optional%2C%20beside%20HomeKit/blue"></a>
+<a href="https://github.com/homebridge/homebridge/wiki/Verified-Plugins"><img alt="HomeKit" src="https://badgen.net/badge/HomeKit/supported/blue"></a>
 </p>
 
 تحكم محلي بأجهزة Samsung من تطبيق Apple Home، دون السحابة: المكيفات، والغسالات بحالتها وإشعار انتهاء الدورة والتحكم بالبرنامج والإعدادات، والتلفزيونات مع ريموت مركز التحكم.

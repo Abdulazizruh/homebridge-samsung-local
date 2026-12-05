@@ -17,6 +17,9 @@
 <a href="https://github.com/Abdulazizruh/homebridge-samsung-local/commits/main"><img alt="last commit" src="https://badgen.net/github/last-commit/Abdulazizruh/homebridge-samsung-local"></a>
 <br>
 <a href="https://nodejs.org"><img alt="node" src="https://badgen.net/npm/node/homebridge-samsung-local"></a>
+<br>
+<a href="#matter-optional"><img alt="Matter: optional, beside HomeKit" src="https://badgen.net/badge/Matter/optional%2C%20beside%20HomeKit/blue"></a>
+<a href="https://github.com/homebridge/homebridge/wiki/Verified-Plugins"><img alt="HomeKit" src="https://badgen.net/badge/HomeKit/supported/blue"></a>
 </p>
 
 Local, cloud-free control of Samsung appliances from Apple Home: air conditioners, washers with their status, a cycle-finished notice and control of course and settings, and TVs with the Control Centre remote.
