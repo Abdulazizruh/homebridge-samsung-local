@@ -515,6 +515,8 @@ npm install --save homebridge-samsung-local
 
 **ربط جسر Matter بمنصة ثانية.** الرمز الموجود في Homebridge يربط المنصة الأولى فقط، ويُستعمل مرة واحدة. ولمنصة أخرى (Google Home أو Alexa أو SmartThings): افتح هذا الجسر في تطبيق المنصة الأولى وفعّل وضع الاقتران. في تطبيق المنزل: إعدادات المنزل، ثم «المحاور والجسور»، ثم هذا الجسر، ثم «تشغيل نمط الاقتران»؛ وفي Google Home: إعدادات الجسر، ثم «Linked Matter apps & services»؛ وفي Alexa: «Other assistants and apps»؛ وفي SmartThings: «Share with other services». يعرض التطبيق رمزًا جديدًا: أضف جهاز Matter في تطبيق المنصة الثانية وأدخله. بعدها تظهر الأجهزة في المنصتين بحالة واحدة، وحذف الجسر من إحداهما يُبقي الأخرى كما هي. والخطوات نفسها موجودة في صفحة الإعدادات.
 
+<p><img src="assets/screenshots/matter-pairing-mode.png" alt="صفحة جسر Matter في تطبيق المنزل، وعليها علامة على «Turn On Pairing Mode»: من هنا يأتي رمز المنصة الثانية" width="300"></p>
+
 <p><img src="assets/screenshots/matter-choice-ar.png" alt="بطاقة Matter في إعدادات الإضافة: اختيار HomeKit و Matter لكل الأجهزة، وجدول يبيّن الاختيار المناسب لكل نظام، ومكان رمز الربط" width="360"></p>
 
 | نظامك | الاختيار |

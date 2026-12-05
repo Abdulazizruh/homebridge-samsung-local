@@ -509,6 +509,8 @@ Homebridge 2 can run a Matter server beside HomeKit for each bridge. Where it is
 
 **Linking the Matter bridge to a second system.** The code in Homebridge links the first system only: it is used once. For another (Google Home, Alexa, SmartThings), open this bridge in the first system's app and turn on its pairing mode: in Apple Home, Home Settings, Home Hubs & Bridges, this bridge, "Turn On Pairing Mode"; in Google Home, the bridge's settings, "Linked Matter apps & services"; in Alexa, "Other assistants and apps"; in SmartThings, "Share with other services". The app shows a new code: add a Matter device in the second system's app and enter it. The appliances then show in both, with one state, and removing the bridge from one system leaves the other as it is. The same steps are in the settings page.
 
+<p><img src="assets/screenshots/matter-pairing-mode.png" alt="The Matter bridge's page in the Apple Home app, with Turn On Pairing Mode marked: this is where the code for a second system comes from" width="300"></p>
+
 <p><img src="assets/screenshots/matter-choice.png" alt="The Matter card in the plugin settings: HomeKit and Matter chosen for all appliances, a table saying which choice fits which system, and where the pairing code is" width="360"></p>
 
 | Your system | The choice |
