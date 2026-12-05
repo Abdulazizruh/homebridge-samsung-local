@@ -88,6 +88,10 @@ export function describeDevice(identity, resources) {
     base.family = 'ac';
     base.support = SUPPORT.experimental;
     base.features = acFeatureRows(model);
+    // The step the unit takes, in its own unit: the settings page offers a whole-degree dial only when
+    // a unit in Celsius takes less than a degree.
+    base.temperatureStep = model.supports.temperatureRange
+      ? { step: model.supports.temperatureRange.step, unit: model.state.temperatureUnit } : null;
     base.unknownResources = hrefs.filter((h) => !AC_CONSUMED.has(h) && !IGNORED.has(h));
     base.unusedOptionTokens = Object.keys(model.tokens)
       .filter((t) => !['Light', 'Volume', 'OutdoorTemp', 'Comode', 'Sleep'].includes(t)).sort();

@@ -2,6 +2,22 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.15.0
+
+A choice for how far the temperature dial moves in Apple Home, for air conditioners that take half degrees. Your settings are kept; nothing else changes.
+
+- **Temperature step in Apple Home.** In each air conditioner's options. A unit in Celsius that takes half degrees offers two: "As the device: half a degree (0.5°)", the default, or "Whole degree (1°)". The choice applies to every temperature dial of that unit at once, with no restart, and is saved only when the whole degree is chosen. A unit that takes whole degrees only, or works in Fahrenheit, shows one line saying why there is nothing to choose. The step is never finer than the unit takes, and every value sent is rounded to one the unit takes.
+- **Fix for units in Fahrenheit:** the dial now moves one degree Fahrenheit (0.5 °C) at a time. Before, it used the unit's own step as if it were Celsius, so it moved about two degrees Fahrenheit and skipped every other value.
+- **Works the same with either engine**, Python or JavaScript.
+
+**بالعربية**
+
+خيار لمقدار حركة مؤشر الحرارة في تطبيق المنزل، للمكيفات التي تقبل نصف درجة. تبقى إعداداتك كما هي، ولا يتغير شيء آخر.
+
+- **خطوة الحرارة في تطبيق المنزل.** في خيارات كل مكيف. المكيف الذي يعمل بالمئوية ويقبل نصف درجة يعرض خيارين: «حسب الجهاز: نصف درجة (0.5°)» وهو الافتراضي، أو «درجة كاملة (1°)». ويسري الاختيار على كل مؤشرات الحرارة في ذلك المكيف فورًا دون إعادة تشغيل، ولا يُحفظ إلا عند اختيار الدرجة الكاملة. والمكيف الذي يقبل الدرجة الكاملة فقط، أو يعمل بالفهرنهايت، يعرض سطرًا واحدًا يبيّن أنه لا يوجد ما تختاره. ولا تكون الخطوة أدق مما يقبله الجهاز، وتُقرَّب كل قيمة مرسلة إلى قيمة يقبلها.
+- **إصلاح للمكيفات بالفهرنهايت:** صار المؤشر يتحرك درجة فهرنهايت واحدة (0.5 °م) في كل خطوة. كان يأخذ خطوة الجهاز كأنها مئوية، فيتحرك نحو درجتي فهرنهايت ويتخطى قيمة بعد قيمة.
+- **يعمل بالطريقة نفسها مع المحركين** Python وJavaScript.
+
 ## 1.14.0
 
 A part turned off no longer stays in the Home app as "No Response". Nothing to set, and your settings are kept; nothing else changes.

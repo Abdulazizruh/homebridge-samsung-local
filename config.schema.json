@@ -384,6 +384,19 @@
                 "src": { "title": "Answered from the remote, or found out on the unit", "type": "string", "enum": ["ask", "detect"] }
               }
             },
+            "tempStep": {
+              "title": "Air conditioner: temperature step in Apple Home",
+              "description": "Only for a unit in Celsius that takes half degrees: 1 makes the dial move a whole degree. Left empty, the dial moves as the unit allows. Never finer than the unit takes; a unit in Fahrenheit moves one degree Fahrenheit at a time.",
+              "type": "number",
+              "oneOf": [
+                {
+                  "title": "Whole degree (1°)",
+                  "enum": [
+                    1
+                  ]
+                }
+              ]
+            },
             "cycleStyle": {
               "title": "Laundry: how the cycle tile behaves",
               "type": "string",

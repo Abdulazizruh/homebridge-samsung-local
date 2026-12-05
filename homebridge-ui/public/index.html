@@ -338,7 +338,7 @@
       tvSeqAdd: 'Add a sequence', tvSeqName: 'Name',
       stabTitle: 'Stability, last 7 days', stabSub: 'Connection losses and answer times of each appliance',
       stabNote: 'Measured by the bridge on each appliance: losses shown in Apple Home, short pauses that were not, and how long each command took to answer.',
-      stabDownload: 'Download the report', homeRefreshTitle: 'Refresh the Home app', homeRefresh: 'Refresh the Home app', homeRefreshNote: 'A part turned off here that still shows No Response in the Home app is the Home app\'s own saved copy. This has the Home app read every accessory again, with nothing to restart and nothing lost.', homeRefreshDone: 'Asked: the Home app reads the accessories again within a minute.', homeRefreshOff: 'The bridge is not running: start it, then press again.', stabPrivacy: 'The report names each appliance by kind, number and model only: no names, addresses or ids. Attach it to a GitHub report.',
+      stabDownload: 'Download the report', tsTitle: 'Temperature step in Apple Home', tsNoteHalf: 'This device takes half degrees. Choose how the dial moves.', tsNote: 'This device takes steps of', tsOwnHalf: 'As the device: half a degree', tsOwn: 'As the device', tsWholeChoice: 'Whole degree', tsWhole: 'This device takes whole degrees only, so the dial moves a degree at a time; there is nothing to choose.', tsF: 'This device works in Fahrenheit, so the dial moves one degree Fahrenheit at a time; there is nothing to choose.', homeRefreshTitle: 'Refresh the Home app', homeRefresh: 'Refresh the Home app', homeRefreshNote: 'A part turned off here that still shows No Response in the Home app is the Home app\'s own saved copy. This has the Home app read every accessory again, with nothing to restart and nothing lost.', homeRefreshDone: 'Asked: the Home app reads the accessories again within a minute.', homeRefreshOff: 'The bridge is not running: start it, then press again.', stabPrivacy: 'The report names each appliance by kind, number and model only: no names, addresses or ids. Attach it to a GitHub report.',
       stabNone: 'No figures yet: they start with the first day the bridge runs.', stabNoData: 'no figures yet',
       stabDays: (n) => (n === 1 ? '1 day' : `${n} days`), stabDrops: 'connection losses', stabLongest: 'longest', stabLongestT: 'longest loss', stabAvgT: 'average answer', stabSteady: 'steady', stabSeen: 'worth a look', stabPauses: 'short pauses, not shown',
       stabCommands: 'commands', stabAvg: 'average', stabMax: 'slowest', stabSlow: '2 s or more', stabMissed: 'accepted, not carried out', stabMin: 'min', didAdd: 'added', didRemove: 'removed', notConfirmed: 'Saved, but the bridge has not confirmed it yet. If the tiles do not change in a minute, restart the child bridge.', shapeAtRestart: 'The new switch look follows at the next restart.', willAdd: 'added', willRemove: 'removed',
@@ -525,7 +525,7 @@
       tvSeqAdd: 'أضف تسلسلًا', tvSeqName: 'الاسم',
       stabTitle: 'الثبات في آخر 7 أيام', stabSub: 'انقطاعات كل جهاز وزمن رده على الأوامر',
       stabNote: 'يقيسها الجسر على كل جهاز: الانقطاعات التي ظهرت في Apple Home، والتوقفات القصيرة التي لم تظهر، وزمن رد الجهاز على كل أمر.',
-      stabDownload: 'تنزيل التقرير', homeRefreshTitle: 'تحديث تطبيق المنزل', homeRefresh: 'حدّث تطبيق المنزل', homeRefreshNote: 'الجزء الذي ألغيته هنا ويبقى «لا توجد استجابة» في تطبيق المنزل هو نسخة التطبيق المحفوظة. هذا الزر يجعل تطبيق المنزل يقرأ كل الأجهزة من جديد، دون إعادة تشغيل ودون أن يضيع شيء.', homeRefreshDone: 'تم الطلب: يقرأ تطبيق المنزل الأجهزة من جديد خلال دقيقة.', homeRefreshOff: 'الجسر متوقف: شغّله ثم اضغط مرة أخرى.', stabPrivacy: 'يسمّي التقرير كل جهاز بنوعه ورقمه وموديله فقط، دون أسماء أو عناوين أو معرّفات، فيمكن إرفاقه ببلاغ على GitHub.',
+      stabDownload: 'تنزيل التقرير', tsTitle: 'خطوة الحرارة في تطبيق المنزل', tsNoteHalf: 'هذا الجهاز يقبل نصف درجة. اختر كيف يتحرك المؤشر.', tsNote: 'هذا الجهاز يقبل خطوة', tsOwnHalf: 'حسب الجهاز: نصف درجة', tsOwn: 'حسب الجهاز', tsWholeChoice: 'درجة كاملة', tsWhole: 'هذا الجهاز يقبل الدرجة الكاملة فقط، فالمؤشر يتحرك درجة درجة، ولا يوجد ما تختاره.', tsF: 'هذا الجهاز بالفهرنهايت، فالمؤشر يتحرك درجة فهرنهايت في كل خطوة، ولا يوجد ما تختاره.', homeRefreshTitle: 'تحديث تطبيق المنزل', homeRefresh: 'حدّث تطبيق المنزل', homeRefreshNote: 'الجزء الذي ألغيته هنا ويبقى «لا توجد استجابة» في تطبيق المنزل هو نسخة التطبيق المحفوظة. هذا الزر يجعل تطبيق المنزل يقرأ كل الأجهزة من جديد، دون إعادة تشغيل ودون أن يضيع شيء.', homeRefreshDone: 'تم الطلب: يقرأ تطبيق المنزل الأجهزة من جديد خلال دقيقة.', homeRefreshOff: 'الجسر متوقف: شغّله ثم اضغط مرة أخرى.', stabPrivacy: 'يسمّي التقرير كل جهاز بنوعه ورقمه وموديله فقط، دون أسماء أو عناوين أو معرّفات، فيمكن إرفاقه ببلاغ على GitHub.',
       stabNone: 'لم تتجمع أرقام بعد: تبدأ من أول يوم يعمل فيه الجسر.', stabNoData: 'لم تتجمع أرقام بعد',
       stabDays: (n) => (n === 1 ? 'يوم واحد' : n === 2 ? 'يومان' : `${n} أيام`), stabDrops: 'الانقطاعات', stabLongest: 'أطولها', stabLongestT: 'أطول انقطاع', stabAvgT: 'متوسط الرد', stabSteady: 'مستقر', stabSeen: 'يستحق المتابعة', stabPauses: 'توقفات قصيرة لم تظهر',
       stabCommands: 'الأوامر', stabAvg: 'المتوسط', stabMax: 'الأبطأ', stabSlow: 'ثانيتان أو أكثر', stabMissed: 'قُبلت ولم تُنفّذ', stabMin: 'د', didAdd: 'أُضيف', didRemove: 'حُذف', notConfirmed: 'حُفظ، لكن الجسر لم يؤكد التطبيق بعد. إذا لم تتغير المربعات خلال دقيقة فأعد تشغيل الجسر الفرعي.', shapeAtRestart: 'وشكل المفاتيح الجديد يظهر بعد إعادة التشغيل القادمة.', willAdd: 'يُضاف', willRemove: 'يُحذف',
@@ -832,6 +832,26 @@
     });
   }
 
+  /**
+   * How far the dial moves in Apple Home. A choice only for a unit in Celsius that takes less than a
+   * degree; otherwise one line says why there is nothing to choose. Numbers stay left to right in Arabic.
+   */
+  function tempStepBox(ts, existing) {
+    if (!ts) { return ''; }
+    const ltr = (x) => `\u2066${x}\u2069`;
+    const step = Number(ts.step) > 0 ? Number(ts.step) : 1;
+    const title = `<strong class="d-block mb-1">${t('tsTitle')}</strong>`;
+    if (ts.unit === 'F') { return `<div class="sl-ts mt-3">${title}<div class="sl-muted">${t('tsF')}</div></div>`; }
+    if (step >= 1) { return `<div class="sl-ts mt-3">${title}<div class="sl-muted">${t('tsWhole')}</div></div>`; }
+    const own = step === 0.5 ? t('tsOwnHalf') : `${t('tsOwn')} ${ltr(`(${step}°)`)}`;
+    return `<div class="sl-ts mt-3"><label class="mb-1 d-block" for="sl-temp-step"><strong>${t('tsTitle')}</strong></label>
+      <div class="sl-muted mb-1">${step === 0.5 ? t('tsNoteHalf') : `${t('tsNote')} ${ltr(`${step}°`)}.`}</div>
+      <select class="form-control sl-pick" id="sl-temp-step">
+        <option value="own" ${existing?.tempStep === 1 ? '' : 'selected'}>${esc(own)}${step === 0.5 ? ` ${ltr('(0.5°)')}` : ''}</option>
+        <option value="1" ${existing?.tempStep === 1 ? 'selected' : ''}>${t('tsWholeChoice')} ${ltr('(1°)')}</option>
+      </select></div>`;
+  }
+
   function errorText(err) {
     const code = err?.error?.code ?? err?.code;
     return T[lang][`err_${code}`] ?? err?.message ?? String(err);
@@ -987,6 +1007,7 @@
         ${optCard('ctl', grid(acCtl))}
         ${optCard('sens', grid(offered.filter((k) => AC_SENSORS.includes(k))))}
         ${optCard('eve', grid(offered.filter((k) => EVE_ONLY.includes(k))), offered.includes('filter') ? `<div class="sl-muted mt-1">${t('eveFilterAc')}</div>` : '')}
+        ${tempStepBox(d.temperatureStep, existing)}
         <button class="btn btn-success mt-2" id="sl-add">${existing ? t('update') : t('add')}</button>`;
     }
     if (d.kind === 'tv' && p.tv) {
@@ -1208,9 +1229,13 @@
       if (!existing && suggestedKept(sug, name)) { entry.nameSuggested = true; } // a suggestion left as it was is not remembered
       if ($('sl-cycle-style')) { entry.cycleStyle = $('sl-cycle-style').value; }
       if ($('sl-switch-shape')) { entry.switchShape = $('sl-switch-shape').value; }
+      // Saved only when the whole degree is chosen; the unit's own step needs nothing saved.
+      const stepNow = $('sl-temp-step') ? ($('sl-temp-step').value === '1' ? 1 : null) : (existing?.tempStep === 1 ? 1 : null);
+      if (stepNow === 1) { entry.tempStep = 1; }
+      const stepChanged = Boolean(existing) && d.kind === 'airConditioner' && stepNow !== (existing.tempStep === 1 ? 1 : null);
       const caps = p.protocol === 'rac8888' ? capsNow(p) : null; if (caps) { entry.racCaps = caps; }
       const renamed = Boolean(existing) && (entry.name ?? '') !== (existing.name ?? '');
-      const tilesChanged = acLive && (cycleChanged
+      const tilesChanged = acLive && (cycleChanged || stepChanged
         || JSON.stringify({ ...liveDefaults, ...(existing.features || {}) }) !== JSON.stringify({ ...liveDefaults, ...(existing.features || {}), ...features }));
       const shapeChanged = Boolean(existing) && $('sl-switch-shape') && $('sl-switch-shape').value !== (existing.switchShape === 'round' ? 'round' : 'rect');
       done();
@@ -1219,6 +1244,7 @@
         if (i >= 0) {
           const before = config.devices[i];
           config.devices[i] = { ...before, ...entry, enabled: before.enabled !== false };
+          if (stepNow !== 1) { delete config.devices[i].tempStep; } // back to the unit's own step
           if (entry.name && entry.name !== before.name && !entry.nameSuggested) { delete config.devices[i].nameSuggested; } // a name typed is a real one
         } else { config.devices.push(entry); }
       }, !(tilesChanged && status.liveOptions));

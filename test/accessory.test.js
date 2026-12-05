@@ -21,7 +21,7 @@ function apply(resources, write) {
   Object.assign(resources[href], write.body);
 }
 
-function setup({ features, resources = wf.resources, on = true } = {}) {
+function setup({ features, resources = wf.resources, on = true, tempStep = null, style } = {}) {
   const api = makeApi();
   const res = structuredClone(resources);
   res['/power/vs/0'][`${V}power`] = on ? 'On' : 'Off';
@@ -29,7 +29,7 @@ function setup({ features, resources = wf.resources, on = true } = {}) {
   const link = new FakeLink(res, apply);
   const accessory = new api.platformAccessory('Test Local', api.hap.uuid.generate(`${UUID_NAMESPACE}test`));
   accessory.context.deviceId = wf.identity.di;
-  const handler = new AcAccessory({ api, log: quietLog, accessory, link, displayName: 'Test Local', features });
+  const handler = new AcAccessory({ api, log: quietLog, accessory, link, displayName: 'Test Local', features, tempStep, ...(style ? { style } : {}) });
   const C = api.hap.Characteristic;
   const svc = (key) => handler.services.get(key);
   const set = (key, char, value) => svc(key).getCharacteristic(char).handleSetRequest(value);
@@ -760,4 +760,69 @@ test('the link drops and comes back: a tap meanwhile fails at once, and the next
   await set('heaterCooler', C.CoolingThresholdTemperature, 22);
   assert.equal(link.sent.length, 1, 'one command, sent');
   assert.equal(svc('heaterCooler').getCharacteristic(C.CoolingThresholdTemperature).value, 22);
+});
+
+// ------------------------------------------------------------------ temperature step in Apple Home
+
+function stepped({ increment = '1', unit = 'C' } = {}) {
+  const res = structuredClone(wf.resources);
+  res['/temperature/control/vs/0'][`${V}increment`] = increment;
+  res['/temperature/desired/0'].units = unit;
+  res['/temperature/current/0'].units = unit;
+  if (unit === 'F') {
+    res['/temperature/desired/0'].range = [60, 86];
+    res['/temperature/desired/0'].temperature = 75;
+    res['/temperature/current/0'].temperature = 80;
+  }
+  return res;
+}
+const steps = (svc, C) => [
+  svc('thermostat').getCharacteristic(C.TargetTemperature),
+  svc('thermostat').getCharacteristic(C.CoolingThresholdTemperature),
+  svc('thermostat').getCharacteristic(C.HeatingThresholdTemperature),
+].map((c) => c.props.minStep);
+
+test('temperature step: a unit in Celsius that takes half degrees moves 0.5, or 1 when chosen', () => {
+  const half = setup({ resources: stepped({ increment: '0.5' }) });
+  assert.equal(half.handler.homeStep, 0.5);
+  assert.deepEqual(steps(half.svc, half.C), [0.5, 0.5, 0.5], 'every dial: target and both ends of the range');
+  const whole = setup({ resources: stepped({ increment: '0.5' }), tempStep: 1 });
+  assert.equal(whole.handler.homeStep, 1);
+  assert.deepEqual(steps(whole.svc, whole.C), [1, 1, 1]);
+  const page = setup({ resources: stepped({ increment: '0.5' }), tempStep: 1, style: 'heaterCooler' });
+  assert.equal(page.svc('heaterCooler').getCharacteristic(page.C.CoolingThresholdTemperature).props.minStep, 1, 'the air conditioner page too');
+});
+
+test('temperature step: chosen while running, applied at once; back to the unit step the same way', () => {
+  const { handler, svc, C } = setup({ resources: stepped({ increment: '0.5' }) });
+  handler.applyFeatures({}, { tempStep: 1 });
+  assert.deepEqual(steps(svc, C), [1, 1, 1]);
+  handler.applyFeatures({}, { tempStep: undefined });
+  assert.deepEqual(steps(svc, C), [0.5, 0.5, 0.5]);
+});
+
+test('temperature step: a unit that takes whole degrees stays at 1 whatever is chosen', () => {
+  for (const tempStep of [null, 1]) {
+    const { handler, svc, C } = setup({ resources: stepped({ increment: '1' }), tempStep });
+    assert.equal(handler.homeStep, 1);
+    assert.deepEqual(steps(svc, C), [1, 1, 1]);
+  }
+});
+
+test('temperature step: a unit in Fahrenheit moves 0.5 °C (about 1 °F) whatever is chosen', () => {
+  for (const tempStep of [null, 1]) {
+    const { handler, svc, C } = setup({ resources: stepped({ increment: '1', unit: 'F' }), tempStep });
+    assert.equal(handler.homeStep, 0.5);
+    assert.deepEqual(steps(svc, C), [0.5, 0.5, 0.5]);
+  }
+});
+
+test('temperature step: what is sent is a value the unit takes', async () => {
+  const half = setup({ resources: stepped({ increment: '0.5' }) });
+  await half.set('thermostat', half.C.TargetTemperature, 22.5);
+  assert.equal(half.link.sent.at(-1).body.temperature, 22.5, 'half a degree, as the unit takes');
+  const fahrenheit = setup({ resources: stepped({ increment: '1', unit: 'F' }) });
+  await fahrenheit.set('thermostat', fahrenheit.C.TargetTemperature, 22.5); // 72.5 °F
+  const sent = fahrenheit.link.sent.at(-1).body.temperature;
+  assert.ok(Number.isInteger(sent) && sent >= 60 && sent <= 86, `a whole degree Fahrenheit in range, not ${sent}`);
 });

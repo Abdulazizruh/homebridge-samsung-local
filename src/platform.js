@@ -142,7 +142,7 @@ export class SamsungLocalPlatform {
         continue;
       }
       const washer = device.handler instanceof WasherAccessory;
-      const look = (e) => JSON.stringify({ features: e.features ?? {}, ...(washer ? { cycleStyle: e.cycleStyle ?? 'valve' } : {}) });
+      const look = (e) => JSON.stringify({ features: e.features ?? {}, ...(washer ? { cycleStyle: e.cycleStyle ?? 'valve' } : { tempStep: e.tempStep === 1 ? 1 : null }) });
       if ((next.name ?? null) !== (device.entry.name ?? null) || next.enabled === false
         || (washer && (next.switchShape ?? 'rect') !== (device.entry.switchShape ?? 'rect'))) {
         later = true;
@@ -156,21 +156,27 @@ export class SamsungLocalPlatform {
       }
       const { added, removed } = washer
         ? device.handler.applyOptions({ features: next.features ?? {}, cycleStyle: next.cycleStyle })
-        : device.handler.applyFeatures(next.features ?? {});
+        : device.handler.applyFeatures(next.features ?? {}, { tempStep: next.tempStep });
+      const stepChanged = !washer && (next.tempStep === 1) !== (device.entry.tempStep === 1);
       device.entry.features = next.features;
       if (washer) {
         device.entry.cycleStyle = next.cycleStyle;
+      } else {
+        device.entry.tempStep = next.tempStep;
       }
       const kept = (this.config.devices ?? []).find((d) => d && d.id === deviceId);
       if (kept) {
         kept.features = next.features;
         if (washer) {
           kept.cycleStyle = next.cycleStyle;
+        } else {
+          kept.tempStep = next.tempStep;
         }
       }
       this.api.updatePlatformAccessories([device.accessory]);
       done[deviceId] = { added, removed };
-      const said = [added.length ? `added ${added.join(', ')}` : '', removed.length ? `removed ${removed.join(', ')}` : ''].filter(Boolean).join('; ');
+      const said = [added.length ? `added ${added.join(', ')}` : '', removed.length ? `removed ${removed.join(', ')}` : '',
+        stepChanged ? `temperature step in Apple Home ${device.handler.homeStep}°` : ''].filter(Boolean).join('; ');
       this.log.info(`[${device.entry.name ?? deviceId}] options applied without a restart${said ? `: ${said}` : ''}.`);
     }
     if (Object.values(done).some((d) => d.removed.length)) {
@@ -810,7 +816,7 @@ export class SamsungLocalPlatform {
       ? new ApplianceAccessory({ api: this.api, log: this.log, accessory, link, displayName: name, features: entry.features, kind })
       : laundry
       ? new WasherAccessory({ api: this.api, log: this.log, accessory, link, displayName: name, features: entry.features, cycleStyle: entry.cycleStyle, switchShape: entry.switchShape, groups: this.#groups(deviceId) })
-      : new AcAccessory({ api: this.api, log: this.log, accessory, link, displayName: name, features: entry.features, style: this.#acStyle() });
+      : new AcAccessory({ api: this.api, log: this.log, accessory, link, displayName: name, features: entry.features, style: this.#acStyle(), tempStep: entry.tempStep });
     link.on('retried', (path, accepted) => {
       this.log.info(`[${name}] the appliance answered 4.00 to "${path}"; asked again: ${accepted ? 'accepted' : 'refused again'}.`);
     });

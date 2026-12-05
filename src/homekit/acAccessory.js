@@ -104,7 +104,7 @@ export class AcAccessory {
   /** How long after the last slider write the slider is moved to the speed's own step. */
   static snapMs = 500;
 
-  constructor({ api, log, accessory, link, displayName, features = {}, style = 'thermostat' }) {
+  constructor({ api, log, accessory, link, displayName, features = {}, style = 'thermostat', tempStep = null }) {
     this.api = api;
     this.hap = api.hap;
     this.log = log;
@@ -115,6 +115,8 @@ export class AcAccessory {
     // How Apple Home shows the unit: an air conditioner (fan speed, swing and filter in its own page)
     // or a thermostat. Only the look differs: the same commands go to the unit either way.
     this.style = style === 'heaterCooler' ? 'heaterCooler' : 'thermostat';
+    // 1: the dial moves a whole degree on a unit that takes half degrees (never finer than the unit).
+    this.tempStep = tempStep === 1 ? 1 : null;
     this.model = null;
     this.pending = new Map(); // kind -> {check, settleUntil, confirmUntil, label}
     this.inflight = new Map(); // kind -> value being sent right now
@@ -147,9 +149,12 @@ export class AcAccessory {
    * New options for this unit, saved in the settings while the bridge runs: the tiles are added or
    * removed at once, no restart. Says which tiles came and went.
    */
-  applyFeatures(features = {}) {
+  applyFeatures(features = {}, options = {}) {
     const before = new Map([...this.services].map(([k, s]) => [k, s.displayName]));
     this.features = { ...DEFAULT_FEATURES, ...features };
+    if ('tempStep' in options) {
+      this.tempStep = options.tempStep === 1 ? 1 : null;
+    }
     if (!this.model) {
       return { added: [], removed: [] };
     }
@@ -747,7 +752,26 @@ export class AcAccessory {
     if (typeof char.value !== 'number' || char.value < range.min || char.value > range.max) {
       char.updateValue(Math.min(range.max, Math.max(range.min, this.model.state.targetTemperature ?? 24)));
     }
-    return char.setProps({ minValue: range.min, maxValue: range.max, minStep: range.step });
+    return char.setProps({ minValue: range.min, maxValue: range.max, minStep: this.#homeStep() });
+  }
+
+  /**
+   * How far the dial moves in Apple Home, in Celsius (HomeKit's own unit). A unit in Fahrenheit: 0.5,
+   * about one degree Fahrenheit, so the dial moves a Fahrenheit degree at a time (a whole Celsius degree
+   * would skip about 2 °F). A unit in Celsius: the step it reports (a whole degree when it says none),
+   * or a whole degree when that is chosen for a unit that takes less. Never finer than the unit takes.
+   */
+  #homeStep() {
+    if (this.model?.state.temperatureUnit === 'F') {
+      return 0.5;
+    }
+    const own = this.model?.supports.temperatureRange?.step > 0 ? this.model.supports.temperatureRange.step : 1;
+    return this.tempStep === 1 && own < 1 ? 1 : own;
+  }
+
+  /** The step in Apple Home, for the tests and the settings page. */
+  get homeStep() {
+    return this.#homeStep();
   }
 
   /**
@@ -1028,7 +1052,7 @@ export class AcAccessory {
     if (typeof target.value !== 'number' || target.value < range.min || target.value > range.max) {
       target.updateValue(Math.min(range.max, Math.max(range.min, this.model.state.targetTemperature ?? 24)));
     }
-    target.setProps({ minValue: range.min, maxValue: range.max, minStep: range.step })
+    target.setProps({ minValue: range.min, maxValue: range.max, minStep: this.#homeStep() })
       .onGet(this.#shown(target, ['targetTemperature'], (st) => this.#clampTarget(st.targetTemperature)))
       .onSet((value) => this.#command('targetTemperature', Number(value), `target ${value}°C`));
 

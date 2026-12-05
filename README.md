@@ -32,7 +32,7 @@ Local, cloud-free control of Samsung appliances from Apple Home: air conditioner
 
 [العربية](README.ar.md)
 
-> **Status: 1.14.0.** Running daily in one home on five air conditioners from two model families (`ARTIK051_PRAC_20K` and `TP1X_DA-AC-RAC-01001`), one washer (`WA80F16B9CYL`) and four TVs (`UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D`), with Homebridge in Docker on a Raspberry Pi. The plugin shows the features your own appliance reports, so the result depends on the target appliance. See [What has been tested](#what-has-been-tested).
+> **Status: 1.15.0.** Running daily in one home on five air conditioners from two model families (`ARTIK051_PRAC_20K` and `TP1X_DA-AC-RAC-01001`), one washer (`WA80F16B9CYL`) and four TVs (`UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D`), with Homebridge in Docker on a Raspberry Pi. The plugin shows the features your own appliance reports, so the result depends on the target appliance. See [What has been tested](#what-has-been-tested).
 > Unofficial project. Not affiliated with, endorsed by or supported by Samsung.
 
 ## What it does
@@ -317,6 +317,8 @@ Under the options, **What the appliance reports** lists every function and readi
 Fan tile, mode switches, WindFree, Fast, Quiet, Light Display, left-right swing switch (optional), humidity, filter alert, outdoor temperature, filter, power and energy.
 
 The filter, and power and energy, show in the free **Eve** app and other HomeKit apps, not in Apple Home: Apple Home has no tile for them. The settings keep them in their own card, "In the Eve app only", each marked Eve, so a part that does not show in Apple Home is not mistaken for a fault. With the Air conditioner look the filter and its life also show inside the air conditioner's page in Apple Home, whatever that box says; the box adds only the separate filter for Eve. The left-right swing switch sits right under the fan tile.
+
+**Temperature step in Apple Home**: how far the dial moves. A unit in Celsius that takes half degrees offers a choice: as the device, half a degree (the default), or a whole degree; it applies at once, with no restart. A unit that takes whole degrees only, or works in Fahrenheit, shows one line saying why there is nothing to choose. The value sent is always one the unit takes.
 
 <p><img src="assets/screenshots/options-air-conditioner.png" alt="Air conditioner options in the plugin settings: the Operation card, the Sensors card, and the In the Eve app only card" width="320"></p>
 
