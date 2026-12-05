@@ -895,7 +895,8 @@ export class AcAccessory {
    */
   get matter() {
     return {
-      state: () => (this.online && this.model ? this.#intended() : null),
+      // Away (or not heard from yet in this run): as it was last known, so it is there from the start.
+      state: () => (!this.model ? null : this.online ? this.#intended() : this.model.state),
       supports: () => this.model?.supports ?? null,
       manualSpeeds: () => this.#manualSpeeds(),
       percent: (st) => this.#rotation(st),
@@ -910,7 +911,10 @@ export class AcAccessory {
       // A percentage as on the speed slider: 0 is Auto, and a unit that is off is switched on as it was left.
       setFan: async (percent) => {
         if (!this.#intended().power) {
-          await this.#command('power', true, 'power on');
+          // Off and asked for nothing: left off. Asked for a speed: switched on, as it was left.
+          if (percent > 0) {
+            await this.#command('power', true, 'power on');
+          }
           return;
         }
         await this.#setSpeed(percent);

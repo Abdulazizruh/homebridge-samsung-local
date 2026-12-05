@@ -420,7 +420,17 @@ export class SamsungLocalPlatform {
     this.retryTimers.delete(this.matterSweep);
     this.matterSweep = setTimeout(() => {
       this.retryTimers.delete(this.matterSweep);
-      this.matterSide.sweep().catch(() => {});
+      // An appliance in the settings that is not built yet, or has nothing to show yet, keeps what it had.
+      const entries = this.entries().filter((e) => e.id);
+      const expected = (key) => {
+        const entry = entries.find((e) => key === e.id || key.startsWith(`${e.id}:`));
+        if (!entry || entry.type === 'tv' || this.#via(entry) === 'homekit') {
+          return false;
+        }
+        const device = this.devices.get(entry.id);
+        return !device || Boolean(device.matterWaits);
+      };
+      this.matterSide.sweep(expected).catch(() => {});
     }, this.overrides.matterSweepMs ?? 5000);
     this.matterSweep.unref?.();
     this.retryTimers.add(this.matterSweep);
@@ -519,9 +529,16 @@ export class SamsungLocalPlatform {
     entries = all.filter((e) => e.type !== 'tv');
     for (const entry of entries) {
       if (entry.id) {
-        this.#attach(entry, entry.id, null);
+        // An appliance shown over Matter alone is not among what Homebridge kept for HomeKit: it is
+        // built from its last reading, so it is over Matter from the first moment, as HomeKit's are.
+        const uuid = this.api.hap.uuid.generate(UUID_NAMESPACE + entry.id);
+        const last = !this.cached.has(uuid) && this.#via(entry) === 'matter' ? readJson(snapshotFile(this.paths, entry.id)) : null;
+        const known = last?.identity && last?.resources ? describeDevice(last.identity, last.resources) : null;
+        const usable = known && (known.kind === 'airConditioner' || known.support === 'experimental');
+        this.#attach(entry, entry.id, usable ? { identity: last.identity, resources: last.resources, port: entry.port ?? null, restored: true } : null);
       }
     }
+    this.#sweepMatter(); // also when nothing is shown over Matter any more
     for (const entry of tvs) {
       this.#attachTv(entry);
     }
@@ -1071,7 +1088,7 @@ export class SamsungLocalPlatform {
     const moved = this.#homeKit([accessory], via !== 'matter');
     if (moved.added) {
       this.log.info(`Added "${name}" (${shortId(deviceId)}).`);
-    } else if (fresh && via === 'matter') {
+    } else if (fresh && via === 'matter' && !probe?.restored) {
       this.log.info(`Added "${name}" (${shortId(deviceId)}), shown over Matter alone.`);
     } else if (moved.removed) {
       this.log.info(`"${name}" is shown over Matter alone: it left HomeKit.`);

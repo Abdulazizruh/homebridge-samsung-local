@@ -2,6 +2,20 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 2.0.1
+
+Two fixes for appliances shown over Matter. Nothing changes for HomeKit, and nothing needs setting again.
+
+- **An air conditioner could switch itself on after being switched off.** When the plugin showed "off" over Matter, the Matter server could hand that back as a change to the fan, and the plugin took it for a command and sent "power on". What the plugin writes to show an appliance's state is no longer taken back as a command, for any appliance; and a fan asked for nothing while the unit is off leaves it off.
+- **After a restart of the bridge, an appliance stayed away from Matter for some seconds, or until it answered, and was then added again**, which can lose its room and automations in the other app. It is now over Matter from the first moment, as it was last known and under the same identity, marked unreachable until it answers. An appliance shown over Matter alone is built from its last reading for this; and what was kept for an appliance still in the settings is never taken away while waiting for it.
+
+**بالعربية**
+
+إصلاحان للأجهزة المعروضة عبر Matter. لا يتغير شيء في HomeKit، ولا تحتاج إعادة ضبط شيء.
+
+- **كان المكيف قد يشتغل من نفسه بعد إطفائه.** حين تعرض الإضافة حالة «مطفأ» عبر Matter، كان خادم Matter يعيدها أحيانًا كتغيير في المروحة، فتظنه الإضافة أمرًا وترسل «تشغيل». صار ما تكتبه الإضافة لعرض حالة الجهاز لا يرجع أمرًا أبدًا، لكل الأجهزة؛ والمروحة التي يُطلب منها «لا شيء» والمكيف مطفأ تتركه مطفأً.
+- **بعد إعادة تشغيل الجسر كان الجهاز يغيب عن Matter ثوانيَ، أو حتى يرد، ثم يُضاف من جديد**، وهذا قد يفقده غرفته وأتمتته في التطبيق الآخر. صار يظهر عبر Matter من أول لحظة بآخر حالة معروفة وبالهوية نفسها، ويُعلَّم «غير متاح» حتى يرد. والجهاز المعروض عبر Matter فقط يُبنى لذلك من آخر قراءة له؛ وما حُفظ لجهاز ما زال في الإعدادات لا يُزال أثناء انتظاره.
+
 ## 2.0.0
 
 Matter beside HomeKit, as a choice. With the choice left as it is, HomeKit holds exactly what it held: nothing is added, removed or renamed, and nothing needs setting again.

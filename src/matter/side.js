@@ -720,6 +720,12 @@ export class MatterSide {
           if (!now || this.stopped) {
             throw new Error('The appliance is not open.');
           }
+          // What this side writes to show the appliance's state is not a command. The Matter server
+          // passes such a write on as a change, and adds changes of its own to it (a fan's mode sets
+          // its percentage): while this part's cluster is being written, none of them is sent back.
+          if (entry.pushing?.get(`${part}/${cluster}`) && name.endsWith('Change')) {
+            return undefined;
+          }
           // While the Matter server carries out a command it holds the part's state: nothing is
           // written to it from here until the command is done, then what the appliance shows is sent.
           entry.busy = (entry.busy ?? 0) + 1;
@@ -775,10 +781,14 @@ export class MatterSide {
           entry.energyAt[part] = Date.now();
         }
         entry.sent[k] = text;
+        entry.pushing ??= new Map();
+        entry.pushing.set(k, (entry.pushing.get(k) ?? 0) + 1);
         try {
           await this.matter.updateAccessoryState(uuid, cluster, attributes, part || undefined);
         } catch (err) {
           this.log.debug?.(`Matter state not updated (${cluster}): ${err.message}`);
+        } finally {
+          entry.pushing.set(k, entry.pushing.get(k) - 1);
         }
       }
     }
@@ -808,10 +818,13 @@ export class MatterSide {
     }
   }
 
-  /** Whatever is registered, now or from an earlier run, and belongs to nothing shown: removed. */
-  async sweep() {
+  /** Whatever is registered, now or from an earlier run, and belongs to nothing shown or expected: removed. */
+  async sweep(protect = () => false) {
     const wanted = new Set([...this.shown.values()].flatMap((s) => s.uuids));
-    const gone = [...new Set([...this.live.keys(), ...this.kept.keys()])].filter((uuid) => !wanted.has(uuid));
+    // What was kept for an appliance that is still expected (not heard from yet in this run) stays:
+    // taken away and added again, it would lose its room and automations in the other app.
+    const waiting = (uuid) => { const key = this.kept.get(uuid)?.context?.key; return Boolean(key) && protect(String(key)); };
+    const gone = [...new Set([...this.live.keys(), ...this.kept.keys()])].filter((uuid) => !wanted.has(uuid) && !waiting(uuid));
     await this.#unregister(gone);
     return gone.length;
   }

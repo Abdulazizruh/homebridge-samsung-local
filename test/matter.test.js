@@ -34,7 +34,7 @@ const helper = (devices) => () => new HelperClient({
 });
 
 /** One appliance from a fixture, on a bridge with or without Matter. */
-async function open(name, { via, extra = {}, withMatter = true, config = {}, storage = tmpDir(), cached = [] } = {}) {
+async function open(name, { via, extra = {}, withMatter = true, config = {}, storage = tmpDir(), cached = [], keptMatter = [], reachable = true } = {}) {
   const api = makeApi(storage);
   if (withMatter) {
     Object.defineProperty(api, 'matter', { value: real.matter, configurable: true });
@@ -43,10 +43,13 @@ async function open(name, { via, extra = {}, withMatter = true, config = {}, sto
   const id = idOf(name);
   const platform = new SamsungLocalPlatform(quietLog,
     { platform: PLATFORM_NAME, ...(via ? { via } : {}), ...config, devices: [{ host: '10.0.0.5', id, name: 'Unit', ...extra }] }, api,
-    { createHelper: helper([{ host: '10.0.0.5', fixture: fixturePath(name) }]), startGapMs: 0, startSettleMs: 0, matterSweepMs: 20, matterRetryMs: 50 });
+    { createHelper: helper([{ host: '10.0.0.5', fixture: fixturePath(name), reachable }]), startGapMs: 0, startSettleMs: 0, matterSweepMs: 20, matterRetryMs: 50 });
   cached.forEach((a) => platform.configureAccessory(a));
+  keptMatter.forEach((a) => platform.configureMatterAccessory(a));
   await platform.start();
-  await waitFor(() => platform.devices.get(id)?.link.online && platform.devices.get(id).link.resources);
+  if (reachable) {
+    await waitFor(() => platform.devices.get(id)?.link.online && platform.devices.get(id).link.resources);
+  }
   await new Promise((r) => { setTimeout(r, 120); });
   const device = platform.devices.get(id);
   const at = (part, key = id) => platform.matterSide?.where(key, part) ?? {};
@@ -117,6 +120,18 @@ test('an air conditioner both ways: a thermostat with Auto as the standard has i
   // Off.
   await ac.set('climate', 'thermostat', { systemMode: 0 });
   await waitFor(() => ac.resources()['/power/vs/0'][`${V}power`] === 'Off');
+  // It stays off: showing "off" over Matter (the fan at nothing) is never taken for a command.
+  const writes = async () => (await ac.platform.helper.request('sim', { key: AC, action: 'writes' })).writes;
+  const sentBefore = await writes();
+  await new Promise((r) => { setTimeout(r, 500); });
+  assert.equal(ac.resources()['/power/vs/0'][`${V}power`], 'Off');
+  // And a change made at the unit itself is shown, with nothing sent back to it.
+  await ac.platform.helper.request('sim', { key: AC, action: 'remote', path: ['power', 'vs', '0'], body: { [`${V}power`]: 'On' } });
+  await waitFor(() => ac.state('climate', 'thermostat').systemMode !== 0);
+  await ac.platform.helper.request('sim', { key: AC, action: 'remote', path: ['wind', 'strength', 'vs', '0'], body: { [`${V}modes`]: '2' } });
+  await waitFor(() => ac.state('fan', 'fanControl').percentCurrent === 50, 4000);
+  await new Promise((r) => { setTimeout(r, 400); });
+  assert.equal(await writes(), sentBefore, 'nothing was sent to the unit');
   assert.deepEqual(matterWarnings(), []);
 });
 
@@ -305,4 +320,61 @@ test('an appliance that drops off is not reachable over Matter, and is again whe
   await assert.rejects(() => ac.command('swing', 'onOff', 'on'));
   await ac.platform.helper.request('sim', { key: AC, action: 'online' });
   await waitFor(() => reach() === true, 30_000);
+});
+
+/** What a restart leaves: Homebridge hands the kept Matter accessories back, and its server starts empty. */
+async function restart(first) {
+  await first.platform.stop();
+  const kept = [...real.server.getAccessories()];
+  await real.server.unregisterPlatformAccessories('x', 'y', kept);
+  return kept;
+}
+const held = () => real.server.getAccessories().map((a) => a.UUID ?? a.uuid).sort();
+
+test('after a restart with the appliance away, it is over Matter at once as it was, and is not swept', async (t) => {
+  if (skipped(t)) { return; }
+  const first = await open('ac_windfree', { via: 'both' });
+  await waitFor(() => first.at('climate').uuid);
+  const before = held();
+  assert.equal(before.length, 1);
+  const cached = first.api.registered.map((r) => r.accessory);
+  const kept = await restart(first);
+  const second = await open('ac_windfree', { via: 'both', cached, keptMatter: kept, storage: first.storage, reachable: false });
+  t.after(() => second.platform.stop());
+  await waitFor(() => held().length === 1, 2000);
+  await new Promise((r) => { setTimeout(r, 300); }); // well past the sweep
+  assert.deepEqual(held(), before, 'the same accessory: its room and automations in the other app are kept');
+  assert.equal(second.state('climate', 'thermostat').occupiedCoolingSetpoint, 2600, 'as it was last known');
+  await waitFor(() => real.server.getAccessoryState(second.at('climate').uuid, 'bridgedDeviceBasicInformation')?.reachable === false);
+});
+
+test('Matter alone after a restart with the appliance away: built from its last reading, the same accessory, HomeKit untouched', async (t) => {
+  if (skipped(t)) { return; }
+  const first = await open('washer_topload', { via: 'matter' });
+  await waitFor(() => first.at('cycle').uuid);
+  const before = held();
+  const kept = await restart(first);
+  const second = await open('washer_topload', { via: 'matter', keptMatter: kept, storage: first.storage, reachable: false });
+  t.after(() => second.platform.stop());
+  await waitFor(() => held().length === before.length, 2000);
+  await new Promise((r) => { setTimeout(r, 300); });
+  assert.deepEqual(held(), before);
+  assert.equal(second.api.registered.length, 0);
+  assert.equal(second.api.unregistered.length, 0);
+});
+
+test('an appliance taken out of the settings is taken off Matter at the next start', async (t) => {
+  if (skipped(t)) { return; }
+  const first = await open('ac_windfree', { via: 'both' });
+  await waitFor(() => first.at('climate').uuid);
+  const kept = await restart(first);
+  const removed = [];
+  const api = makeApi(first.storage);
+  Object.defineProperty(api, 'matter', { value: { ...real.matter, unregisterPlatformAccessories: async (p, q, list) => { removed.push(...list.map((a) => a.UUID)); } }, configurable: true });
+  api.isMatterEnabled = () => true;
+  const platform = new SamsungLocalPlatform(quietLog, { platform: PLATFORM_NAME, devices: [] }, api, { matterSweepMs: 20 });
+  t.after(() => platform.stop());
+  kept.forEach((a) => platform.configureMatterAccessory(a));
+  await platform.start();
+  await waitFor(() => removed.length === kept.length, 2000);
 });
