@@ -20,7 +20,7 @@
 <br>
 <a href="https://nodejs.org"><img alt="node" src="https://badgen.net/npm/node/homebridge-samsung-local"></a>
 <br>
-<a href="#matter-اختياري"><img alt="Matter: اختياري، بجانب HomeKit" src="https://badgen.net/badge/Matter/optional%2C%20beside%20HomeKit/blue"></a>
+<a href="#matter-اختياري"><img alt="Matter: مدعوم، وحده أو بجانب HomeKit" src="https://badgen.net/badge/Matter/supported%2C%20alone%20or%20beside%20HomeKit/blue"></a>
 <a href="https://github.com/homebridge/homebridge/wiki/Verified-Plugins"><img alt="HomeKit" src="https://badgen.net/badge/HomeKit/supported/blue"></a>
 </p>
 
