@@ -28,6 +28,21 @@ const num = (v, fallback = 0) => (v !== null && v !== '' && Number.isFinite(Numb
 const toLevel = (percent) => clamp(Math.round((num(percent) / 100) * 254), 1, 254);
 const fromLevel = (level) => clamp(Math.round((num(level) / 254) * 100), 0, 100);
 const hundredths = (n) => Math.round(num(n) * 100);
+/** Power (W) and energy (kWh) characteristics, where present, in Matter's units (mW, mWh). */
+const electrical = (power, energy) => ({
+  ...(power ? { electricalPowerMeasurement: { activePower: Math.round(num(power.value) * 1000) } } : {}),
+  ...(energy ? { electricalEnergyMeasurement: { cumulativeEnergyImported: { energy: Math.round(num(energy.value) * 1_000_000) } } } : {}),
+});
+/** A fan as Matter has it: off, a speed in thirds, or Auto (which has no percentage of its own). */
+const fanState = (on, isAuto, percent, hasAuto) => ({
+  fanControl: {
+    fanMode: !on ? 0 : isAuto ? 5 : percent <= 33 ? 1 : percent <= 66 ? 2 : 3,
+    fanModeSequence: hasAuto ? 2 : 0,
+    percentSetting: on && isAuto ? null : percent,
+    percentCurrent: percent,
+  },
+});
+const MODE_PERCENT = { 1: 33, 2: 66, 3: 100, 4: 100 };
 
 /** HomeKit services that have no place over Matter: shown in HomeKit only. */
 const HOMEKIT_ONLY = ['Television', 'TelevisionSpeaker', 'InputSource', 'LockMechanism', 'Battery', 'FilterMaintenance',
@@ -61,18 +76,7 @@ function mappers(hap, matter) {
   // Power readings, where the part carries them (the values the Eve app is given in HomeKit).
   // Declaring them is what makes Homebridge add Matter's electrical measurement to the part.
   const reading = (s, id) => s.characteristics.find((c) => c.UUID === id) ?? null;
-  const readings = (s) => {
-    const out = {};
-    const power = reading(s, EVE.power);
-    const energy = reading(s, EVE.energy);
-    if (power) {
-      out.electricalPowerMeasurement = { activePower: Math.round(num(power.value) * 1000) }; // W -> mW
-    }
-    if (energy) {
-      out.electricalEnergyMeasurement = { cumulativeEnergyImported: { energy: Math.round(num(energy.value) * 1_000_000) } }; // kWh -> mWh
-    }
-    return out;
-  };
+  const readings = (s) => electrical(reading(s, EVE.power), reading(s, EVE.energy));
   const eveFollowed = (s) => Object.values(EVE).map((id) => reading(s, id)).filter(Boolean);
 
   const plug = {
@@ -126,14 +130,7 @@ function mappers(hap, matter) {
       const on = Boolean(num(val(s, C.Active, 0)));
       const auto = has(s, autoType) && num(val(s, autoType, 0)) === autoOn;
       const percent = on ? clamp(Math.round(num(val(s, C.RotationSpeed, 100), 100)), 1, 100) : 0;
-      return {
-        fanControl: {
-          fanMode: !on ? 0 : auto ? 5 : percent <= 33 ? 1 : percent <= 66 ? 2 : 3,
-          fanModeSequence: has(s, autoType) ? 2 : 0,
-          percentSetting: on && auto ? null : percent,
-          percentCurrent: percent,
-        },
-      };
+      return fanState(on, auto, percent, has(s, autoType));
     },
     handlers: (s, put) => {
       const speed = async (percent) => {
@@ -159,7 +156,7 @@ function mappers(hap, matter) {
               await put(autoType, autoOn);
               return;
             }
-            await speed({ 0: 0, 1: 33, 2: 66, 3: 100, 4: 100 }[fanMode] ?? 100);
+            await speed(fanMode === 0 ? 0 : MODE_PERCENT[fanMode] ?? 100);
           },
         },
       };
@@ -256,7 +253,6 @@ export function acParts(matter, ac, name) {
     },
   });
   if (sup.fan) {
-    const manual = ac.manualSpeeds();
     const auto = sup.fan.speeds?.auto !== undefined;
     parts.push({
       id: 'fan',
@@ -267,25 +263,15 @@ export function acParts(matter, ac, name) {
         if (!st) {
           return null;
         }
-        const percent = st.power ? ac.percent(st) : 0;
-        const isAuto = st.power && st.fan === 'auto';
-        return {
-          fanControl: {
-            fanMode: !st.power ? 0 : isAuto ? 5 : percent <= 33 ? 1 : percent <= 66 ? 2 : 3,
-            fanModeSequence: auto ? 2 : 0,
-            percentSetting: isAuto ? null : percent,
-            percentCurrent: percent,
-          },
-        };
+        return fanState(Boolean(st.power), st.fan === 'auto', st.power ? ac.percent(st) : 0, auto);
       },
       handlers: {
         fanControl: {
           // 0 is Auto, as on the fan tile: the fan never switches the unit off.
           percentSettingChange: ({ percentSetting }) => (percentSetting === null ? undefined : ac.setFan(num(percentSetting))),
-          fanModeChange: ({ fanMode }) => (fanMode === 0 ? undefined : ac.setFan(fanMode === 5 ? 0 : { 1: 33, 2: 66, 3: 100, 4: 100 }[fanMode] ?? 100)),
+          fanModeChange: ({ fanMode }) => (fanMode === 0 ? undefined : ac.setFan(fanMode === 5 ? 0 : MODE_PERCENT[fanMode] ?? 100)),
         },
       },
-      manual,
     });
   }
   if (ac.verticalSwing()) {
@@ -507,10 +493,7 @@ export class MatterSide {
         type: this.matter.deviceTypes.ElectricalSensor,
         target: {
           handlers: {},
-          state: () => ({
-            ...(of(EVE.power) ? { electricalPowerMeasurement: { activePower: Math.round(num(of(EVE.power).value) * 1000) } } : {}),
-            ...(of(EVE.energy) ? { electricalEnergyMeasurement: { cumulativeEnergyImported: { energy: Math.round(num(of(EVE.energy).value) * 1_000_000) } } } : {}),
-          }),
+          state: () => electrical(of(EVE.power), of(EVE.energy)),
         },
         follow: () => [of(EVE.power), of(EVE.energy)].filter(Boolean),
       });
@@ -696,9 +679,9 @@ export class MatterSide {
       if (!entry || entry.reachable === yes) {
         continue;
       }
-      entry.reachable = yes;
       try {
         await this.matter.updateAccessoryState(uuid, 'bridgedDeviceBasicInformation', { reachable: Boolean(yes) });
+        entry.reachable = yes; // only once it is taken: asked before the accessory is registered, it is asked again after
       } catch (err) {
         this.log.debug?.(`Matter reachability not updated: ${err.message}`);
       }

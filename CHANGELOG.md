@@ -4,17 +4,21 @@ Versions follow [Semantic Versioning](https://semver.org/). Releases are publish
 
 ## 2.0.1
 
-Two fixes for appliances shown over Matter. Nothing changes for HomeKit, and nothing needs setting again.
+Fixes for appliances shown over Matter, and the word "trial" taken off what has been tried. Nothing changes for HomeKit, and nothing needs setting again.
 
 - **An air conditioner could switch itself on after being switched off.** When the plugin showed "off" over Matter, the Matter server could hand that back as a change to the fan, and the plugin took it for a command and sent "power on". What the plugin writes to show an appliance's state is no longer taken back as a command, for any appliance; and a fan asked for nothing while the unit is off leaves it off.
 - **After a restart of the bridge, an appliance stayed away from Matter for some seconds, or until it answered, and was then added again**, which can lose its room and automations in the other app. It is now over Matter from the first moment, as it was last known and under the same identity, marked unreachable until it answers. An appliance shown over Matter alone is built from its last reading for this; and what was kept for an appliance still in the settings is never taken away while waiting for it.
+- **An appliance away when the bridge starts is marked unreachable over Matter** every time; the mark could be lost when it was set before the accessory was ready.
+- **The word "trial" is gone from what has been tried:** washer control, the stage and drum clean sensors, the pointer for the remote's touch area (three newer TVs), and an air conditioner's power and energy over Matter, which show in Apple Home itself. The keyboard check in a TV's options is now "Keyboard test". What has not been tried on a real appliance keeps the word.
 
 **بالعربية**
 
-إصلاحان للأجهزة المعروضة عبر Matter. لا يتغير شيء في HomeKit، ولا تحتاج إعادة ضبط شيء.
+إصلاحات للأجهزة المعروضة عبر Matter، وحذف كلمة «تجريبي» مما جُرِّب. لا يتغير شيء في HomeKit، ولا تحتاج إعادة ضبط شيء.
 
 - **كان المكيف قد يشتغل من نفسه بعد إطفائه.** حين تعرض الإضافة حالة «مطفأ» عبر Matter، كان خادم Matter يعيدها أحيانًا كتغيير في المروحة، فتظنه الإضافة أمرًا وترسل «تشغيل». صار ما تكتبه الإضافة لعرض حالة الجهاز لا يرجع أمرًا أبدًا، لكل الأجهزة؛ والمروحة التي يُطلب منها «لا شيء» والمكيف مطفأ تتركه مطفأً.
 - **بعد إعادة تشغيل الجسر كان الجهاز يغيب عن Matter ثوانيَ، أو حتى يرد، ثم يُضاف من جديد**، وهذا قد يفقده غرفته وأتمتته في التطبيق الآخر. صار يظهر عبر Matter من أول لحظة بآخر حالة معروفة وبالهوية نفسها، ويُعلَّم «غير متاح» حتى يرد. والجهاز المعروض عبر Matter فقط يُبنى لذلك من آخر قراءة له؛ وما حُفظ لجهاز ما زال في الإعدادات لا يُزال أثناء انتظاره.
+- **الجهاز الغائب عند بدء الجسر يُعلَّم «غير متاح» عبر Matter** في كل مرة؛ كانت العلامة تضيع أحيانًا إذا وُضعت قبل أن يجهز الملحق.
+- **حُذفت كلمة «تجريبي» مما جُرِّب:** التحكم بالغسالة، وحساسات المراحل وتنظيف الحوض، والمؤشر في مساحة لمس الريموت (ثلاثة تلفزيونات حديثة)، وقدرة المكيف واستهلاكه عبر Matter، ويظهران في تطبيق المنزل نفسه. وصار فحص الكيبورد في خيارات التلفزيون «اختبار الكيبورد». وما لم يُجرَّب على جهاز حقيقي يبقى بكلمته.
 
 ## 2.0.0
 

@@ -56,7 +56,7 @@ Local, cloud-free control of Samsung appliances from Apple Home: air conditioner
 | Appliance | Level | Notes |
 |---|---|---|
 | Air conditioners (incl. WindFree; `ARTIK051_PRAC_20K`, `TP1X_DA-AC-RAC-01001`) | **Tested on real units** | Full HomeKit accessory, mapped from LocalThings' data |
-| Washers | **Tested on one washer**; control is a trial | A tile that shows the cycle running and the time remaining, a sensor that turns on when the cycle ends (for notifications), power and energy in Eve. Trial, on by default: a sensor for each stage (washing, rinsing, spinning) and a drum clean sensor. Optional: progress, child lock status, fault alert, and an unload reminder every half hour while the washing stays inside. The cycle is started at the appliance; nothing is sent to it unless you tick a [control trial](#washer-control-trial), which is off by default and was tried on one top loader |
+| Washers | **Tested on one washer**, control included | A tile that shows the cycle running and the time remaining, a sensor that turns on when the cycle ends (for notifications), power and energy in Eve. Trial, on by default: a sensor for each stage (washing, rinsing, spinning) and a drum clean sensor. Optional: progress, child lock status, fault alert, and an unload reminder every half hour while the washing stays inside. The cycle is started at the appliance; nothing is sent to it unless you tick a [control](#washer-control), which is off by default and was tried on one top loader |
 | Samsung TVs (Tizen, 2016 and later) | **Tested on four TVs** | Paired once from the settings page while you stand in front of the TV (choose "Allow" on its screen). Appears either as a TV tile with the Control Centre remote, or as switches inside the bridge: power, mute, volume |
 | Dryers, dishwashers | **Same follow-up, not yet tried on a real one** | Built on the same readings as the washer |
 | Air purifiers, dehumidifiers | **Trial, not yet tried on a real one** | Air quality and humidity as sensors; the filter in the Eve app. Power, fan speed, automatic mode and a dehumidifier's target humidity as trial controls |
@@ -128,7 +128,7 @@ The client certificate is generated on your machine. Its private key never leave
 |---|---|---|---|
 | Air conditioner | `ARTIK051_PRAC_20K` | Power, modes, temperature, fan speeds with Auto and Turbo, swing up and down and left and right, WindFree, Fast, display light, power use | the maintainer (two units) |
 | Air conditioner | `TP1X_DA-AC-RAC-01001` | Power, modes, temperature, fan speeds with Auto and Turbo, Eco (the unit's Smart mode), power use | the maintainer (three units) |
-| Washer | `WA80F16B9CYL` (`DA_WM_TP1_21_COMMON`) | Running state, stage, time remaining, cycle finished, water and energy used; control as a trial | the maintainer |
+| Washer | `WA80F16B9CYL` (`DA_WM_TP1_21_COMMON`) | Running state, stage, time remaining, cycle finished, water and energy used; control of course and settings | the maintainer |
 | TV | `UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D` | Power, inputs, volume, the Control Centre remote of the TV tile | the maintainer |
 
 **TVs: what was tried, part by part.** Each part is its own row, so a TV that has one is not taken to have the others.
@@ -394,7 +394,7 @@ Differences from `homebridge-smartthings-oauth`: the layout (thermostat + fan + 
 
 #### Washer options
 
-In three cards, like every appliance: **Sensors** and **In the Eve app only** are explained just below, with a picture of both, and **Control (trial)** under [Washer control](#washer-control-trial), with its own picture.
+In three cards, like every appliance: **Sensors** and **In the Eve app only** are explained just below, with a picture of both, and **Control** under [Washer control](#washer-control), with its own picture.
 
 ##### Washer sensors
 
@@ -404,8 +404,8 @@ What each tick in the **Sensors** card puts in Apple Home, for notifications and
 |---|---|
 | **Cycle tile with time remaining** | On while a cycle runs, with the time remaining inside it |
 | **Cycle finished sensor** | Detected when the cycle has finished. On a washer that announces the end itself, only that announcement turns it on, so a cancelled cycle gives no notice |
-| **Stage sensors: washing, rinsing, spinning** (trial) | One sensor per stage the washer names, detected only during that stage, for a notice such as "the spin has started" |
-| **Drum clean sensor** (trial) | Detected while the drum clean runs |
+| **Stage sensors: washing, rinsing, spinning** | One sensor per stage the washer names, detected only during that stage, for a notice such as "the spin has started" |
+| **Drum clean sensor** | Detected while the drum clean runs |
 | **Progress tile** | The cycle's progress in percent, shown with a humidity icon, the only Apple Home tile that shows a percentage |
 | **Child lock status** | Locked or unlocked, as at the panel |
 | **Alert sensor** | Detected when the washer reports a fault |
@@ -416,7 +416,7 @@ What each tick in the **Sensors** card puts in Apple Home, for notifications and
 
 <p><img src="assets/screenshots/washer-sensors.png" alt="The washer's Sensors card in the plugin settings, all ticked, with the cycle tile choice and the In the Eve app only card" width="320"></p>
 
-##### Washer control (trial)
+##### Washer control
 
 **Tried on one washer, a WA80F16B9CYL top loader.** There, with "Smart Control" off at its panel: power, cancel, child lock, sound, course, spin level, rinse count, water temperature, water level, wash time, Super Speed and Eco Bubble were set from Apple Home. Start and pause worked only with "Smart Control" on at the panel. Other models may differ, which is why it stays a trial. Every control is off until you tick it.
 
@@ -438,7 +438,7 @@ What each tick in the **Sensors** card puts in Apple Home, for notifications and
 - A washer may refuse commands until remote control is switched on at its panel.
 - The run switch can start a cycle: tick it only when that is what you want.
 
-<p><img src="assets/screenshots/washer-control.png" alt="Washer control trial in the plugin settings: fourteen controls, all unticked, with the cautions under them" width="320"></p>
+<p><img src="assets/screenshots/washer-control.png" alt="Washer control in the plugin settings: fourteen controls, all unticked, with the cautions under them" width="320"></p>
 
 As far as we know, this is the first Homebridge plugin that sets a Samsung washer's course, spin, rinse, water temperature, water level, wash time and extras over the local network, without the cloud. If you know another, open an issue and this line will be corrected.
 
@@ -450,7 +450,7 @@ In Apple Home, on a real WA80F16B9CYL top loader: each setting is a group, and a
 
 The cycle tile is on while a cycle runs, with the time remaining inside it. The sensor turns on when the cycle has finished, for a notification or an automation. On a washer that announces the end of a cycle itself, only that announcement turns the sensor on, so a cancelled cycle gives no notice. The washer is read only; nothing is sent to it unless you tick a control trial (below).
 
-Trial: a sensor for each stage the washer names (washing, rinsing, spinning) is detected only during that stage, for automations such as a notice when the spin starts. Drum clean has its own sensor: a top-loader names its drum clean as a stage of its own. The Home app shows no free text on a tile, so the course itself (its name when known, otherwise its number) and the date of the last drum clean are shown in the plugin settings and the log. Each can be switched off in the settings.
+A sensor for each stage the washer names (washing, rinsing, spinning) is detected only during that stage, for automations such as a notice when the spin starts. Drum clean has its own sensor: a top-loader names its drum clean as a stage of its own. The Home app shows no free text on a tile, so the course itself (its name when known, otherwise its number) and the date of the last drum clean are shown in the plugin settings and the log. Each can be switched off in the settings.
 
 <p><img src="assets/screenshots/washer-stages.png" alt="Washer stage sensors in Apple Home: drum clean detected; washing, rinsing, spinning and finished not" width="360"></p>
 
@@ -469,9 +469,9 @@ The TV's options are three ticks that do not exclude one another: tick all of th
 
 <p><img src="assets/screenshots/options-tv.png" alt="TV options in the plugin settings: the TV's link to Homebridge, on the iPhone the remote like Apple TV with its pairing code and touch area, and in the Home app the TV tile with its Apple Home code (a sample code) and the switches for automations" width="320"></p>
 
-With a remote like Apple TV chosen, the touch area of that remote can be swipe like Apple TV (tested, every TV) or a pointer like a mouse (trial, newer TVs only; greyed out on older models). The pointer shows in the TV's browser and in some apps.
+With a remote like Apple TV chosen, the touch area of that remote can be swipe like Apple TV (tested, every TV) or a pointer like a mouse (tested, newer TVs only; greyed out on older models). The pointer shows in the TV's browser and in some apps.
 
-<p><img src="assets/screenshots/touch-area.png" alt="The choice for the remote's touch area: Swipe like Apple TV, tested, and Pointer like a mouse, trial" width="300"></p>
+<p><img src="assets/screenshots/touch-area.png" alt="The choice for the remote's touch area: Swipe like Apple TV, tested, and Pointer like a mouse, for newer TVs" width="300"></p>
 
 #### A Samsung TV in Apple Home
 
@@ -487,7 +487,7 @@ The remote is in Control Centre: open the remote and choose the TV at the top. V
 
 <p><img src="assets/screenshots/tv-remote-like-apple-tv.png" alt="The remote like Apple TV on an iPad: the TV chosen in the Control Centre remote with the Apple TV mark, a large touch area, mute, power, play and pause, back and the TV button" width="300"></p>
 
-**The touch area: swipe like Apple TV, or a pointer like a mouse (trial, tried on two newer TVs).** Swipe like Apple TV is the default and works on every TV: a slide moves the selection step by step. Pointer like a mouse moves a pointer on the screen and works on newer TVs only: older Samsung TVs (2016 models among them) show no pointer, so for them the choice is greyed out with a note, decided by what the TV itself reports. The pointer shows in the TV's browser and in some apps; elsewhere nothing moves. A tap right after moving clicks the item under the pointer; once the pointer has been still for 8 seconds, a tap is Select again.
+**The touch area: swipe like Apple TV, or a pointer like a mouse (tried on three newer TVs).** Swipe like Apple TV is the default and works on every TV: a slide moves the selection step by step. Pointer like a mouse moves a pointer on the screen and works on newer TVs only: older Samsung TVs (2016 models among them) show no pointer, so for them the choice is greyed out with a note, decided by what the TV itself reports. The pointer shows in the TV's browser and in some apps; elsewhere nothing moves. A tap right after moving clicks the item under the pointer; once the pointer has been still for 8 seconds, a tap is Select again.
 
 **Switches for automations (optional).** Power, mute, volume up and down, channel up and down, play/pause and home can each be shown as a switch, grouped under one accessory in the bridge, for use in automations and scenes. They work with any remote choice. **Shape:** rectangles (switches, the default) or round buttons (outlets), chosen in the options. Round opens each group on round buttons, like a power strip; Apple Home takes them as new accessories, so an automation or scene that uses them is added again once, and the same when going back.
 
@@ -522,7 +522,7 @@ There is one appliance and one state: changed from one side, it changes on the o
 
 | Appliance | Over Matter | HomeKit only |
 |---|---|---|
-| Air conditioners | A thermostat with Off, Cool, Heat and Auto (as the standard has it: a heating and a cooling setpoint with no gap, both the unit's one temperature), and Dry and Fan as modes in the systems that show them. The fan with its speed and Auto (0 is Auto, and the fan never switches the unit off). Swing up and down, WindFree, Fast, Eco and the other switches by their names. Display light, humidity, outdoor temperature, filter alert. Power and energy (trial) | Filter life |
+| Air conditioners | A thermostat with Off, Cool, Heat and Auto (as the standard has it: a heating and a cooling setpoint with no gap, both the unit's one temperature), and Dry and Fan as modes in the systems that show them. The fan with its speed and Auto (0 is Auto, and the fan never switches the unit off). Swing up and down, WindFree, Fast, Eco and the other switches by their names. Display light, humidity, outdoor temperature, filter alert. Power and energy, shown in Apple Home itself (tried on the maintainer's units) | Filter life |
 | Washers, dryers, dishwashers | The cycle tile as a switch that is on while the cycle runs (Apple Home does not take Matter's valve). Finished, stage, drum clean and alert sensors. Each control group as one accessory holding its switches, as in HomeKit. Power and energy (trial) | Time left, child lock, water used |
 | TVs | The automation switches and the volume slider. For the systems that have a TV over Matter, a player with power, play and pause and the remote's keys, and a speaker with volume and mute (trial) | The TV tile, its inputs and Control Centre remote: Apple Home has no TV over Matter, so the tile stays HomeKit's whatever is chosen. The remote like Apple TV is neither, and works as it is |
 | Robot vacuums | A vacuum: start a run, send it back to its station, and where it is (trial) | Battery and filters |
