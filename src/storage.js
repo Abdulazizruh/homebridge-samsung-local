@@ -35,6 +35,8 @@ export function pluginPaths(homebridgeStoragePath) {
     running: path.join(root, 'running.json'),
     // What the running bridge did with the last settings saved: the settings page waits for it.
     applied: path.join(root, 'applied.json'),
+    // Written by the settings page's "Refresh the Home app" button; the running bridge watches it.
+    homeRefresh: path.join(root, 'home-refresh.json'),
   };
 }
 

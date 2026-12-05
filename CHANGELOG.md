@@ -2,6 +2,26 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.14.0
+
+A part turned off no longer stays in the Home app as "No Response". Nothing to set, and your settings are kept; nothing else changes.
+
+- **Refresh the Home app.** A new button on the settings page, beside the stability report. A part turned off in the settings that still shows No Response in the Home app is the Home app's own saved copy: the button has the Home app read every accessory of the bridge again, with nothing to restart and nothing lost. It adds one characteristic (Hardware Revision) to each accessory's information and takes it away 5 s later: two real changes, so the Home app fetches the list twice and ends on the right one. An accessory that already has a hardware revision is left as it is; a TV added as a TV tile is outside the bridge and is not touched; a second request within 30 s is ignored. If the bridge is not running, the page says so.
+- **The plugin also asks by itself**: 15 s after options saved while the bridge runs removed a part, and after a start that removed a part. One line in the log says when and why.
+- **Checked, unchanged:** parts turned off are removed while the bridge is built, before Homebridge shows it, and the accessory keeps its id, so its room, name and automations stay. A test now holds this.
+- **Troubleshooting** in the README: the steps to try, in order, starting with the button.
+- **Works the same with either engine**, Python or JavaScript.
+
+**بالعربية**
+
+لم يعد الجزء الملغى يبقى في تطبيق المنزل بحالة «لا توجد استجابة». لا تحتاج إعداد شيء، وتبقى إعداداتك كما هي، ولا يتغير شيء آخر.
+
+- **تحديث تطبيق المنزل.** زر جديد في صفحة الإعدادات بجانب تقرير الثبات. الجزء الذي ألغيته في الإعدادات ويبقى «لا توجد استجابة» في تطبيق المنزل هو نسخة التطبيق المحفوظة، والزر يجعل تطبيق المنزل يقرأ كل أجهزة الجسر من جديد، دون إعادة تشغيل ودون أن يضيع شيء. يضيف خاصية واحدة (Hardware Revision) إلى معلومات كل جهاز ثم يحذفها بعد 5 ثوانٍ: تغييران حقيقيان، فيجلب تطبيق المنزل القائمة مرتين وينتهي على الصحيحة. والجهاز الذي فيه هذه الخاصية أصلًا يبقى كما هو، والتلفزيون المضاف كبطاقة تلفزيون خارج الجسر فلا يُمس، وأي طلب ثانٍ خلال 30 ثانية يُتجاهل. وإن كان الجسر متوقفًا فالصفحة تقول ذلك.
+- **والإضافة تطلب ذلك من نفسها**: بعد 15 ثانية من حفظ خيارات أزالت جزءًا والجسر يعمل، وبعد تشغيل أزال جزءًا. ويذكر سطر واحد في السجل متى ولماذا.
+- **فُحص ولم يتغير:** الأجزاء الملغاة تُحذف أثناء بناء الجسر قبل أن يعرضه Homebridge، ويبقى للجهاز معرّفه، فتبقى غرفته واسمه وأتمتته. ويثبت ذلك فحص جديد.
+- **حل المشكلات** في الملف التعريفي: الخطوات بالترتيب، وأولها الزر.
+- **يعمل بالطريقة نفسها مع المحركين** Python وJavaScript.
+
 ## 1.13.2
 
 A fix for Auto on every air conditioner that has it, in both tile styles. Nothing to set, and your settings are kept.

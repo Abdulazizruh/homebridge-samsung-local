@@ -79,6 +79,7 @@
   .sl-done > summary small { display: block; opacity: .72; }
   .sl-done > summary svg { width: 18px; height: 18px; margin-inline-start: auto; flex: none; opacity: .6; transition: transform .15s; }
   .sl-done[open] > summary svg { transform: rotate(180deg); }
+  .sl-home-refresh { margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(128,128,128,.25); }
   .sl-stab-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .sl-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
   .sl-tile { border: 1px solid rgba(128,128,128,.25); border-radius: 8px; padding: 6px 8px; min-width: 0; }
@@ -234,6 +235,12 @@
     <div id="sl-stab" class="mt-2"></div>
     <button type="button" class="btn btn-sm btn-outline-secondary mt-2" id="sl-stab-dl" data-t="stabDownload"></button>
     <div class="sl-muted mt-1" data-t="stabPrivacy"></div>
+    <div class="sl-home-refresh">
+      <strong class="d-block" data-t="homeRefreshTitle"></strong>
+      <div class="sl-muted mt-1" data-t="homeRefreshNote" data-full></div>
+      <button type="button" class="btn btn-sm btn-outline-primary mt-2" id="sl-home-refresh" data-t="homeRefresh"></button>
+      <div class="sl-muted mt-1" id="sl-home-refresh-msg" role="status" hidden></div>
+    </div>
   </div>
   <div class="sl-card sl-foldable" id="sl-general-card">
     <h6 data-t="generalTitle"></h6>
@@ -331,7 +338,7 @@
       tvSeqAdd: 'Add a sequence', tvSeqName: 'Name',
       stabTitle: 'Stability, last 7 days', stabSub: 'Connection losses and answer times of each appliance',
       stabNote: 'Measured by the bridge on each appliance: losses shown in Apple Home, short pauses that were not, and how long each command took to answer.',
-      stabDownload: 'Download the report', stabPrivacy: 'The report names each appliance by kind, number and model only: no names, addresses or ids. Attach it to a GitHub report.',
+      stabDownload: 'Download the report', homeRefreshTitle: 'Refresh the Home app', homeRefresh: 'Refresh the Home app', homeRefreshNote: 'A part turned off here that still shows No Response in the Home app is the Home app\'s own saved copy. This has the Home app read every accessory again, with nothing to restart and nothing lost.', homeRefreshDone: 'Asked: the Home app reads the accessories again within a minute.', homeRefreshOff: 'The bridge is not running: start it, then press again.', stabPrivacy: 'The report names each appliance by kind, number and model only: no names, addresses or ids. Attach it to a GitHub report.',
       stabNone: 'No figures yet: they start with the first day the bridge runs.', stabNoData: 'no figures yet',
       stabDays: (n) => (n === 1 ? '1 day' : `${n} days`), stabDrops: 'connection losses', stabLongest: 'longest', stabLongestT: 'longest loss', stabAvgT: 'average answer', stabSteady: 'steady', stabSeen: 'worth a look', stabPauses: 'short pauses, not shown',
       stabCommands: 'commands', stabAvg: 'average', stabMax: 'slowest', stabSlow: '2 s or more', stabMissed: 'accepted, not carried out', stabMin: 'min', didAdd: 'added', didRemove: 'removed', notConfirmed: 'Saved, but the bridge has not confirmed it yet. If the tiles do not change in a minute, restart the child bridge.', shapeAtRestart: 'The new switch look follows at the next restart.', willAdd: 'added', willRemove: 'removed',
@@ -518,7 +525,7 @@
       tvSeqAdd: 'أضف تسلسلًا', tvSeqName: 'الاسم',
       stabTitle: 'الثبات في آخر 7 أيام', stabSub: 'انقطاعات كل جهاز وزمن رده على الأوامر',
       stabNote: 'يقيسها الجسر على كل جهاز: الانقطاعات التي ظهرت في Apple Home، والتوقفات القصيرة التي لم تظهر، وزمن رد الجهاز على كل أمر.',
-      stabDownload: 'تنزيل التقرير', stabPrivacy: 'يسمّي التقرير كل جهاز بنوعه ورقمه وموديله فقط، دون أسماء أو عناوين أو معرّفات، فيمكن إرفاقه ببلاغ على GitHub.',
+      stabDownload: 'تنزيل التقرير', homeRefreshTitle: 'تحديث تطبيق المنزل', homeRefresh: 'حدّث تطبيق المنزل', homeRefreshNote: 'الجزء الذي ألغيته هنا ويبقى «لا توجد استجابة» في تطبيق المنزل هو نسخة التطبيق المحفوظة. هذا الزر يجعل تطبيق المنزل يقرأ كل الأجهزة من جديد، دون إعادة تشغيل ودون أن يضيع شيء.', homeRefreshDone: 'تم الطلب: يقرأ تطبيق المنزل الأجهزة من جديد خلال دقيقة.', homeRefreshOff: 'الجسر متوقف: شغّله ثم اضغط مرة أخرى.', stabPrivacy: 'يسمّي التقرير كل جهاز بنوعه ورقمه وموديله فقط، دون أسماء أو عناوين أو معرّفات، فيمكن إرفاقه ببلاغ على GitHub.',
       stabNone: 'لم تتجمع أرقام بعد: تبدأ من أول يوم يعمل فيه الجسر.', stabNoData: 'لم تتجمع أرقام بعد',
       stabDays: (n) => (n === 1 ? 'يوم واحد' : n === 2 ? 'يومان' : `${n} أيام`), stabDrops: 'الانقطاعات', stabLongest: 'أطولها', stabLongestT: 'أطول انقطاع', stabAvgT: 'متوسط الرد', stabSteady: 'مستقر', stabSeen: 'يستحق المتابعة', stabPauses: 'توقفات قصيرة لم تظهر',
       stabCommands: 'الأوامر', stabAvg: 'المتوسط', stabMax: 'الأبطأ', stabSlow: 'ثانيتان أو أكثر', stabMissed: 'قُبلت ولم تُنفّذ', stabMin: 'د', didAdd: 'أُضيف', didRemove: 'حُذف', notConfirmed: 'حُفظ، لكن الجسر لم يؤكد التطبيق بعد. إذا لم تتغير المربعات خلال دقيقة فأعد تشغيل الجسر الفرعي.', shapeAtRestart: 'وشكل المفاتيح الجديد يظهر بعد إعادة التشغيل القادمة.', willAdd: 'يُضاف', willRemove: 'يُحذف',
@@ -2144,6 +2151,21 @@
       '| Appliance | Model | Days | Connection losses | Longest | Short pauses (not shown) | Commands | Average answer | Slowest | 2 s or more | Accepted, not carried out |',
       '|---|---|---|---|---|---|---|---|---|---|---|', ...rows, ''].join('\n');
   }
+  // The running bridge watches the file this writes and has the Home app read every accessory again.
+  $('sl-home-refresh').addEventListener('click', async () => {
+    const btn = $('sl-home-refresh');
+    const msg = $('sl-home-refresh-msg');
+    btn.disabled = true;
+    try {
+      const r = await homebridge.request('/refresh-home');
+      msg.textContent = t(r?.running ? 'homeRefreshDone' : 'homeRefreshOff');
+    } catch (err) {
+      msg.textContent = errorText(err);
+    } finally {
+      msg.hidden = false;
+      btn.disabled = false;
+    }
+  });
   $('sl-stab-dl').addEventListener('click', () => {
     if (!stab) { return; }
     const text = stabReport();
@@ -2168,7 +2190,7 @@
   /** A long note shows its first sentence; the rest is one tap away. */
   const longOpen = new Set();
   function shortenNotes() {
-    $('sl-root').querySelectorAll('.sl-foldable .sl-muted[data-t]').forEach((el) => {
+    $('sl-root').querySelectorAll('.sl-foldable .sl-muted[data-t]:not([data-full])').forEach((el) => {
       const key = el.dataset.t; const text = t(key);
       const m = text.length > 110 ? text.match(/^([\s\S]{20,}?[.؟?!])\s+([\s\S]+)$/) : null;
       if (!m) { return; }

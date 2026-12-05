@@ -40,6 +40,14 @@ class UiServer extends HomebridgePluginUiServer {
     this.onRequest('/scan', (payload) => this.scan(payload));
     this.onRequest('/names', () => this.names());
     this.onRequest('/stability', () => this.stability());
+    this.onRequest('/refresh-home', () => {
+      // The running bridge watches this file and asks the Home app to read every accessory again.
+      if (!bridgeRunning(this.paths)) {
+        return { running: false };
+      }
+      writeJson(this.paths.homeRefresh, { at: Date.now() });
+      return { running: true };
+    });
     // Optional, one time: names and rooms from SmartThings, read with a token that is never stored.
     this.onRequest('/smartthings-import', async (payload) => {
       try {

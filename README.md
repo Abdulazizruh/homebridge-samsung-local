@@ -32,7 +32,7 @@ Local, cloud-free control of Samsung appliances from Apple Home: air conditioner
 
 [العربية](README.ar.md)
 
-> **Status: 1.13.2.** Running daily in one home on five air conditioners from two model families (`ARTIK051_PRAC_20K` and `TP1X_DA-AC-RAC-01001`), one washer (`WA80F16B9CYL`) and four TVs (`UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D`), with Homebridge in Docker on a Raspberry Pi. The plugin shows the features your own appliance reports, so the result depends on the target appliance. See [What has been tested](#what-has-been-tested).
+> **Status: 1.14.0.** Running daily in one home on five air conditioners from two model families (`ARTIK051_PRAC_20K` and `TP1X_DA-AC-RAC-01001`), one washer (`WA80F16B9CYL`) and four TVs (`UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D`), with Homebridge in Docker on a Raspberry Pi. The plugin shows the features your own appliance reports, so the result depends on the target appliance. See [What has been tested](#what-has-been-tested).
 > Unofficial project. Not affiliated with, endorsed by or supported by Samsung.
 
 ## What it does
@@ -509,6 +509,17 @@ When an appliance is unreachable its accessory shows **No Response** on every ti
 Use the Homebridge Plugins tab. The settings, the certificate and the accessories are kept.
 
 Going back to a version before 1.5.0: first untick the remote like Apple TV in the TV options and press Update, so that what it stored is removed; then install the older version. Switches for automations are not known to older versions and disappear from the Home app until you update again.
+
+### Troubleshooting
+
+**A part shows No Response in the Home app, though it is turned off in the settings.**
+The plugin has removed it; the Home app is showing its own saved copy. The Eve app shows what the plugin really offers, if you want to check. The plugin tells the Home app by itself after any part is removed. If the part still shows, try these in order and stop at the first one that works:
+
+1. Press **Refresh the Home app** on the plugin settings page (beside the stability report), then close the Home app fully and open it again.
+2. Restart the home hub (HomePod or Apple TV).
+3. Turn the part on and press Save, wait ten seconds, then turn it off and press Save again.
+4. Remove this one accessory from Homebridge's saved accessories (Homebridge settings → **Remove Single Cached Accessory**) and restart this plugin's bridge. The accessory comes back as new: put it back in its room, scenes and automations.
+5. The last resort: remove this plugin's bridge from the Home app and add it again. Every accessory comes back as new, without its room, scenes or automations.
 
 ### Remove
 

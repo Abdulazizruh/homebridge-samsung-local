@@ -43,6 +43,12 @@ export function headline(resources) {
 export class SamsungLocalPlatform {
   /** How often the saved settings are looked at for changes (see #watchConfig). */
   static configWatchMs = 2000;
+  /** How long the extra characteristic stays before it is taken away again (see refreshHome). */
+  static refreshHoldMs = 5000;
+  /** After parts were removed, how long to wait before asking the Home app to read again. */
+  static refreshAfterMs = 15_000;
+  /** A new request this soon after the last one is ignored. */
+  static refreshQuietMs = 30_000;
 
   /**
    * @param {import('homebridge').Logging} log
@@ -167,6 +173,9 @@ export class SamsungLocalPlatform {
       const said = [added.length ? `added ${added.join(', ')}` : '', removed.length ? `removed ${removed.join(', ')}` : ''].filter(Boolean).join('; ');
       this.log.info(`[${device.entry.name ?? deviceId}] options applied without a restart${said ? `: ${said}` : ''}.`);
     }
+    if (Object.values(done).some((d) => d.removed.length)) {
+      this.#refreshSoon('parts were removed');
+    }
     if (saved.some((d) => d?.id && !this.devices.has(d.id) && d.enabled !== false && d.type !== 'tv')) {
       later = true; // a new appliance: at the next start
     }
@@ -178,6 +187,82 @@ export class SamsungLocalPlatform {
       this.saidLater = true;
       this.log.info('Some of the saved changes (appliances added or removed, names, a switch shape, TV options) apply at the next restart of this bridge.');
     }
+  }
+
+  /** The accessories inside this bridge. A TV tile is published on its own and is not one of them. */
+  #bridged() {
+    const list = new Set([...this.devices.values()].map((d) => d.accessory));
+    for (const accessory of this.cached.values()) {
+      list.add(accessory);
+    }
+    for (const tv of this.tvs ?? []) {
+      if (tv.switchAccessory) {
+        list.add(tv.switchAccessory);
+      }
+    }
+    return [...list].filter(Boolean);
+  }
+
+  /**
+   * Has the Home app read every accessory of the bridge again. A part turned off in the settings is
+   * already gone from the bridge, but the Home app can keep showing its own saved copy as "No
+   * Response". One characteristic (Hardware Revision) is added to each accessory's information and
+   * taken away 5 s later: two real changes, so the bridge's configuration number goes up twice and
+   * the Home app fetches the list twice, ending on the right one. Nothing shows in the Home app and
+   * nothing restarts. Returns how many accessories were asked.
+   */
+  refreshHome(reason) {
+    // One at a time, and none within 30 s of the last: the changes do not pile up.
+    if (this.stopping || Date.now() - (this.refreshedAt ?? -Infinity) < SamsungLocalPlatform.refreshQuietMs) {
+      return 0;
+    }
+    const { Service, Characteristic } = this.api.hap;
+    const infos = this.#bridged().map((a) => a.getService(Service.AccessoryInformation)).filter(Boolean);
+    // An accessory that already has a hardware revision is left exactly as it is.
+    const added = infos.filter((info) => !info.testCharacteristic(Characteristic.HardwareRevision));
+    if (!added.length) {
+      return 0;
+    }
+    this.refreshedAt = Date.now();
+    this.log.info(`Asking the Home app to read every accessory again (${reason}).`);
+    for (const info of added) {
+      info.addCharacteristic(Characteristic.HardwareRevision).updateValue('1.0');
+    }
+    const timer = setTimeout(() => {
+      this.retryTimers.delete(timer);
+      for (const info of added) {
+        if (info.testCharacteristic(Characteristic.HardwareRevision)) {
+          info.removeCharacteristic(info.getCharacteristic(Characteristic.HardwareRevision));
+        }
+      }
+    }, SamsungLocalPlatform.refreshHoldMs);
+    timer.unref?.();
+    this.retryTimers.add(timer);
+    return added.length;
+  }
+
+  /** refreshHome a little later, once: after parts were removed while the bridge runs, or at start. */
+  #refreshSoon(reason) {
+    clearTimeout(this.refreshTimer);
+    this.retryTimers.delete(this.refreshTimer);
+    this.refreshTimer = setTimeout(() => {
+      this.retryTimers.delete(this.refreshTimer);
+      this.refreshHome(reason);
+    }, SamsungLocalPlatform.refreshAfterMs);
+    this.refreshTimer.unref?.();
+    this.retryTimers.add(this.refreshTimer);
+  }
+
+  /** The settings page's "Refresh the Home app" button writes a small file; this answers it. */
+  #watchHomeRefresh() {
+    const file = this.paths.homeRefresh;
+    const onChange = (now, before) => {
+      if (now.mtimeMs && now.mtimeMs !== before.mtimeMs) {
+        this.refreshHome('asked from the settings page');
+      }
+    };
+    fs.watchFile(file, { interval: SamsungLocalPlatform.configWatchMs, persistent: false }, onChange); // every 2 s
+    this.unwatchHomeRefresh = () => fs.unwatchFile(file, onChange);
   }
 
   /** Homebridge hands back accessories from its cache before launch. */
@@ -246,6 +331,7 @@ export class SamsungLocalPlatform {
     heart.unref?.();
     this.retryTimers.add(heart);
     this.#watchConfig();
+    this.#watchHomeRefresh();
     let entries = this.entries();
     try {
       rememberNames(this.paths.names, entries); // so an appliance removed later comes back with its name
@@ -254,6 +340,9 @@ export class SamsungLocalPlatform {
     // Known appliances come back immediately from the cache, before any
     // network or Python work, so a slow or offline start never removes them.
     const all = entries;
+    // What each saved accessory holds before it is built: a part gone after the build was turned off.
+    const partsOf = (accessory) => new Set(accessory.services.map((s) => `${s.UUID}:${s.subtype ?? ''}`));
+    const before = new Map([...this.cached].map(([uuid, accessory]) => [uuid, partsOf(accessory)]));
     const tvs = all.filter((e) => e.type === 'tv');
     entries = all.filter((e) => e.type !== 'tv');
     for (const entry of entries) {
@@ -272,6 +361,15 @@ export class SamsungLocalPlatform {
       pruneSetup(this.paths.tvSetup, tvs.filter((e) => e.id && e.tvMode !== 'switches').map((e) => e.id));
     } catch { /* best effort */ }
     this.#pruneAccessories(all.filter((e) => !(e.type === 'tv' && switchesOf(e).length === 0))); // a TV without switches keeps nothing in the bridge
+    // All of the above ran before the first wait, so Homebridge shows the bridge without the parts
+    // turned off. The Home app may still hold its own copy of them: it is asked to read again.
+    const removedParts = [...before].some(([uuid, parts]) => {
+      const now = this.cached.get(uuid);
+      return now && [...parts].some((key) => !partsOf(now).has(key));
+    });
+    if (removedParts) {
+      this.#refreshSoon('parts were removed at start');
+    }
 
     if (!entries.length && tvs.length) {
       return; // TVs need no Python runtime
@@ -816,6 +914,7 @@ export class SamsungLocalPlatform {
     }
     this.stopping = true;
     this.unwatchConfig?.();
+    this.unwatchHomeRefresh?.();
     for (const timer of this.retryTimers) {
       clearTimeout(timer);
     }

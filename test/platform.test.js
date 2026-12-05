@@ -1429,3 +1429,140 @@ test('a reading is written at once only when what the page shows changes; drifti
   assert.equal(headline(r('On', 24, 300)), headline(r('On', 25, 410)), 'room temperature and power use drift: not shown first');
   assert.notEqual(headline(r('On', 24, 300)), headline(r('Off', 24, 300)), 'on and off is shown at once');
 });
+
+// ------------------------------------------------- parts turned off, and the Home app's saved copy
+
+/** Short waits for refreshHome in these tests. */
+function quickRefresh(t) {
+  const saved = [SamsungLocalPlatform.refreshHoldMs, SamsungLocalPlatform.refreshAfterMs, SamsungLocalPlatform.configWatchMs, SamsungLocalPlatform.refreshQuietMs];
+  SamsungLocalPlatform.refreshQuietMs = 0;
+  SamsungLocalPlatform.refreshHoldMs = 60;
+  SamsungLocalPlatform.refreshAfterMs = 60;
+  SamsungLocalPlatform.configWatchMs = 40;
+  t.after(() => { [SamsungLocalPlatform.refreshHoldMs, SamsungLocalPlatform.refreshAfterMs, SamsungLocalPlatform.configWatchMs, SamsungLocalPlatform.refreshQuietMs] = saved; });
+}
+const asked = (why) => quietLog.lines.some(([, m]) => m === `Asking the Home app to read every accessory again (${why}).`);
+
+test('a part turned off is gone before the bridge is shown: removed before the first wait, same accessory and id', async (t) => {
+  quickRefresh(t);
+  const storage = tmpDir();
+  const first = await boot({ storage, devices: [ac('10.0.0.5')], config: { devices: [{ host: '10.0.0.5', id: DI, name: 'Bedroom', features: { light: true } }] } });
+  await online(first.platform);
+  const accessory = first.api.registered[0].accessory;
+  const parts = (keys) => keys.map((k) => first.platform.devices.get(DI).handler.services.get(k)).map((s) => `${s.UUID}:${s.subtype}`);
+  const off = parts(['windFree', 'light']);
+  await first.platform.stop();
+  const has = (key) => accessory.services.some((s) => `${s.UUID}:${s.subtype}` === key);
+  assert.ok(off.every(has), 'saved with Wind-Free and the display light');
+
+  quietLog.lines.length = 0;
+  const api = makeApi(storage);
+  const platform = new SamsungLocalPlatform(quietLog, { platform: PLATFORM_NAME, acStyle: 'thermostat', devices: [{ host: '10.0.0.5', id: DI, name: 'Bedroom', features: { windFree: false, light: false } }] }, api,
+    { createHelper: helperFactory([ac('10.0.0.5', { reachable: false })]), startGapMs: 0, startSettleMs: 0 });
+  t.after(() => platform.stop());
+  platform.configureAccessory(accessory);
+  const started = platform.start(); // runs up to its first wait, then returns
+  assert.ok(!off.some(has), 'gone before anything was awaited, so before Homebridge shows the bridge');
+  assert.equal(platform.devices.get(DI).accessory, accessory, 'the same accessory');
+  assert.equal(accessory.UUID, api.hap.uuid.generate(UUID_NAMESPACE + DI), 'the same id: its room, name and automations stay');
+  assert.ok(accessory.services.some((s) => s.subtype === 'sl-thermostat'), 'the rest stays');
+  await started;
+  await waitFor(() => asked('parts were removed at start'), 2000);
+});
+
+test('nothing turned off at start: the Home app is not asked to read again', async (t) => {
+  quickRefresh(t);
+  const storage = tmpDir();
+  const config = { devices: [{ host: '10.0.0.5', id: DI, name: 'Bedroom' }] };
+  const first = await boot({ storage, devices: [ac('10.0.0.5')], config });
+  await online(first.platform);
+  const accessory = first.api.registered[0].accessory;
+  await first.platform.stop();
+  quietLog.lines.length = 0;
+  const second = await boot({ storage, devices: [ac('10.0.0.5', { reachable: false })], config, cached: [accessory] });
+  t.after(() => second.platform.stop());
+  await new Promise((r) => setTimeout(r, 300));
+  assert.ok(!quietLog.lines.some(([, m]) => /^Asking the Home app/.test(m)));
+});
+
+test('refreshHome: Hardware Revision added to every bridged accessory, taken away again: two changes, nothing else moves', async (t) => {
+  quickRefresh(t);
+  const W = fixture('washer_topload').identity.di;
+  const { platform, api } = await boot({ devices: [ac('10.0.0.5'), { host: '10.0.0.9', fixture: fixturePath('washer_topload') }],
+    config: { devices: [{ host: '10.0.0.5', id: DI }, { host: '10.0.0.9', id: W }] } });
+  t.after(() => platform.stop());
+  await online(platform);
+  await online(platform, W);
+  const { Service, Characteristic } = api.hap;
+  const accessory = platform.devices.get(DI).accessory;
+  const info = accessory.getService(Service.AccessoryInformation);
+  // The washer's information already has a hardware revision: it is left exactly as it is.
+  const washerInfo = platform.devices.get(W).accessory.getService(Service.AccessoryInformation);
+  washerInfo.addCharacteristic(Characteristic.HardwareRevision).updateValue('7.1');
+  const shape = (a) => ({ uuid: a.UUID, services: a.services.map((s) => `${s.UUID}:${s.subtype ?? ''}:${s.characteristics.length}`) });
+  const before = [accessory, platform.devices.get(W).accessory].map(shape);
+  let changes = 0;
+  let washerChanges = 0;
+  // In the bridge the accessory passes each of these up, and the bridge's configuration number goes up.
+  info.on('service-configurationChange', () => { changes += 1; });
+  washerInfo.on('service-configurationChange', () => { washerChanges += 1; });
+  quietLog.lines.length = 0;
+  assert.equal(platform.refreshHome('test'), 1, 'only the accessory without one');
+  assert.ok(asked('test'));
+  assert.equal(info.getCharacteristic(Characteristic.HardwareRevision).value, '1.0');
+  await waitFor(() => !info.testCharacteristic(Characteristic.HardwareRevision), 2000);
+  assert.equal(changes, 2, 'added, then removed: the configuration number goes up twice');
+  assert.equal(washerChanges, 0);
+  assert.equal(washerInfo.getCharacteristic(Characteristic.HardwareRevision).value, '7.1');
+  assert.deepEqual([accessory, platform.devices.get(W).accessory].map(shape), before, 'same accessories, ids and parts afterwards');
+});
+
+test('refreshHome: a second request within 30 s is ignored', async (t) => {
+  quickRefresh(t);
+  SamsungLocalPlatform.refreshQuietMs = 30_000;
+  const { platform } = await boot({ devices: [ac('10.0.0.5')], config: { devices: [{ host: '10.0.0.5', id: DI }] } });
+  t.after(() => platform.stop());
+  await online(platform);
+  quietLog.lines.length = 0;
+  assert.equal(platform.refreshHome('first'), 1);
+  await new Promise((r) => setTimeout(r, 150)); // after the first one finished
+  assert.equal(platform.refreshHome('second'), 0);
+  assert.ok(!asked('second'));
+});
+
+test('options saved while running: the Home app is asked to read again after a removal, not after an addition', async (t) => {
+  quickRefresh(t);
+  const fsm = await import('node:fs');
+  const p = await import('node:path');
+  const storage = tmpDir();
+  const configPath = p.join(storage, 'config.json');
+  const block = { platform: PLATFORM_NAME, name: 'Samsung Local', acStyle: 'thermostat', devices: [{ host: '10.0.0.5', id: DI, name: 'Test AC', features: { beep: false } }] };
+  fsm.writeFileSync(configPath, JSON.stringify({ platforms: [block] }));
+  const { platform } = await boot({ storage, devices: [ac('10.0.0.5')], config: block, overrides: { configPath } });
+  t.after(() => platform.stop());
+  await online(platform);
+  const { handler } = platform.devices.get(DI);
+  quietLog.lines.length = 0;
+  await new Promise((r) => setTimeout(r, 50));
+  block.devices[0].features = { beep: true };
+  fsm.writeFileSync(configPath, JSON.stringify({ platforms: [block] }));
+  await waitFor(() => handler.services.has('beep'), 3000);
+  await new Promise((r) => setTimeout(r, 300));
+  assert.ok(!asked('parts were removed'), 'an added tile needs no refresh');
+  block.devices[0].features = { beep: false };
+  fsm.writeFileSync(configPath, JSON.stringify({ platforms: [block] }));
+  await waitFor(() => !handler.services.has('beep'), 3000);
+  await waitFor(() => asked('parts were removed'), 2000);
+});
+
+test('the settings page button: the file it writes has the running bridge ask the Home app to read again', async (t) => {
+  quickRefresh(t);
+  const storage = tmpDir();
+  const { platform } = await boot({ storage, devices: [ac('10.0.0.5')], config: { devices: [{ host: '10.0.0.5', id: DI }] } });
+  t.after(() => platform.stop());
+  await online(platform);
+  quietLog.lines.length = 0;
+  await new Promise((r) => setTimeout(r, 50));
+  fs.writeFileSync(pluginPaths(storage).homeRefresh, JSON.stringify({ at: Date.now() }));
+  await waitFor(() => asked('asked from the settings page'), 3000);
+});
