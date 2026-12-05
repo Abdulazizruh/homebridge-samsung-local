@@ -691,6 +691,30 @@ export class TvAccessory {
     }
   }
 
+  /**
+   * For the Matter side (src/matter/side.js): the TV as it is known, and the same power, keys,
+   * mute and volume the tiles use, so a TV that is off or turns the plugin away answers the same.
+   */
+  get matter() {
+    return {
+      on: () => this.on,
+      muted: () => this.muted,
+      volume: () => this.volume,
+      power: (want) => this.#setPower(Boolean(want)),
+      press: (code, label) => this.#press(code, label),
+      mute: async (want) => {
+        if (this.on && Boolean(want) !== this.muted) {
+          await this.#press('KEY_MUTE', 'mute');
+          this.muted = Boolean(want);
+          this.#push();
+        }
+      },
+      setVolume: (level) => this.#setVolume(Number(level)),
+      /** Called whenever what the TV shows changes. */
+      onChange: (listener) => { (this.watchers ??= new Set()).add(listener); return () => this.watchers.delete(listener); },
+    };
+  }
+
   #info(accessory = this.accessory) {
     const { Service, Characteristic } = this.hap;
     accessory?.getService(Service.AccessoryInformation)
@@ -700,6 +724,7 @@ export class TvAccessory {
 
   #push() {
     const { Characteristic } = this.hap;
+    this.watchers?.forEach((tell) => tell());
     // Whatever this TV shows in Apple Home says the same thing.
     this.services.get('tv')?.updateCharacteristic(Characteristic.Active, this.on ? 1 : 0);
     this.services.get('speaker')?.updateCharacteristic(Characteristic.Mute, this.muted);

@@ -14,6 +14,7 @@ import { shortId } from './redact.js';
 import { HelperClient } from './runtime/helperClient.js';
 import { helperSpawn } from './runtime/engine.js';
 import { PLATFORM_NAME, PLUGIN_NAME, UUID_NAMESPACE } from './settings.js';
+import { MatterSide, acParts, tvParts } from './matter/side.js';
 import fs from 'node:fs';
 import { HEARTBEAT_MS, diskWrites, ensureDir, pluginPaths, readJson, snapshotFile, writeJson } from './storage.js';
 
@@ -83,6 +84,17 @@ export class SamsungLocalPlatform {
     this.retryTimers.add(stability);
     this.helper = null;
     this.stopping = false;
+    // What HomeKit holds of this bridge now: kept by Homebridge from the last run, or added in this one.
+    this.registered = new Set();
+    // The Matter side exists only where Matter is switched on for this bridge in Homebridge.
+    this.matterSide = null;
+    try {
+      if (api.matter && (typeof api.isMatterEnabled !== 'function' || api.isMatterEnabled())) {
+        this.matterSide = new MatterSide({ api, log, plugin: PLUGIN_NAME, platform: PLATFORM_NAME, retryMs: overrides.matterRetryMs });
+      }
+    } catch (err) {
+      this.log.warn(`Matter could not be prepared: ${err.message} HomeKit is not affected.`);
+    }
 
     api.on('didFinishLaunching', () => {
       this.start().catch((err) => this.log.error(`Startup failed: ${err.message}`));
@@ -135,11 +147,25 @@ export class SamsungLocalPlatform {
     const saved = Array.isArray(block.devices) ? block.devices : [];
     let later = false;
     const done = {};
+    // How each appliance is shown (HomeKit, Matter or both), before the saved settings are taken.
+    const viaBefore = new Map([...this.devices].map(([id, d]) => [id, `${this.#via(d.entry)}/${d.entry.matterGroup !== false}`]));
+    const tvVia = (list, all) => JSON.stringify(list.filter((d) => d?.type === 'tv').map((d) => [d.id, d.via ?? null, d.matterGroup ?? null, all ?? null]));
+    if (this.matterSide && tvVia(saved, block.via) !== tvVia(this.config.devices ?? [], this.config.via)) {
+      later = true; // a TV's choice: at the next start, as its other options
+    }
+    this.config.via = block.via;
     for (const [deviceId, device] of this.devices) {
       const next = saved.find((d) => d && d.id === deviceId);
       if (!next) {
         later = true; // removed: at the next start
         continue;
+      }
+      device.entry.via = next.via;
+      device.entry.matterGroup = next.matterGroup;
+      const keptEntry = (this.config.devices ?? []).find((d) => d && d.id === deviceId);
+      if (keptEntry) {
+        keptEntry.via = next.via;
+        keptEntry.matterGroup = next.matterGroup;
       }
       const washer = device.handler instanceof WasherAccessory;
       const look = (e) => JSON.stringify({ features: e.features ?? {}, ...(washer ? { cycleStyle: e.cycleStyle ?? 'valve' } : { tempStep: e.tempStep === 1 ? 1 : null }) });
@@ -173,11 +199,19 @@ export class SamsungLocalPlatform {
           kept.tempStep = next.tempStep;
         }
       }
-      this.api.updatePlatformAccessories([device.accessory]);
+      this.#homeKit([device.accessory], this.#via(device.entry) !== 'matter');
+      this.#showMatter(deviceId); // the same parts over Matter
       done[deviceId] = { added, removed };
       const said = [added.length ? `added ${added.join(', ')}` : '', removed.length ? `removed ${removed.join(', ')}` : '',
         stepChanged ? `temperature step in Apple Home ${device.handler.homeStep}°` : ''].filter(Boolean).join('; ');
       this.log.info(`[${device.entry.name ?? deviceId}] options applied without a restart${said ? `: ${said}` : ''}.`);
+    }
+    for (const [deviceId, device] of this.devices) {
+      const now = `${this.#via(device.entry)}/${device.entry.matterGroup !== false}`;
+      if (viaBefore.has(deviceId) && viaBefore.get(deviceId) !== now) {
+        this.#applyVia(deviceId, viaBefore.get(deviceId).split('/')[0]);
+        done[deviceId] ??= { added: [], removed: [] };
+      }
     }
     if (Object.values(done).some((d) => d.removed.length)) {
       this.#refreshSoon('parts were removed');
@@ -206,7 +240,7 @@ export class SamsungLocalPlatform {
         list.add(tv.switchAccessory);
       }
     }
-    return [...list].filter(Boolean);
+    return [...list].filter((a) => a && this.registered.has(a.UUID));
   }
 
   /**
@@ -274,6 +308,138 @@ export class SamsungLocalPlatform {
   /** Homebridge hands back accessories from its cache before launch. */
   configureAccessory(accessory) {
     this.cached.set(accessory.UUID, accessory);
+    this.registered.add(accessory.UUID);
+  }
+
+  /** Called by Homebridge for every Matter accessory it kept from the last run. */
+  configureMatterAccessory(accessory) {
+    this.matterSide?.configure(accessory);
+  }
+
+  /**
+   * How an appliance is shown: 'homekit' (as always), 'both', or 'matter' alone. Its own choice
+   * comes first, then the one for all appliances. Without Matter on this bridge it is HomeKit.
+   */
+  #via(entry) {
+    if (!this.matterSide) {
+      return 'homekit';
+    }
+    const pick = (v) => (v === 'both' || v === 'matter' || v === 'homekit' ? v : null);
+    return pick(entry?.via) ?? pick(this.config.via) ?? 'homekit';
+  }
+
+  /**
+   * Every accessory enters HomeKit, is updated there or leaves it through here. The accessories of
+   * an appliance shown over Matter alone are kept out of all three: telling Homebridge about one in
+   * any way would save it again, and it would be back in HomeKit at the next start.
+   * @returns {{ added: number, removed: number }}
+   */
+  #homeKit(accessories, wanted = true) {
+    const add = [];
+    const update = [];
+    const remove = [];
+    for (const accessory of accessories.filter(Boolean)) {
+      const inside = this.registered.has(accessory.UUID);
+      if (wanted) {
+        (inside ? update : add).push(accessory);
+      } else if (inside) {
+        remove.push(accessory);
+      }
+    }
+    if (add.length) {
+      this.api.registerPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, add);
+      add.forEach((a) => this.registered.add(a.UUID));
+    }
+    if (update.length) {
+      this.api.updatePlatformAccessories(update);
+    }
+    if (remove.length) {
+      this.api.unregisterPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, remove);
+      remove.forEach((a) => this.registered.delete(a.UUID));
+    }
+    return { added: add.length, removed: remove.length };
+  }
+
+  /** The accessories of one appliance in this bridge: its own, and one for each group of switches. */
+  #accessoriesOf(deviceId) {
+    const main = this.devices.get(deviceId)?.accessory;
+    return [main, ...[...this.cached.values()].filter((a) => a.context?.groupOf === deviceId)].filter(Boolean);
+  }
+
+  /**
+   * Shows one appliance over Matter as its choice says, or takes it off. Its own accessory with the
+   * parts HomeKit has (an air conditioner's climate, fan and swing come from its handler), and each
+   * group of switches as an accessory of its own, as in HomeKit.
+   */
+  #showMatter(deviceId) {
+    const device = this.devices.get(deviceId);
+    if (!this.matterSide || !device) {
+      return;
+    }
+    const { entry, handler, link, accessory } = device;
+    const on = this.#via(entry) !== 'homekit';
+    const name = accessory.displayName;
+    const online = () => Boolean(link.online);
+    const keys = new Set();
+    const show = (key, what) => {
+      keys.add(key);
+      this.matterSide.show(key, what)
+        .then(() => this.matterSide.reachable(key, online()))
+        .catch((err) => this.log.warn(`[${name}] Matter: ${err.message} HomeKit is not affected.`));
+    };
+    if (on) {
+      const ac = handler instanceof AcAccessory ? handler.matter : null;
+      const parts = ac ? acParts(this.api.matter, ac, name) : [];
+      // An air conditioner not heard from yet has no climate to show: shown at its first reading.
+      device.matterWaits = Boolean(ac) && (parts.length === 0 || !ac.state());
+      if (!device.matterWaits) {
+        const { Service } = this.api.hap;
+        // The thermostat, the fan tile and the up-and-down swing switch are the climate, fan and swing parts already.
+        const covered = ac ? (s) => s.UUID === Service.Fanv2.UUID || s.UUID === Service.Thermostat.UUID || (s.UUID === Service.Switch.UUID && s.subtype === 'sl-swingUD') : undefined;
+        show(deviceId, { name, accessory, online, group: entry.matterGroup !== false, parts, skip: covered });
+      }
+      for (const group of this.#accessoriesOf(deviceId).filter((a) => a !== accessory)) {
+        show(`${deviceId}:${group.UUID}`, { name: group.displayName, accessory: group, online, group: true });
+      }
+    }
+    for (const key of device.matterKeys ?? []) {
+      if (!keys.has(key)) {
+        this.matterSide.show(key, null).catch(() => {});
+      }
+    }
+    device.matterKeys = keys;
+    this.#sweepMatter();
+  }
+
+  /** Matter accessories of what is no longer shown there are removed, once the opens have settled. */
+  #sweepMatter() {
+    if (!this.matterSide) {
+      return;
+    }
+    clearTimeout(this.matterSweep);
+    this.retryTimers.delete(this.matterSweep);
+    this.matterSweep = setTimeout(() => {
+      this.retryTimers.delete(this.matterSweep);
+      this.matterSide.sweep().catch(() => {});
+    }, this.overrides.matterSweepMs ?? 5000);
+    this.matterSweep.unref?.();
+    this.retryTimers.add(this.matterSweep);
+  }
+
+  /**
+   * The choice of an appliance changed while the bridge runs: its accessories enter or leave
+   * HomeKit, and it is shown over Matter or taken off, without a restart.
+   */
+  #applyVia(deviceId, before) {
+    const device = this.devices.get(deviceId);
+    const now = this.#via(device.entry);
+    const moved = this.#homeKit(this.#accessoriesOf(deviceId), now !== 'matter');
+    this.#showMatter(deviceId);
+    const text = { homekit: 'HomeKit', both: 'HomeKit and Matter', matter: 'Matter alone' };
+    this.log.info(`[${device.accessory.displayName}] now shown through ${text[now]}${before && before !== now ? ` (was ${text[before]})` : ''}.`);
+    if (moved.removed) {
+      this.#refreshSoon('an appliance was moved to Matter alone');
+    }
   }
 
   /**
@@ -331,7 +497,7 @@ export class SamsungLocalPlatform {
     ensureDir(this.paths.root);
     // A heartbeat, so the settings page can tell this bridge is running before it deletes the plugin's data.
     // liveOptions: this bridge applies air conditioner options saved in the settings without a restart.
-    const beat = () => { if (!this.stopping) { try { writeJson(this.paths.running, { at: Date.now(), pid: process.pid, liveOptions: true }); } catch { /* best effort */ } } };
+    const beat = () => { if (!this.stopping) { try { writeJson(this.paths.running, { at: Date.now(), pid: process.pid, liveOptions: true, matter: Boolean(this.matterSide) }); } catch { /* best effort */ } } };
     beat();
     const heart = setInterval(beat, HEARTBEAT_MS);
     heart.unref?.();
@@ -366,7 +532,8 @@ export class SamsungLocalPlatform {
     try {
       pruneSetup(this.paths.tvSetup, tvs.filter((e) => e.id && e.tvMode !== 'switches').map((e) => e.id));
     } catch { /* best effort */ }
-    this.#pruneAccessories(all.filter((e) => !(e.type === 'tv' && switchesOf(e).length === 0))); // a TV without switches keeps nothing in the bridge
+    // A TV with no switch, key sequence or volume slider keeps nothing in the bridge.
+    this.#pruneAccessories(all.filter((e) => !(e.type === 'tv' && switchesOf(e).length === 0 && sequencesOf(e).length === 0 && e.tvVolumeSlider !== true)));
     // All of the above ran before the first wait, so Homebridge shows the bridge without the parts
     // turned off. The Home app may still hold its own copy of them: it is asked to read again.
     const removedParts = [...before].some(([uuid, parts]) => {
@@ -714,11 +881,27 @@ export class SamsungLocalPlatform {
       this.log.debug?.(`"${name}" is published as a TV. Add it in the Home app: + → Add Accessory → More options. Its code is on the plugin settings page, beside the TV.`);
       trackSetup({ accessory, deviceId: entry.id, name, file: this.paths.tvSetup, timers: this.retryTimers, log: this.log });
     }
-    if (switchAccessory && fresh) {
-      this.api.registerPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [switchAccessory]);
-      this.log.info(`Added "${name}" (TV switches: ${[...switches, ...sequences.map((q) => q.name), ...(volumeSlider ? ['volume slider'] : [])].join(', ')}).`);
-    } else if (switchAccessory) {
-      this.api.updatePlatformAccessories([switchAccessory]);
+    const via = this.#via(entry);
+    if (switchAccessory) {
+      // Kept under its identifier even while out of HomeKit, so it is not taken for a leftover.
+      this.cached.set(switchAccessory.UUID, switchAccessory);
+      const moved = this.#homeKit([switchAccessory], via !== 'matter');
+      if (moved.added) {
+        this.log.info(`Added "${name}" (TV switches: ${[...switches, ...sequences.map((q) => q.name), ...(volumeSlider ? ['volume slider'] : [])].join(', ')}).`);
+      }
+    }
+    if (this.matterSide) {
+      // Over Matter: its switches and volume slider as in HomeKit, and the TV itself for the systems
+      // that have one over Matter (a player and a speaker). The TV tile is HomeKit's own and stays.
+      const tv = handler.matter;
+      const keys = [entry.id, `${entry.id}:player`];
+      const warn = (err) => this.log.warn(`[${name}] Matter: ${err.message} HomeKit is not affected.`);
+      this.matterSide.show(keys[0], via !== 'homekit' && switchAccessory
+        ? { name, accessory: switchAccessory, online: () => true, group: entry.matterGroup !== false } : null).catch(warn);
+      this.matterSide.show(keys[1], via !== 'homekit'
+        ? { name, accessory: null, online: () => true, whole: true, model: entry.model ?? 'TV', parts: tvParts(this.api.matter, tv, name) } : null).catch(warn);
+      tv.onChange(() => keys.forEach((key) => this.matterSide.touch(key)));
+      this.#sweepMatter();
     }
     this.tvs ??= [];
     this.tvs.push(handler);
@@ -728,9 +911,10 @@ export class SamsungLocalPlatform {
    * Accessories that belong to an appliance: one per group of switches (a washer's spin levels, say),
    * so Apple Home shows each group as one tile. They come and go with the option that asks for them.
    */
-  #groups(deviceId) {
+  #groups(deviceId, entry) {
     const uuidOf = (id) => this.api.hap.uuid.generate(`${UUID_NAMESPACE}${deviceId}:${id}`);
-    const fresh = new Set();
+    // Over Matter the group is shown with its appliance, once the appliance is known here.
+    const again = () => { if (this.devices.has(deviceId)) { this.#showMatter(deviceId); } };
     return {
       get: (id, name) => {
         const uuid = uuidOf(id);
@@ -738,18 +922,15 @@ export class SamsungLocalPlatform {
         if (!accessory) {
           accessory = new this.api.platformAccessory(accessoryName(name), uuid, this.api.hap.Categories.SWITCH);
           this.cached.set(uuid, accessory);
-          fresh.add(uuid);
         }
         accessory.context.groupOf = deviceId;
         return accessory;
       },
       publish: (id) => {
-        const uuid = uuidOf(id);
-        const accessory = this.cached.get(uuid);
-        if (accessory && fresh.delete(uuid)) {
-          this.api.registerPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [accessory]);
-        } else if (accessory) {
-          this.api.updatePlatformAccessories([accessory]);
+        const accessory = this.cached.get(uuidOf(id));
+        if (accessory) {
+          this.#homeKit([accessory], this.#via(entry) !== 'matter');
+          again();
         }
       },
       drop: (id) => {
@@ -757,9 +938,8 @@ export class SamsungLocalPlatform {
         const accessory = this.cached.get(uuid);
         if (accessory) {
           this.cached.delete(uuid);
-          if (!fresh.delete(uuid)) {
-            this.api.unregisterPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [accessory]);
-          }
+          this.#homeKit([accessory], false);
+          again();
         }
       },
     };
@@ -821,7 +1001,7 @@ export class SamsungLocalPlatform {
     const handler = family === 'appliance'
       ? new ApplianceAccessory({ api: this.api, log: this.log, accessory, link, displayName: name, features: entry.features, kind })
       : laundry
-      ? new WasherAccessory({ api: this.api, log: this.log, accessory, link, displayName: name, features: entry.features, cycleStyle: entry.cycleStyle, switchShape: entry.switchShape, groups: this.#groups(deviceId) })
+      ? new WasherAccessory({ api: this.api, log: this.log, accessory, link, displayName: name, features: entry.features, cycleStyle: entry.cycleStyle, switchShape: entry.switchShape, groups: this.#groups(deviceId, entry) })
       : new AcAccessory({ api: this.api, log: this.log, accessory, link, displayName: name, features: entry.features, style: this.#acStyle(), tempStep: entry.tempStep });
     link.on('retried', (path, accepted) => {
       this.log.info(`[${name}] the appliance answered 4.00 to "${path}"; asked again: ${accepted ? 'accepted' : 'refused again'}.`);
@@ -885,15 +1065,37 @@ export class SamsungLocalPlatform {
       }
     });
 
-    if (fresh) {
-      this.api.registerPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [accessory]);
+    const via = this.#via(entry);
+    // Kept under its identifier even while out of HomeKit, so it is not taken for a leftover.
+    this.cached.set(uuid, accessory);
+    const moved = this.#homeKit([accessory], via !== 'matter');
+    if (moved.added) {
       this.log.info(`Added "${name}" (${shortId(deviceId)}).`);
-    } else {
-      this.api.updatePlatformAccessories([accessory]);
+    } else if (fresh && via === 'matter') {
+      this.log.info(`Added "${name}" (${shortId(deviceId)}), shown over Matter alone.`);
+    } else if (moved.removed) {
+      this.log.info(`"${name}" is shown over Matter alone: it left HomeKit.`);
+      this.#refreshSoon('an appliance was moved to Matter alone');
+    } else if (!fresh) {
       this.log.debug?.(`Restored "${name}" (${shortId(deviceId)}) from cache.`);
     }
     const device = { link, handler, accessory, entry };
     this.devices.set(deviceId, device);
+    if (via === 'matter') {
+      // Groups of switches built with it follow it out of HomeKit.
+      this.#homeKit(this.#accessoriesOf(deviceId), false);
+    }
+    if (this.matterSide) {
+      this.#showMatter(deviceId);
+      link.on('update', () => {
+        if (device.matterWaits) {
+          this.#showMatter(deviceId); // the first reading: now there is a climate to show
+        } else {
+          device.matterKeys?.forEach((key) => this.matterSide.touch(key));
+        }
+      });
+      link.on('availability', (online) => device.matterKeys?.forEach((key) => { this.matterSide.reachable(key, online).catch(() => {}); }));
+    }
     return device;
   }
 
@@ -912,7 +1114,7 @@ export class SamsungLocalPlatform {
       // A group of switches stays as long as the appliance it belongs to stays.
       const owner = accessory.context?.groupOf;
       if (!wanted.has(owner ? this.api.hap.uuid.generate(UUID_NAMESPACE + owner) : uuid)) {
-        this.api.unregisterPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [accessory]);
+        this.#homeKit([accessory], false);
         this.cached.delete(uuid);
         this.log.info(`Removed "${accessory.displayName}" because it is no longer in the plugin settings.`);
       }
@@ -934,6 +1136,7 @@ export class SamsungLocalPlatform {
     for (const tv of this.tvs ?? []) {
       tv.stop();
     }
+    this.matterSide?.stop();
     for (const deviceId of this.snapshots?.keys() ?? []) {
       this.#flushSnapshot(deviceId);
     }

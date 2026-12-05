@@ -2,6 +2,34 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 2.0.0
+
+Matter beside HomeKit, as a choice. With the choice left as it is, HomeKit holds exactly what it held: nothing is added, removed or renamed, and nothing needs setting again.
+
+- **Matter (optional).** Homebridge 2 can run a Matter server beside HomeKit for each bridge. Where it is switched on for this plugin's bridge, the settings page has a new card, "Matter (optional)", with one choice for all appliances: HomeKit (as always), HomeKit and Matter, or Matter alone, and a short table saying which fits which system. Each appliance can have a choice of its own in its Options, with a table of what of it shows over Matter. This opens the appliances to Google Home, Alexa, SmartThings and Home Assistant, and to Apple Home over Matter. The choice is applied at once, with no restart (a TV's at the next restart).
+- **One appliance, one state.** A command over Matter goes through the same path as one from Apple Home: the one beep on switching on, the order of commands and the stability figures are the same, and an appliance that drops off is marked unreachable over Matter as it shows "No Response" in Apple Home. Names and parts are the same either way; an appliance with several parts is one accessory holding them, or each part on its own if you untick that.
+- **Air conditioners over Matter:** a thermostat with Off, Cool, Heat and Auto as the standard has it (a heating and a cooling setpoint with no gap between them, both the unit's one temperature), and Dry and Fan as modes of their own in the systems that show them. The fan with its speed and Auto, swing up and down, the mode switches, the display light, the sensors, and power and energy (trial). Filter life stays in HomeKit.
+- **Washers over Matter:** the cycle tile as a switch that is on while the cycle runs (Apple Home does not take Matter's valve), the finished, stage and alert sensors, each control group as one accessory, power and energy (trial). Time left, child lock and water used stay in HomeKit.
+- **TVs over Matter:** the automation switches and the volume slider; and, for the systems that have a TV over Matter, a player with power, play and pause and the remote's keys, and a speaker with volume and mute (trial). Apple Home has no TV over Matter, so the TV tile stays HomeKit's whatever is chosen. The remote like Apple TV works as it is.
+- **Other appliances over Matter:** a robot vacuum as a vacuum (trial), an air purifier's and a dehumidifier's fan with its speed and Auto, air quality, temperatures, doors and "running" sensors, and their switches. What Matter has no type for here (filters, battery, target humidity, a refrigerator's temperature setting) stays in HomeKit.
+- **Fix: a TV with the volume slider or key sequences and no other switch** lost its accessory in Apple Home at every second start of the bridge, and got it back at the next. It is kept now.
+- **Checked against Homebridge's own Matter server** in the tests, part by part, with HomeKit compared before and after. Matter in Homebridge is new and not certified; what is marked trial has not been tried in every app yet.
+- **Works the same with either engine**, Python or JavaScript.
+
+**بالعربية**
+
+Matter بجانب HomeKit، باختيارك. ما دام الاختيار كما هو، يبقى في HomeKit ما كان فيه تمامًا: لا يُضاف شيء ولا يُحذف ولا يتغير اسم، ولا تحتاج إعادة ضبط شيء.
+
+- **Matter (اختياري).** يستطيع Homebridge 2 تشغيل خادم Matter بجانب HomeKit لكل جسر. وإذا فُعّل لجسر هذه الإضافة ظهرت في صفحة الإعدادات بطاقة جديدة «Matter (اختياري)» فيها اختيار واحد لكل الأجهزة: HomeKit (كما هو دائمًا)، أو HomeKit و Matter، أو Matter فقط، ومعها جدول قصير يبيّن الاختيار المناسب لكل نظام. ولكل جهاز اختيار خاص في خياراته، مع جدول بما يظهر منه عبر Matter. وبهذا تعمل الأجهزة مع Google Home وAlexa وSmartThings وHome Assistant، ومع تطبيق المنزل عبر Matter. ويُطبّق الاختيار فورًا دون إعادة تشغيل (واختيار التلفزيون عند إعادة التشغيل التالية).
+- **جهاز واحد وحالة واحدة.** الأمر عبر Matter يمر بالطريق نفسه الذي يمر به أمر تطبيق المنزل: الصفارة الواحدة عند التشغيل وترتيب الأوامر وأرقام الثبات كما هي، والجهاز الذي ينقطع يُعلَّم «غير متاح» عبر Matter كما يظهر «لا يستجيب» في تطبيق المنزل. والأسماء والأجزاء واحدة في الطريقين، والجهاز الذي له عدة أجزاء ملحق واحد يجمعها، أو كل جزء مستقل إذا ألغيت ذلك الخيار.
+- **المكيفات عبر Matter:** ثرموستات فيه إيقاف وتبريد وتدفئة وتلقائي حسب المعيار (درجة للتدفئة ودرجة للتبريد دون فجوة بينهما، وكلتاهما درجة المكيف الواحدة)، والتجفيف والمروحة وضعان مستقلان في الأنظمة التي تعرضهما. والمروحة بسرعتها والتلقائي، والتأرجح فوق وتحت، ومفاتيح الأوضاع، وإضاءة الشاشة، والحساسات، والقدرة والاستهلاك (تجريبي). ويبقى عمر الفلتر في HomeKit.
+- **الغسالات عبر Matter:** بطاقة الدورة مفتاحًا يعمل أثناء الدورة (تطبيق المنزل لا يقبل نوع «الصنبور» في Matter)، وحساسات الانتهاء والمراحل والتنبيهات، وكل مجموعة تحكم ملحق واحد، والقدرة والاستهلاك (تجريبي). ويبقى الوقت المتبقي وقفل الأطفال والماء المستهلك في HomeKit.
+- **التلفزيونات عبر Matter:** مفاتيح الأتمتة ومنزلق الصوت؛ وللأنظمة التي فيها تلفزيون عبر Matter: مشغّل فيه التشغيل والإيقاف المؤقت وأزرار الريموت، ومكبّر صوت فيه الصوت والكتم (تجريبي). وتطبيق المنزل لا يدعم التلفزيون عبر Matter، فتبقى بطاقة التلفزيون في HomeKit مهما كان الاختيار. والريموت الذي مثل Apple TV يعمل كما هو.
+- **بقية الأجهزة عبر Matter:** المكنسة الروبوتية مكنسةً (تجريبي)، ومروحة منقي الهواء ومزيل الرطوبة بسرعتها والتلقائي، وجودة الهواء، ودرجات الحرارة، والأبواب، وحالة التشغيل، ومفاتيحها. وما لا يجد نوعًا في Matter هنا (الفلاتر، والبطارية، والرطوبة المطلوبة، وضبط حرارة الثلاجة) يبقى في HomeKit.
+- **إصلاح: التلفزيون الذي له منزلق صوت أو تسلسل أزرار دون أي مفتاح آخر** كان يفقد ملحقه في تطبيق المنزل عند كل تشغيل ثانٍ للجسر، ويعود في الذي بعده. صار يبقى.
+- **فُحص على خادم Matter الخاص بـHomebridge** داخل الفحوص، جزءًا جزءًا، مع مقارنة HomeKit قبل وبعد. وMatter في Homebridge جديد وغير معتمد رسميًا، وما كُتب عنه «تجريبي» لم يُجرَّب بعد في كل تطبيق.
+- **يعمل بالطريقة نفسها مع المحركين** Python وJavaScript.
+
 ## 1.16.0
 
 The remote like Apple TV now measures how it opens, so a late opening can be told from a quick one with figures. Nothing to set, and your settings are kept.

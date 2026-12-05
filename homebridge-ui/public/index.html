@@ -79,6 +79,11 @@
   .sl-done > summary small { display: block; opacity: .72; }
   .sl-done > summary svg { width: 18px; height: 18px; margin-inline-start: auto; flex: none; opacity: .6; transition: transform .15s; }
   .sl-done[open] > summary svg { transform: rotate(180deg); }
+  .sl-mt { width: 100%; border-collapse: collapse; font-size: .86rem; margin-top: 6px; }
+  .sl-mt th { text-align: start; font-weight: 700; padding: 5px 4px; background: rgba(128,90,213,.10); color: #4b2a91; }
+  .sl-mt td { padding: 6px 4px; border-top: 1px solid rgba(128,128,128,.2); vertical-align: top; }
+  .sl-mt .sl-my { color: #1e7d3a; font-weight: 700; white-space: nowrap; } .sl-mt .sl-mh { color: #8a6d00; font-weight: 700; white-space: nowrap; }
+  .sl-info { padding: 8px 10px; border-radius: 8px; background: #fff8db; color: #6b5300; border: 1px solid #f1c75a; }
   .sl-home-refresh { margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(128,128,128,.25); }
   .sl-stab-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .sl-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
@@ -266,6 +271,20 @@
 
   </div>
 
+  <div class="sl-card sl-foldable" id="sl-matter-card">
+    <h6 data-t="matterTitle"></h6>
+    <div class="sl-muted" data-t="matterNote" data-full></div>
+    <div class="sl-info mt-2" id="sl-matter-off" data-t="matterOff" hidden></div>
+    <div id="sl-matter-on" hidden>
+      <div class="mt-3"><label class="mb-1 d-block" for="sl-via"><strong data-t="viaAll"></strong></label>
+        <select class="form-control sl-pick" id="sl-via"></select></div>
+      <div class="sl-muted mt-1" id="sl-via-note"></div>
+      <table class="sl-mt mt-3"><thead><tr><th data-t="viaYours"></th><th data-t="viaPick"></th></tr></thead>
+        <tbody id="sl-via-guide"></tbody></table>
+      <div class="sl-info mt-3" data-t="matterPair"></div>
+    </div>
+  </div>
+
   <div class="sl-card sl-danger sl-foldable" id="sl-wipe-card">
     <h6 data-t="wipeTitle"></h6>
     <ul class="mb-2" id="sl-wipe-list"></ul>
@@ -338,6 +357,24 @@
       tvSeqAdd: 'Add a sequence', tvSeqName: 'Name',
       stabTitle: 'Stability, last 7 days', stabSub: 'Connection losses and answer times of each appliance',
       stabNote: 'Measured by the bridge on each appliance: losses shown in Apple Home, short pauses that were not, and how long each command took to answer. For a TV with the iPhone remote: how each opening went and how fast the first press reached the TV.',
+      matterTitle: 'Matter (optional)', matterNote: 'Shows your appliances over Matter as well, for Apple Home, Google Home, Alexa, SmartThings and Home Assistant. HomeKit stays as it is until you choose otherwise.',
+      matterOff: 'Matter is not switched on for this plugin\'s bridge. In Homebridge: Plugins, this plugin, Settings, Child Bridge Settings, tick "Enable Matter", save and restart the bridge. Then come back here.',
+      matterPair: 'To link: the Matter pairing code is in Homebridge, under this plugin\'s "Bridge Settings". An appliance shown both ways and linked to Apple Home both ways appears there twice: for Apple Home through Matter, choose "Matter alone" for it.',
+      viaAll: 'All appliances', viaYours: 'Your system', viaPick: 'The choice', via_homekit: 'HomeKit', via_both: 'HomeKit and Matter', via_matter: 'Matter alone',
+      viaNote_homekit: 'As always. A single appliance can still be shown over Matter from its Options.', viaNote_both: 'Every appliance in HomeKit as it is, and over Matter too. One state: changed from one side, it changes on the other. Any appliance can have a choice of its own in its Options.',
+      viaNote_matter: 'Every appliance leaves HomeKit and is shown over Matter alone. In Apple Home it comes back as a new accessory once the Matter bridge is linked: its room, scenes and automations are set again. A TV\'s own tile stays in HomeKit.',
+      viaGuide: [['Apple Home only', '<b>HomeKit</b>, as now'], ['Apple Home with Google or Alexa', '<b>HomeKit and Matter</b>: Apple Home stays on HomeKit, and the Matter bridge is linked to the other system'], ['Google, Alexa or SmartThings only', '<b>Matter alone</b>'], ['Several systems over Matter, Apple Home among them', '<b>Matter alone</b>, then the bridge is shared from one system to the next']],
+      foldMatterOff: 'not switched on for this bridge',
+      viaGroupTitle: 'Shown over Matter', viaGroupSub: 'offered because Matter is on for this bridge', viaOwn: 'Shown through', viaAsAll: (v) => `As all appliances (${v})`,
+      groupTitle: 'Over Matter, hold its parts in one accessory', groupNote: 'As in HomeKit, and the other app can still show them as separate tiles. Unticked, each part is its own accessory, with its own room. Changing this adds the appliance again over Matter, so its room is set once more. HomeKit is not affected.',
+      mtPart: 'Part', mtHow: 'Over Matter', mtYes: '✓ over Matter', mtHk: 'HomeKit only', mtOthers: '✓ Google, Alexa and others', mtSame: 'works as it is',
+      mt: {
+        airConditioner: [['The air conditioner itself (a thermostat)<div class="sl-muted">Off, Cool, Heat and Auto; Dry and Fan too, in the systems that show them</div>', 'y'], ['The fan<div class="sl-muted">Its speed and Auto</div>', 'y'], ['Swing, WindFree, Fast, Eco and the other switches<div class="sl-muted">By their names</div>', 'y'], ['Display light; humidity, outdoor temperature and filter alert', 'y'], ['Power and energy <span class="sl-pill sl-warn">trial</span><div class="sl-muted">May show in Apple Home itself, not only in Eve</div>', 'y'], ['Filter life', 'h']],
+        laundry: [['The cycle tile<div class="sl-muted">A switch that is on while the cycle runs: Apple Home does not take Matter\'s valve</div>', 'y'], ['Cycle finished, stages, drum clean and alerts', 'y'], ['Control groups (course, spin, rinse…)<div class="sl-muted">Each group one accessory, as now</div>', 'y'], ['Power and energy <span class="sl-pill sl-warn">trial</span>', 'y'], ['Time left, child lock, water used', 'h']],
+        tv: [['The TV tile, its inputs and Control Centre remote<div class="sl-muted">Apple Home has no TV over Matter</div>', 'h'], ['Automation switches and the volume slider', 'y'], ['The TV for other systems <span class="sl-pill sl-warn">trial</span><div class="sl-muted">A player and a speaker: power, play, arrows, volume and mute</div>', 'o'], ['The remote like Apple TV', 's']],
+        robotVacuum: [['The robot <span class="sl-pill sl-warn">trial</span><div class="sl-muted">A real vacuum: start a run, send it back to its station, and where it is</div>', 'y'], ['Battery and filters', 'h']],
+        other: [['Switches, fan speed and Auto, lights', 'y'], ['Temperature, humidity, air quality, doors and "running" sensors', 'y'], ['Power and energy <span class="sl-pill sl-warn">trial</span>', 'y'], ['Filters, battery, child lock, target humidity and a refrigerator\'s temperature setting', 'h']],
+      },
       stabDownload: 'Download the report', rmPill: 'iPhone remote', rmOpens: 'openings', rmFirst: 'opened at the first choice', rmFelt: 'ready on the phone', rmKey: 'first press reached the TV', rmWaited: 'after a short wait', rmAgain: 'after choosing the TV again', rmPlugin: 'the plugin\'s part', rmKeyMax: 'first press, slowest', rmFeltMax: 'ready, slowest', rmMissed: 'first presses that did not reach the TV', rmNoOpens: 'not opened yet', tsTitle: 'Temperature step in Apple Home', tsNoteHalf: 'This device takes half degrees. Choose how the dial moves.', tsNote: 'This device takes steps of', tsOwnHalf: 'As the device: half a degree', tsOwn: 'As the device', tsWholeChoice: 'Whole degree', tsWhole: 'This device takes whole degrees only, so the dial moves a degree at a time; there is nothing to choose.', tsF: 'This device works in Fahrenheit, so the dial moves one degree Fahrenheit at a time; there is nothing to choose.', homeRefreshTitle: 'Refresh the Home app', homeRefresh: 'Refresh the Home app', homeRefreshNote: 'A part turned off here that still shows No Response in the Home app is the Home app\'s own saved copy. This has the Home app read every accessory again, with nothing to restart and nothing lost.', homeRefreshDone: 'Asked: the Home app reads the accessories again within a minute.', homeRefreshOff: 'The bridge is not running: start it, then press again.', stabPrivacy: 'The report names each appliance by kind, number and model only: no names, addresses or ids. Attach it to a GitHub report.',
       stabNone: 'No figures yet: they start with the first day the bridge runs.', stabNoData: 'no figures yet',
       stabDays: (n) => (n === 1 ? '1 day' : `${n} days`), stabDrops: 'connection losses', stabLongest: 'longest', stabLongestT: 'longest loss', stabAvgT: 'average answer', stabSteady: 'steady', stabSeen: 'worth a look', stabPauses: 'short pauses, not shown',
@@ -525,6 +562,24 @@
       tvSeqAdd: 'أضف تسلسلًا', tvSeqName: 'الاسم',
       stabTitle: 'الثبات في آخر 7 أيام', stabSub: 'انقطاعات كل جهاز وزمن رده على الأوامر',
       stabNote: 'يقيسها الجسر على كل جهاز: الانقطاعات التي ظهرت في Apple Home، والتوقفات القصيرة التي لم تظهر، وزمن رد الجهاز على كل أمر. وللتلفزيون الذي فيه ريموت الآيفون: كيف جرى كل فتح، وسرعة وصول أول زر للتلفزيون.',
+      matterTitle: 'Matter (اختياري)', matterNote: 'يعرض أجهزتك عبر Matter أيضًا، لتطبيق المنزل وGoogle Home وAlexa وSmartThings وHome Assistant. ويبقى HomeKit كما هو حتى تختار غير ذلك.',
+      matterOff: 'Matter غير مفعّل لجسر هذه الإضافة. في Homebridge: الإضافات، هذه الإضافة، Settings، ثم Child Bridge Settings، فعّل «Enable Matter» واحفظ وأعد تشغيل الجسر. ثم ارجع إلى هنا.',
+      matterPair: 'للربط: رمز ربط Matter في Homebridge تحت «Bridge Settings» لهذه الإضافة. الجهاز المعروض بالطريقتين والمربوط بتطبيق المنزل بالطريقتين يظهر هناك مرتين: لتطبيق المنزل عبر Matter اختر له «Matter فقط».',
+      viaAll: 'كل الأجهزة', viaYours: 'نظامك', viaPick: 'الاختيار', via_homekit: 'HomeKit', via_both: 'HomeKit و Matter', via_matter: 'Matter فقط',
+      viaNote_homekit: 'كما هو دائمًا. ويمكن عرض جهاز بعينه عبر Matter من خياراته.', viaNote_both: 'كل جهاز في HomeKit كما هو، وعبر Matter أيضًا. الحالة واحدة: إذا تغيّرت من جهة تغيّرت في الأخرى. ويمكن لأي جهاز أن يأخذ اختيارًا خاصًا من خياراته.',
+      viaNote_matter: 'كل جهاز يخرج من HomeKit ويُعرض عبر Matter فقط. في تطبيق المنزل يعود كجهاز جديد بعد ربط جسر Matter، فتُضبط غرفته ومشاهده وأتمتته من جديد. وبطاقة التلفزيون الخاصة تبقى في HomeKit.',
+      viaGuide: [['تطبيق المنزل فقط', '<b>HomeKit</b>، كما الآن'], ['تطبيق المنزل مع Google أو Alexa', '<b>HomeKit و Matter</b>: يبقى تطبيق المنزل على HomeKit، ويُربط جسر Matter بالنظام الآخر'], ['Google أو Alexa أو SmartThings فقط', '<b>Matter فقط</b>'], ['أكثر من نظام عبر Matter، ومنها تطبيق المنزل', '<b>Matter فقط</b>، ثم يُشارَك الجسر من نظام إلى آخر']],
+      foldMatterOff: 'غير مفعّل لهذا الجسر',
+      viaGroupTitle: 'العرض عبر Matter', viaGroupSub: 'يظهر لأن Matter مفعّل لهذا الجسر', viaOwn: 'يظهر عبر', viaAsAll: (v) => `كما في كل الأجهزة (${v})`,
+      groupTitle: 'عبر Matter، اجمع أجزاءه في ملحق واحد', groupNote: 'كما في HomeKit، ويستطيع التطبيق الآخر عرضها بطاقات منفصلة. عند الإلغاء يكون كل جزء ملحقًا مستقلًا له غرفته. تغيير هذا الخيار يضيف الجهاز من جديد عبر Matter، فتُضبط غرفته مرة أخرى. ويبقى HomeKit دون تأثر.',
+      mtPart: 'الجزء', mtHow: 'عبر Matter', mtYes: '✓ عبر Matter', mtHk: 'HomeKit فقط', mtOthers: '✓ Google وAlexa وغيرهما', mtSame: 'يعمل كما هو',
+      mt: {
+        airConditioner: [['المكيف نفسه (ثرموستات)<div class="sl-muted">إيقاف وتبريد وتدفئة وتلقائي، والتجفيف والمروحة في الأنظمة التي تعرضهما</div>', 'y'], ['المروحة<div class="sl-muted">السرعة والتلقائي</div>', 'y'], ['التأرجح وWindFree وFast وEco وبقية المفاتيح<div class="sl-muted">بأسمائها</div>', 'y'], ['إضاءة الشاشة، والرطوبة والحرارة الخارجية وتنبيه الفلتر', 'y'], ['القدرة والاستهلاك <span class="sl-pill sl-warn">تجريبي</span><div class="sl-muted">قد يظهر في تطبيق المنزل نفسه، وليس في Eve وحده</div>', 'y'], ['عمر الفلتر', 'h']],
+        laundry: [['بطاقة الدورة<div class="sl-muted">مفتاح يعمل أثناء الدورة: تطبيق المنزل لا يقبل نوع «الصنبور» في Matter</div>', 'y'], ['انتهاء الدورة والمراحل وتنظيف الحوض والتنبيهات', 'y'], ['مجموعات التحكم (البرنامج، العصر، الشطف…)<div class="sl-muted">كل مجموعة ملحق واحد كما الآن</div>', 'y'], ['القدرة والاستهلاك <span class="sl-pill sl-warn">تجريبي</span>', 'y'], ['الوقت المتبقي، قفل الأطفال، الماء المستهلك', 'h']],
+        tv: [['بطاقة التلفزيون ومداخله وريموت مركز التحكم<div class="sl-muted">تطبيق المنزل لا يدعم التلفزيون عبر Matter</div>', 'h'], ['مفاتيح الأتمتة ومنزلق الصوت', 'y'], ['التلفزيون للأنظمة الأخرى <span class="sl-pill sl-warn">تجريبي</span><div class="sl-muted">مشغّل ومكبّر صوت: التشغيل والأسهم والصوت والكتم</div>', 'o'], ['الريموت الذي مثل Apple TV', 's']],
+        robotVacuum: [['المكنسة <span class="sl-pill sl-warn">تجريبي</span><div class="sl-muted">مكنسة حقيقية: بدء التنظيف، والعودة للقاعدة، وأين هي</div>', 'y'], ['البطارية والفلاتر', 'h']],
+        other: [['المفاتيح، وسرعة المروحة والتلقائي، والإضاءة', 'y'], ['حساسات الحرارة والرطوبة وجودة الهواء والأبواب وحالة التشغيل', 'y'], ['القدرة والاستهلاك <span class="sl-pill sl-warn">تجريبي</span>', 'y'], ['الفلاتر، والبطارية، وقفل الأطفال، والرطوبة المطلوبة، وضبط حرارة الثلاجة', 'h']],
+      },
       stabDownload: 'تنزيل التقرير', rmPill: 'ريموت الآيفون', rmOpens: 'مرات الفتح', rmFirst: 'فُتح من أول اختيار', rmFelt: 'جاهز على الجوال', rmKey: 'وصول أول زر للتلفزيون', rmWaited: 'بعد انتظار قصير', rmAgain: 'بعد اختيار التلفزيون مرة أخرى', rmPlugin: 'نصيب الإضافة', rmKeyMax: 'أبطأ وصول لأول زر', rmFeltMax: 'أبطأ جاهزية', rmMissed: 'أزرار أولى لم تصل للتلفزيون', rmNoOpens: 'لم يُفتح بعد', tsTitle: 'خطوة الحرارة في تطبيق المنزل', tsNoteHalf: 'هذا الجهاز يقبل نصف درجة. اختر كيف يتحرك المؤشر.', tsNote: 'هذا الجهاز يقبل خطوة', tsOwnHalf: 'حسب الجهاز: نصف درجة', tsOwn: 'حسب الجهاز', tsWholeChoice: 'درجة كاملة', tsWhole: 'هذا الجهاز يقبل الدرجة الكاملة فقط، فالمؤشر يتحرك درجة درجة، ولا يوجد ما تختاره.', tsF: 'هذا الجهاز بالفهرنهايت، فالمؤشر يتحرك درجة فهرنهايت في كل خطوة، ولا يوجد ما تختاره.', homeRefreshTitle: 'تحديث تطبيق المنزل', homeRefresh: 'حدّث تطبيق المنزل', homeRefreshNote: 'الجزء الذي ألغيته هنا ويبقى «لا توجد استجابة» في تطبيق المنزل هو نسخة التطبيق المحفوظة. هذا الزر يجعل تطبيق المنزل يقرأ كل الأجهزة من جديد، دون إعادة تشغيل ودون أن يضيع شيء.', homeRefreshDone: 'تم الطلب: يقرأ تطبيق المنزل الأجهزة من جديد خلال دقيقة.', homeRefreshOff: 'الجسر متوقف: شغّله ثم اضغط مرة أخرى.', stabPrivacy: 'يسمّي التقرير كل جهاز بنوعه ورقمه وموديله فقط، دون أسماء أو عناوين أو معرّفات، فيمكن إرفاقه ببلاغ على GitHub.',
       stabNone: 'لم تتجمع أرقام بعد: تبدأ من أول يوم يعمل فيه الجسر.', stabNoData: 'لم تتجمع أرقام بعد',
       stabDays: (n) => (n === 1 ? 'يوم واحد' : n === 2 ? 'يومان' : `${n} أيام`), stabDrops: 'الانقطاعات', stabLongest: 'أطولها', stabLongestT: 'أطول انقطاع', stabAvgT: 'متوسط الرد', stabSteady: 'مستقر', stabSeen: 'يستحق المتابعة', stabPauses: 'توقفات قصيرة لم تظهر',
@@ -777,7 +832,7 @@
       const saved = await homebridge.request('/saved-devices');
       if (Array.isArray(saved?.devices)) {
         config.devices = saved.devices;
-        for (const k of ['pollInterval', 'pushUpdates', 'engine', 'followAddress', 'acStyle']) { if (saved[k] !== undefined) { config[k] = saved[k]; } }
+        for (const k of ['pollInterval', 'pushUpdates', 'engine', 'followAddress', 'acStyle', 'via']) { if (saved[k] !== undefined) { config[k] = saved[k]; } }
         if (Number(config.pollInterval) > 0 && Number(config.pollInterval) < 4) { config.pollInterval = 4; } // stored as 4 with this save
       }
     } catch { /* keep the copy in memory */ }
@@ -836,6 +891,35 @@
    * How far the dial moves in Apple Home. A choice only for a unit in Celsius that takes less than a
    * degree; otherwise one line says why there is nothing to choose. Numbers stay left to right in Arabic.
    */
+  /**
+   * How this appliance is shown, where Matter is on for the bridge: as all appliances are or its own
+   * choice, its parts in one accessory or apart, and what of it shows over Matter.
+   */
+  function viaBox(existing, d) {
+    if (!status.matter) { return ''; }
+    const all = ['both', 'matter'].includes(config.via) ? config.via : 'homekit';
+    const mine = ['homekit', 'both', 'matter'].includes(existing?.via) ? existing.via : '';
+    const kind = d.kind === 'airConditioner' || d.kind === 'tv' || d.kind === 'robotVacuum' ? d.kind : d.family === 'laundry' ? 'laundry' : 'other';
+    const how = { y: `<span class="sl-my">${t('mtYes')}</span>`, h: `<span class="sl-mh">${t('mtHk')}</span>`, o: `<span class="sl-my">${t('mtOthers')}</span>`, s: `<span class="sl-muted">${t('mtSame')}</span>` };
+    return `<div class="sl-group mt-2" id="sl-via-box"><div class="sl-group-title">${t('viaGroupTitle')}<small>${t('viaGroupSub')}</small></div>
+      <label class="mb-1 d-block" for="sl-via-own"><strong>${t('viaOwn')}</strong></label>
+      <select class="form-control sl-pick" id="sl-via-own">
+        <option value="" ${mine ? '' : 'selected'}>${esc(t('viaAsAll')(t(`via_${all}`)))}</option>
+        ${['homekit', 'both', 'matter'].map((v) => `<option value="${v}" ${v === mine ? 'selected' : ''}>${t(`via_${v}`)}</option>`).join('')}
+      </select>
+      <label class="d-flex mt-3 mb-0" style="gap:6px;align-items:baseline"><input type="checkbox" id="sl-via-group" ${existing?.matterGroup !== false ? 'checked' : ''}> <strong>${t('groupTitle')}</strong></label>
+      <div class="sl-muted">${t('groupNote')}</div>
+      <table class="sl-mt mt-2"><thead><tr><th>${t('mtPart')}</th><th>${t('mtHow')}</th></tr></thead>
+        <tbody>${t('mt')[kind].map(([part, k]) => `<tr><td>${part}</td><td>${how[k]}</td></tr>`).join('')}</tbody></table></div>`;
+  }
+  /** What the box above holds, put into a saved entry: only a choice that differs from the default is kept. */
+  function viaInto(target) {
+    if (!$('sl-via-own')) { return; }
+    const own = $('sl-via-own').value;
+    if (own) { target.via = own; } else { delete target.via; }
+    if ($('sl-via-group').checked) { delete target.matterGroup; } else { target.matterGroup = false; }
+  }
+  const viaOf = (e) => JSON.stringify([e?.via ?? null, e?.matterGroup === false ? false : null]);
   function tempStepBox(ts, existing) {
     if (!ts) { return ''; }
     const ltr = (x) => `\u2066${x}\u2069`;
@@ -1122,6 +1206,7 @@
     }
     html += `<details class="mt-2" ${inline ? '' : 'open'}><summary>${t('reportsTitle')}</summary>${more}</details>`;
     box.innerHTML = html;
+    ($('sl-add') ?? $('sl-add-tv'))?.insertAdjacentHTML('beforebegin', viaBox(existing, d));
     $('sl-result-diag')?.addEventListener('click', () => downloadDiagnostics({ deviceId: p.deviceId, host: p.host }));
     $('sl-kb-send')?.addEventListener('click', async () => {
       const out = $('sl-kb-result'); const text = $('sl-kb-text').value;
@@ -1181,7 +1266,8 @@
           // A code that was cleared in the field goes back to the default: the earlier one must not stay behind.
           if ($('sl-tv-pin') && !('appleRemotePin' in entry)) { delete config.devices[i].appleRemotePin; }
           if (!('appleRemoteTouch' in entry)) { delete config.devices[i].appleRemoteTouch; }
-        } else { config.devices.push(entry); }
+          viaInto(config.devices[i]);
+        } else { viaInto(entry); config.devices.push(entry); }
       });
     });
     capsWire(p);
@@ -1235,8 +1321,11 @@
       const stepChanged = Boolean(existing) && d.kind === 'airConditioner' && stepNow !== (existing.tempStep === 1 ? 1 : null);
       const caps = p.protocol === 'rac8888' ? capsNow(p) : null; if (caps) { entry.racCaps = caps; }
       const renamed = Boolean(existing) && (entry.name ?? '') !== (existing.name ?? '');
-      const tilesChanged = acLive && (cycleChanged || stepChanged
-        || JSON.stringify({ ...liveDefaults, ...(existing.features || {}) }) !== JSON.stringify({ ...liveDefaults, ...(existing.features || {}), ...features }));
+      // How it is shown (HomeKit, Matter or both) is applied by the running bridge at once, for every kind.
+      const viaAfter = {}; if (existing) { Object.assign(viaAfter, { via: existing.via, matterGroup: existing.matterGroup }); } viaInto(viaAfter);
+      const viaChanged = Boolean(existing) && Boolean($('sl-via-own')) && viaOf(viaAfter) !== viaOf(existing);
+      const tilesChanged = viaChanged || (acLive && (cycleChanged || stepChanged
+        || JSON.stringify({ ...liveDefaults, ...(existing.features || {}) }) !== JSON.stringify({ ...liveDefaults, ...(existing.features || {}), ...features })));
       const shapeChanged = Boolean(existing) && $('sl-switch-shape') && $('sl-switch-shape').value !== (existing.switchShape === 'round' ? 'round' : 'rect');
       done();
       await change(() => {
@@ -1246,7 +1335,8 @@
           config.devices[i] = { ...before, ...entry, enabled: before.enabled !== false };
           if (stepNow !== 1) { delete config.devices[i].tempStep; } // back to the unit's own step
           if (entry.name && entry.name !== before.name && !entry.nameSuggested) { delete config.devices[i].nameSuggested; } // a name typed is a real one
-        } else { config.devices.push(entry); }
+          viaInto(config.devices[i]);
+        } else { viaInto(entry); config.devices.push(entry); }
       }, !(tilesChanged && status.liveOptions));
       if (tilesChanged && status.liveOptions) {
         // Saved is not applied: the bridge reads the saved settings within a few seconds and says what it
@@ -2075,8 +2165,8 @@
     const engineCard = $('sl-engine-card'); const runtime = $('sl-runtime');
     if (settled) { engineCard.appendChild(runtime); } else if (runtime.parentElement !== root) { engineCard.after(runtime); }
     const order = settled
-      ? ['sl-steps', 'sl-devices-card', 'sl-next', 'sl-stab-card', 'sl-diag-panel', 'sl-add-card', 'sl-general-card', 'sl-engine-card', 'sl-wipe-card']
-      : ['sl-steps', 'sl-engine-card', 'sl-runtime', 'sl-add-card', 'sl-diag-panel', 'sl-devices-card', 'sl-next', 'sl-general-card', 'sl-stab-card', 'sl-wipe-card'];
+      ? ['sl-steps', 'sl-devices-card', 'sl-next', 'sl-stab-card', 'sl-diag-panel', 'sl-add-card', 'sl-general-card', 'sl-matter-card', 'sl-engine-card', 'sl-wipe-card']
+      : ['sl-steps', 'sl-engine-card', 'sl-runtime', 'sl-add-card', 'sl-diag-panel', 'sl-devices-card', 'sl-next', 'sl-general-card', 'sl-matter-card', 'sl-stab-card', 'sl-wipe-card'];
     // The panel with a diagnostics file or a report sits under what it came from, once it exists.
     for (const id of order) { if ($(id)) { root.appendChild($(id)); } }
     const styleNow = config.acStyle ?? status.acStyle?.style ?? 'heaterCooler';
@@ -2086,6 +2176,7 @@
       'sl-engine-card': [plain(t('engine')), `${status.engine === 'javascript' ? 'JavaScript' : 'Python'} · ${status.runtimeReady ? t('foldEngineReady') : t('foldEngineNot')}`],
       'sl-wipe-card': [t('wipeTitle'), t('foldWipeSub')],
       'sl-stab-card': [t('stabTitle'), stabSummary()],
+      'sl-matter-card': [t('matterTitle'), status.matter ? t(`via_${['both', 'matter'].includes(config.via) ? config.via : 'homekit'}`) : t('foldMatterOff')],
     };
     // A step under way inside a card keeps it open: an address being read, a scan, options of a new appliance.
     const busy = { 'sl-add-card': Boolean((lastProbe && !openKey) || scanBusy()) };
@@ -2326,6 +2417,13 @@
     $('sl-push').checked = config.pushUpdates !== false;
     $('sl-follow').checked = config.followAddress !== false;
     // Not chosen yet: show what the plugin uses now (thermostat for a setup from before, air conditioner for a new one).
+    // Matter: the choice only where Homebridge has it switched on for this bridge.
+    const viaNow = ['both', 'matter'].includes(config.via) ? config.via : 'homekit';
+    $('sl-matter-off').hidden = Boolean(status.matter);
+    $('sl-matter-on').hidden = !status.matter;
+    $('sl-via').innerHTML = ['homekit', 'both', 'matter'].map((v) => `<option value="${v}" ${v === viaNow ? 'selected' : ''}>${t(`via_${v}`)}</option>`).join('');
+    $('sl-via-note').textContent = t(`viaNote_${viaNow}`);
+    $('sl-via-guide').innerHTML = t('viaGuide').map(([who, pick]) => `<tr><td>${who}</td><td>${pick}</td></tr>`).join('');
     $('sl-ac-style').value = config.acStyle ?? status.acStyle?.style ?? 'heaterCooler';
     $('sl-ac-style-before').hidden = !(!config.acStyle && status.acStyle?.fromBefore);
     $('sl-engine').value = config.engine ?? (config.devices.length ? (status.engine ?? 'python') : '');
@@ -2370,6 +2468,12 @@
   $('sl-poll').addEventListener('change', async (e) => { const v = Math.min(300, Math.max(4, Number(e.target.value) || 5)); e.target.value = v; pollWasBelow = null; await change(() => { config.pollInterval = v; }, false); render(); });
   $('sl-engine').addEventListener('change', async (e) => { const v = e.target.value; if (!v) { return; } await change(() => { config.engine = v; }, false); await refreshStatus(); });
   $('sl-follow').addEventListener('change', async (e) => { const v = e.target.checked; await change(() => { config.followAddress = v; }, false); });
+  $('sl-via').addEventListener('change', async (e) => {
+    const v = e.target.value;
+    // HomeKit is the default and needs nothing saved. The running bridge applies the choice at once.
+    await change(() => { if (v === 'homekit') { delete config.via; } else { config.via = v; } }, !status.liveOptions);
+    if (status.liveOptions) { homebridge.toast.success(t('appliesNow')); }
+  });
   $('sl-ac-style').addEventListener('change', async (e) => { const v = e.target.value; await change(() => { config.acStyle = v; }, false); });
   $('sl-push').addEventListener('change', async (e) => { const v = e.target.checked; await change(() => { config.pushUpdates = v; }, false); });
   $('sl-scan-btn').addEventListener('click', startScan);

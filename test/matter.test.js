@@ -1,0 +1,308 @@
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { after, afterEach, before, test } from 'node:test';
+import { SamsungLocalPlatform } from '../src/platform.js';
+import { HelperClient } from '../src/runtime/helperClient.js';
+import { PLATFORM_NAME, UUID_NAMESPACE } from '../src/settings.js';
+import { pluginPaths, readJson } from '../src/storage.js';
+import { DeviceLink } from '../src/deviceLink.js';
+import { realMatter } from './support-matter.js';
+import { fakeTv } from './support-tv.js';
+import { fixture, fixturePath, here, makeApi, quietLog, tmpDir, waitFor } from './support.js';
+
+DeviceLink.refusedTiming = { freshAfterMs: 0, giveUpMs: 300, longestMs: 300 };
+const V = 'x.com.samsung.da.';
+const idOf = (name) => fixture(name).identity.di;
+const AC = idOf('ac_windfree');
+
+let real;
+// Where the Matter server cannot be built at all (no network stack for it), these are skipped
+// and said so, rather than failed for a reason that is not the plugin's.
+before(async () => { real = await realMatter(tmpDir()).catch(() => null); });
+after(async () => { await real?.stop(); });
+// One Matter server for every test, as one bridge has one: emptied between tests.
+afterEach(async () => {
+  const left = real?.server.getAccessories() ?? [];
+  if (left.length) {
+    await real.server.unregisterPlatformAccessories('x', 'y', left);
+  }
+});
+
+const helper = (devices) => () => new HelperClient({
+  command: process.execPath, args: [path.join(here, 'fakeHelper.js')],
+  env: { FAKE_DEVICES: JSON.stringify(devices), FAKE_POLL_MS: '60' }, restartDelaysMs: [100], log: quietLog,
+});
+
+/** One appliance from a fixture, on a bridge with or without Matter. */
+async function open(name, { via, extra = {}, withMatter = true, config = {}, storage = tmpDir(), cached = [] } = {}) {
+  const api = makeApi(storage);
+  if (withMatter) {
+    Object.defineProperty(api, 'matter', { value: real.matter, configurable: true });
+    api.isMatterEnabled = () => true;
+  }
+  const id = idOf(name);
+  const platform = new SamsungLocalPlatform(quietLog,
+    { platform: PLATFORM_NAME, ...(via ? { via } : {}), ...config, devices: [{ host: '10.0.0.5', id, name: 'Unit', ...extra }] }, api,
+    { createHelper: helper([{ host: '10.0.0.5', fixture: fixturePath(name) }]), startGapMs: 0, startSettleMs: 0, matterSweepMs: 20, matterRetryMs: 50 });
+  cached.forEach((a) => platform.configureAccessory(a));
+  await platform.start();
+  await waitFor(() => platform.devices.get(id)?.link.online && platform.devices.get(id).link.resources);
+  await new Promise((r) => { setTimeout(r, 120); });
+  const device = platform.devices.get(id);
+  const at = (part, key = id) => platform.matterSide?.where(key, part) ?? {};
+  return {
+    api, platform, id, device, at, storage,
+    state: (part, cluster, key) => real.server.getAccessoryState(at(part, key).uuid, cluster, at(part, key).partId),
+    set: (part, cluster, attributes, key) => real.server.updateAccessoryState(at(part, key).uuid, cluster, attributes, at(part, key).partId, { callHandlers: true }),
+    command: (part, cluster, name, args, key) => real.server.triggerCommand(at(part, key).uuid, cluster, name, args, at(part, key).partId),
+    resources: () => device.link.resources,
+  };
+}
+const shape = (api) => api.registered.map((r) => [r.accessory.UUID, r.accessory.services.map((s) => `${s.UUID}/${s.subtype ?? ''}`).sort()]);
+const matterWarnings = () => quietLog.lines.filter(([level, m]) => level === 'warn' && /Matter/.test(m));
+const skipped = (t) => { if (!real) { t.skip('the Matter server could not be built here'); } return !real; };
+
+test('HomeKit is the same with Matter switched on for the bridge and the choice left on HomeKit', async (t) => {
+  if (skipped(t)) { return; }
+  const plain = await open('ac_windfree', { withMatter: false });
+  t.after(() => plain.platform.stop());
+  const withMatter = await open('ac_windfree');
+  t.after(() => withMatter.platform.stop());
+  assert.deepEqual(shape(withMatter.api), shape(plain.api));
+  assert.equal(real.server.getAccessories().length, 0, 'nothing over Matter until it is chosen');
+  assert.equal(readJson(pluginPaths(withMatter.storage).running).matter, true, 'the settings page is told Matter is on for this bridge');
+  assert.equal(readJson(pluginPaths(plain.storage).running).matter, false);
+});
+
+test('an air conditioner both ways: a thermostat with Auto as the standard has it, one state, HomeKit untouched', async (t) => {
+  if (skipped(t)) { return; }
+  quietLog.lines.length = 0;
+  const plain = await open('ac_windfree', { withMatter: false });
+  t.after(() => plain.platform.stop());
+  const ac = await open('ac_windfree', { via: 'both' });
+  t.after(() => ac.platform.stop());
+  assert.deepEqual(shape(ac.api), shape(plain.api), 'HomeKit holds exactly what it holds without Matter');
+  await waitFor(() => ac.state('climate', 'thermostat')?.occupiedCoolingSetpoint === 2600);
+  const th = ac.state('climate', 'thermostat');
+  assert.equal(th.systemMode, 0, 'the unit is off');
+  assert.equal(th.occupiedHeatingSetpoint, 2600, 'both setpoints are the unit\'s one temperature');
+  assert.equal(th.minSetpointDeadBand, 0, 'with no gap between them');
+  assert.equal(th.controlSequenceOfOperation, 4);
+  assert.equal(th.localTemperature, 2700);
+  assert.deepEqual([th.minCoolSetpointLimit, th.maxCoolSetpointLimit], [1600, 3000]);
+  // One accessory holding its parts, as HomeKit shows it.
+  const uuids = new Set(['climate', 'fan', 'swing', 'power'].map((p) => ac.at(p).uuid));
+  assert.equal(uuids.size, 1);
+  assert.ok(ac.at('climate').partId);
+
+  // Cool from Matter: the unit switches on in Cool, and HomeKit shows the same.
+  await ac.set('climate', 'thermostat', { systemMode: 3 });
+  await waitFor(() => ac.resources()['/power/vs/0'][`${V}power`] === 'On' && ac.resources()['/mode/vs/0'][`${V}modes`][0] === 'Cool');
+  await waitFor(() => ac.state('climate', 'thermostat').systemMode === 3);
+  const C = ac.api.hap.Characteristic;
+  await waitFor(() => ac.device.handler.services.get('heaterCooler').getCharacteristic(C.Active).value === 1);
+  // The temperature, from either setpoint.
+  await ac.set('climate', 'thermostat', { occupiedCoolingSetpoint: 2200 });
+  await waitFor(() => ac.resources()['/temperature/desired/0'].temperature === 22);
+  await waitFor(() => ac.state('climate', 'thermostat').occupiedHeatingSetpoint === 2200, 4000);
+  // Auto, Dry and Fan are modes of their own over Matter.
+  for (const [mode, code] of [[1, 'Auto'], [8, 'Dry'], [7, 'Wind']]) {
+    await ac.set('climate', 'thermostat', { systemMode: mode });
+    await waitFor(() => ac.resources()['/mode/vs/0'][`${V}modes`][0] === code);
+    await waitFor(() => ac.state('climate', 'thermostat').systemMode === mode);
+  }
+  // A change at the unit (its own remote) shows over Matter.
+  await ac.platform.helper.request('sim', { key: AC, action: 'remote', path: ['temperature', 'desired', '0'], body: { temperature: 25 } });
+  await waitFor(() => ac.state('climate', 'thermostat').occupiedCoolingSetpoint === 2500);
+  // Off.
+  await ac.set('climate', 'thermostat', { systemMode: 0 });
+  await waitFor(() => ac.resources()['/power/vs/0'][`${V}power`] === 'Off');
+  assert.deepEqual(matterWarnings(), []);
+});
+
+test('an air conditioner over Matter: fan speed and Auto, swing, its switches, its light, sensors and power', async (t) => {
+  if (skipped(t)) { return; }
+  const ac = await open('ac_windfree', { via: 'both' });
+  t.after(() => ac.platform.stop());
+  await waitFor(() => ac.state('fan', 'fanControl') !== undefined);
+  assert.equal(ac.state('fan', 'fanControl').fanMode, 0, 'off with the unit');
+  await ac.set('climate', 'thermostat', { systemMode: 3 });
+  await waitFor(() => ac.state('fan', 'fanControl').fanMode === 5, 4000);
+  assert.equal(ac.state('fan', 'fanControl').fanModeSequence, 2);
+  // A speed: the highest of the unit's manual speeds.
+  await ac.set('fan', 'fanControl', { percentSetting: 100 });
+  await waitFor(() => ac.resources()['/wind/strength/vs/0'][`${V}modes`] === '4');
+  await waitFor(() => ac.state('fan', 'fanControl').percentCurrent === 100);
+  // Auto again, by its mode; and "off" on the fan never switches the unit off.
+  await ac.set('fan', 'fanControl', { fanMode: 5 });
+  await waitFor(() => ac.resources()['/wind/strength/vs/0'][`${V}modes`] === '0');
+  await ac.set('fan', 'fanControl', { fanMode: 0 }).catch(() => {});
+  await new Promise((r) => { setTimeout(r, 150); });
+  assert.equal(ac.resources()['/power/vs/0'][`${V}power`], 'On');
+  // Swing up and down, as a switch.
+  await ac.command('swing', 'onOff', 'on');
+  await waitFor(() => /vertical|Up/i.test(JSON.stringify(ac.resources()['/wind/direction/vs/0'] ?? {})) || ac.device.handler.model.state.swing === 'vertical');
+  await waitFor(() => ac.state('swing', 'onOff').onOff === true);
+  // What HomeKit has as switches, a light and sensors is over Matter by the same names.
+  const C = ac.api.hap.Characteristic;
+  const parts = ac.device.accessory.services.filter((s) => s.subtype).map((s) => s.subtype);
+  for (const part of ['sl-light', 'sl-humidity']) {
+    assert.ok(parts.includes(part), part);
+    assert.ok(ac.at(part).uuid, `${part} over Matter`);
+  }
+  assert.equal(ac.state('sl-humidity', 'relativeHumidityMeasurement').measuredValue, 4200);
+  await ac.command('sl-light', 'onOff', 'off');
+  await waitFor(() => ac.device.handler.services.get('light').getCharacteristic(C.On).value === false);
+  // Power and energy, in Matter's units, beside the other parts.
+  assert.equal(ac.state('power', 'electricalEnergyMeasurement').cumulativeEnergyImported.energy, 320_470_000);
+  assert.equal(typeof ac.state('power', 'electricalPowerMeasurement').activePower, 'number');
+  // The filter's life has no place over Matter.
+  assert.equal(ac.at('sl-filter').uuid, undefined);
+});
+
+test('Matter alone: the appliance leaves HomeKit, works over Matter, and Homebridge is never told about it again', async (t) => {
+  if (skipped(t)) { return; }
+  const first = await open('ac_windfree');
+  const kept = first.api.registered.map((r) => r.accessory);
+  await first.platform.stop();
+  assert.equal(kept.length, 1);
+  // The same bridge, now with this appliance on Matter alone.
+  const updates = [];
+  const alone = await open('ac_windfree', { via: 'matter', cached: kept, storage: first.storage });
+  t.after(() => alone.platform.stop());
+  alone.api.updatePlatformAccessories = (list) => updates.push(...list);
+  assert.deepEqual(alone.api.unregistered.map((a) => a.UUID), [kept[0].UUID], 'taken out of HomeKit');
+  assert.equal(alone.api.registered.length, 0);
+  await waitFor(() => alone.state('climate', 'thermostat') !== undefined);
+  // It still works, over Matter.
+  await alone.set('climate', 'thermostat', { systemMode: 3 });
+  await waitFor(() => alone.resources()['/power/vs/0'][`${V}power`] === 'On');
+  await new Promise((r) => { setTimeout(r, 200); });
+  assert.deepEqual(updates, [], 'Homebridge is never told about it again, or it would be back in HomeKit at the next start');
+});
+
+test('the choice changes while the bridge runs: into HomeKit and off Matter, and the other way, without a restart', async (t) => {
+  if (skipped(t)) { return; }
+  const fs = await import('node:fs');
+  const storage = tmpDir();
+  const file = path.join(storage, 'config.json');
+  const save = (extra) => fs.writeFileSync(file, JSON.stringify({ platforms: [{ platform: PLATFORM_NAME, devices: [{ host: '10.0.0.5', id: AC, name: 'Unit', ...extra }] }] }));
+  save({});
+  const api = makeApi(storage);
+  Object.defineProperty(api, 'matter', { value: real.matter, configurable: true });
+  api.isMatterEnabled = () => true;
+  const old = SamsungLocalPlatform.configWatchMs;
+  SamsungLocalPlatform.configWatchMs = 40;
+  t.after(() => { SamsungLocalPlatform.configWatchMs = old; });
+  const platform = new SamsungLocalPlatform(quietLog, { platform: PLATFORM_NAME, devices: [{ host: '10.0.0.5', id: AC, name: 'Unit' }] }, api,
+    { createHelper: helper([{ host: '10.0.0.5', fixture: fixturePath('ac_windfree') }]), startGapMs: 0, startSettleMs: 0, matterSweepMs: 20, configPath: file });
+  t.after(() => platform.stop());
+  await platform.start();
+  await waitFor(() => platform.devices.get(AC)?.link.online && platform.devices.get(AC).link.resources);
+  assert.equal(api.registered.length, 1);
+  assert.equal(real.server.getAccessories().length, 0);
+  // Matter alone.
+  await new Promise((r) => { setTimeout(r, 60); });
+  save({ via: 'matter' });
+  await waitFor(() => api.unregistered.length === 1 && real.server.getAccessories().length === 1, 6000);
+  assert.ok(quietLog.lines.some(([, m]) => /now shown through Matter alone \(was HomeKit\)/.test(m)));
+  // Each part an accessory of its own.
+  save({ via: 'matter', matterGroup: false });
+  await waitFor(() => real.server.getAccessories().length > 3, 6000);
+  // Back to HomeKit: registered again, and nothing is left over Matter.
+  save({});
+  await waitFor(() => api.registered.length === 2 && real.server.getAccessories().length === 0, 6000);
+});
+
+test('a washer over Matter: the cycle as a switch, its sensors, and each group of switches as one accessory', async (t) => {
+  if (skipped(t)) { return; }
+  quietLog.lines.length = 0;
+  const W = idOf('washer_topload');
+  const plain = await open('washer_topload', { withMatter: false, extra: { features: { ctlSpin: true } } });
+  t.after(() => plain.platform.stop());
+  const washer = await open('washer_topload', { via: 'both', extra: { features: { ctlSpin: true } } });
+  t.after(() => washer.platform.stop());
+  assert.deepEqual(shape(washer.api), shape(plain.api), 'HomeKit holds exactly what it holds without Matter');
+  await waitFor(() => washer.at('cycle').uuid);
+  assert.equal(typeof washer.state('cycle', 'onOff').onOff, 'boolean');
+  // The finished sensor is a sensor over Matter too.
+  const S = washer.api.hap.Service;
+  const sensors = washer.device.accessory.services.filter((s) => s.UUID === S.OccupancySensor.UUID);
+  assert.ok(sensors.length > 0);
+  assert.ok(washer.at(sensors[0].subtype).uuid);
+  // A group of switches is an accessory of its own in HomeKit, and one over Matter holding them.
+  const groups = washer.api.registered.map((r) => r.accessory).filter((a) => a.context.groupOf === W);
+  assert.ok(groups.length >= 1, 'the spin levels are a group');
+  const key = `${W}:${groups[0].UUID}`;
+  const first = groups[0].services.find((s) => s.subtype);
+  await waitFor(() => washer.at(first.subtype, key).uuid);
+  assert.ok(washer.at(first.subtype, key).partId, 'held in one accessory');
+  assert.notEqual(washer.at(first.subtype, key).uuid, washer.at('cycle').uuid);
+  // Child lock and time left have no place over Matter.
+  assert.equal(washer.at('kidsLock').uuid, undefined);
+  assert.deepEqual(matterWarnings(), []);
+});
+
+test('a robot vacuum is a vacuum over Matter; a purifier, a refrigerator, an oven and a dehumidifier are taken as built', async (t) => {
+  if (skipped(t)) { return; }
+  quietLog.lines.length = 0;
+  const robot = await open('vacuum_jetbot', { via: 'both' });
+  await waitFor(() => robot.at('clean').uuid);
+  assert.equal(robot.state('clean', 'rvcRunMode').currentMode, 0);
+  assert.equal(robot.state('clean', 'rvcOperationalState').operationalState, 0x42);
+  await robot.platform.stop();
+  for (const name of ['purifier_tower', 'refrigerator_french', 'oven_wall', 'dehumidifier']) {
+    const one = await open(name, { via: 'both' });
+    await waitFor(() => one.platform.matterSide.shown.size > 0);
+    await new Promise((r) => { setTimeout(r, 150); });
+    assert.ok(real.server.getAccessories().length > 0, name);
+    await one.platform.stop();
+    await real.server.unregisterPlatformAccessories('x', 'y', real.server.getAccessories());
+  }
+  assert.deepEqual(matterWarnings(), []);
+});
+
+test('a TV over Matter: its switches as in HomeKit, and a player with a speaker for the systems that have one', async (t) => {
+  if (skipped(t)) { return; }
+  quietLog.lines.length = 0;
+  const tv = await fakeTv();
+  const api = makeApi(tmpDir());
+  Object.defineProperty(api, 'matter', { value: real.matter, configurable: true });
+  api.isMatterEnabled = () => true;
+  const id = 'tv-tv-test-1';
+  const platform = new SamsungLocalPlatform(quietLog,
+    { platform: PLATFORM_NAME, via: 'both', devices: [{ host: '127.0.0.1', id, type: 'tv', tvMode: 'tile', name: 'Majlis TV', tvSwitches: ['power', 'mute'] }] }, api,
+    { tv: { ports: { ...tv.ports, screenPort: 1 }, pollMs: 60 }, appleRemote: { advertise: false }, matterSweepMs: 20, createHelper: () => { throw new Error('no helper'); } });
+  t.after(() => { platform.stop(); tv.close(); });
+  await platform.start();
+  assert.equal(api.external.length, 1, 'the TV tile is HomeKit\'s own, as before');
+  assert.equal(api.registered.length, 1, 'and its switches are in the bridge, as before');
+  const at = (key, part) => platform.matterSide.where(key, part) ?? {};
+  await waitFor(() => at(id, 'power').uuid && at(`${id}:player`, 'player').uuid);
+  const state = (key, part, cluster) => real.server.getAccessoryState(at(key, part).uuid, cluster, at(key, part).partId);
+  await waitFor(() => state(id, 'power', 'onOff')?.onOff === true);
+  await waitFor(() => state(`${id}:player`, 'player', 'onOff')?.onOff === true);
+  // A key from the other system's remote, and play.
+  await real.server.triggerCommand(at(`${id}:player`, 'player').uuid, 'keypadInput', 'sendKey', { keyCode: 1 }, 'player');
+  await real.server.triggerCommand(at(`${id}:player`, 'player').uuid, 'mediaPlayback', 'play', {}, 'player');
+  await waitFor(() => tv.keys.includes('KEY_UP') && tv.keys.includes('KEY_PLAY'));
+  // Mute, on the speaker.
+  await real.server.triggerCommand(at(`${id}:player`, 'speaker').uuid, 'onOff', 'off', {}, 'speaker');
+  await waitFor(() => tv.keys.includes('KEY_MUTE'));
+  await waitFor(() => state(id, 'mute', 'onOff')?.onOff === true, 4000);
+  assert.deepEqual(matterWarnings(), []);
+});
+
+test('an appliance that drops off is not reachable over Matter, and is again when it returns', async (t) => {
+  if (skipped(t)) { return; }
+  const ac = await open('ac_windfree', { via: 'both' });
+  t.after(() => ac.platform.stop());
+  await waitFor(() => ac.at('climate').uuid);
+  const reach = () => real.server.getAccessoryState(ac.at('climate').uuid, 'bridgedDeviceBasicInformation')?.reachable;
+  await waitFor(() => reach() === true);
+  await ac.platform.helper.request('sim', { key: AC, action: 'offline' });
+  await waitFor(() => reach() === false, 30_000);
+  await assert.rejects(() => ac.command('swing', 'onOff', 'on'));
+  await ac.platform.helper.request('sim', { key: AC, action: 'online' });
+  await waitFor(() => reach() === true, 30_000);
+});

@@ -16,6 +16,16 @@
         "type": "string",
         "default": "Samsung Local"
       },
+      "via": {
+        "title": "Shown through",
+        "type": "string",
+        "description": "Only where Matter is switched on for this plugin's bridge in Homebridge. Chosen on the settings page.",
+        "oneOf": [
+          { "title": "HomeKit", "enum": ["homekit"] },
+          { "title": "HomeKit and Matter", "enum": ["both"] },
+          { "title": "Matter alone", "enum": ["matter"] }
+        ]
+      },
       "devices": {
         "title": "Appliances",
         "type": "array",
@@ -383,6 +393,21 @@
                 "fans": { "title": "Fan speeds, besides Auto", "type": "integer", "enum": [2, 3, 4] },
                 "src": { "title": "Answered from the remote, or found out on the unit", "type": "string", "enum": ["ask", "detect"] }
               }
+            },
+            "via": {
+              "title": "Shown through (this appliance)",
+              "type": "string",
+              "description": "Only where Matter is switched on for this plugin's bridge in Homebridge. Chosen on the settings page.",
+              "oneOf": [
+                { "title": "HomeKit", "enum": ["homekit"] },
+                { "title": "HomeKit and Matter", "enum": ["both"] },
+                { "title": "Matter alone", "enum": ["matter"] }
+              ]
+            },
+            "matterGroup": {
+              "title": "Over Matter, hold the parts in one accessory",
+              "type": "boolean",
+              "description": "For an appliance with several parts. On unless set to false. Chosen on the settings page."
             },
             "tempStep": {
               "title": "Air conditioner: temperature step in Apple Home",

@@ -889,6 +889,36 @@ export class AcAccessory {
     await this.#command('swing', next, `swing ${next}`);
   }
 
+  /**
+   * For the Matter side (src/matter/side.js): the unit as it is about to be, and the same commands
+   * the tiles send, so one beep, the queue and "No Response" are the same whichever way it is asked.
+   */
+  get matter() {
+    return {
+      state: () => (this.online && this.model ? this.#intended() : null),
+      supports: () => this.model?.supports ?? null,
+      manualSpeeds: () => this.#manualSpeeds(),
+      percent: (st) => this.#rotation(st),
+      verticalSwing: () => Boolean(this.model) && this.#verticalSwing(),
+      setMode: (mode) => (mode === 'off' ? this.#command('power', false, 'power off') : this.#setMode(mode)),
+      setTarget: async (celsius) => {
+        const wanted = this.#clampTarget(Number(celsius));
+        if (wanted !== this.#intended().targetTemperature) {
+          await this.#command('targetTemperature', wanted, `target ${wanted}°C`);
+        }
+      },
+      // A percentage as on the speed slider: 0 is Auto, and a unit that is off is switched on as it was left.
+      setFan: async (percent) => {
+        if (!this.#intended().power) {
+          await this.#command('power', true, 'power on');
+          return;
+        }
+        await this.#setSpeed(percent);
+      },
+      setSwing: (axis, on) => this.#setAxisSwing(axis, on),
+    };
+  }
+
   /** Power, mode and speed from one tap of the page, read together (see batchMs). */
   #coolerWrite(part) {
     return this.#batched('cooler', part, (parts) => this.#coolerApply(parts));

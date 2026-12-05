@@ -26,13 +26,14 @@ Local, cloud-free control of Samsung appliances from Apple Home: air conditioner
 | **No SmartThings API** | **No SmartThings account sign-in, token, API or subscription.** Not built on SmartThings OAuth: the plugin never signs in to Samsung, so it works even where the SmartThings API is not offered. No Home Assistant, no HACS, no MQTT |
 | **At home** | **Works from the first minute** on your home network: Apple Home → Homebridge → the appliance, directly |
 | **Optional: names from SmartThings** | **Not needed, and the plugin never depends on it.** If you have many appliances, a SmartThings token you create yourself can be used **once** to bring their names and rooms over automatically, instead of typing them. Nothing is controlled through it. See [Names from SmartThings](#names-from-smartthings-optional) |
+| **Matter (optional)** | Beside HomeKit, for **Google Home, Alexa, SmartThings and Home Assistant** too, through Homebridge 2's Matter. HomeKit stays exactly as it is until you choose otherwise. See [Matter](#matter-optional) |
 | **Away from home** | **From the first day** with an Apple home hub at home: **Apple TV, HomePod or HomeView**. Control and notifications, like any Apple Home accessory |
 
 <sub>Air conditioners and washers only need to be on your Wi-Fi, which Samsung sets up once with its SmartThings app when the appliance is installed. TVs need nothing: choose "Allow" on the TV once.</sub>
 
 [العربية](README.ar.md)
 
-> **Status: 1.16.0.** Running daily in one home on five air conditioners from two model families (`ARTIK051_PRAC_20K` and `TP1X_DA-AC-RAC-01001`), one washer (`WA80F16B9CYL`) and four TVs (`UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D`), with Homebridge in Docker on a Raspberry Pi. The plugin shows the features your own appliance reports, so the result depends on the target appliance. See [What has been tested](#what-has-been-tested).
+> **Status: 2.0.0.** Running daily in one home on five air conditioners from two model families (`ARTIK051_PRAC_20K` and `TP1X_DA-AC-RAC-01001`), one washer (`WA80F16B9CYL`) and four TVs (`UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D`), with Homebridge in Docker on a Raspberry Pi. The plugin shows the features your own appliance reports, so the result depends on the target appliance. See [What has been tested](#what-has-been-tested).
 > Unofficial project. Not affiliated with, endorsed by or supported by Samsung.
 
 ## What it does
@@ -497,6 +498,38 @@ The remote is in Control Centre: open the remote and choose the TV at the top. V
 Apple wants every TV tile added on its own. After you add the TV in the plugin settings, its code appears beside it in the list of configured appliances (see [the TV options](#tv-options) above).
 
 Give each TV a fixed address in your router (a DHCP reservation). An air conditioner or washer whose address changes is found again by the plugin; a TV is not, because a TV that is switched off does not answer at all and cannot be told apart from one that moved. If a TV's address does change, press **Change IP** beside it.
+
+## Matter (optional)
+
+Homebridge 2 can run a Matter server beside HomeKit for each bridge. Where it is switched on for this plugin's bridge, the same appliances can be shown over Matter too, for Apple Home, Google Home, Alexa, SmartThings, Home Assistant and other Matter controllers. **HomeKit stays exactly as it is until you choose otherwise**: with the choice left on HomeKit, nothing is added, removed or renamed.
+
+1. In Homebridge: **Plugins**, this plugin, **Settings**, **Child Bridge Settings**, tick **Enable Matter**, save and restart the bridge.
+2. In this plugin's settings, under **Matter (optional)**, choose how all appliances are shown: **HomeKit** (as always), **HomeKit and Matter**, or **Matter alone**. Any appliance can have a choice of its own, under **Shown over Matter** in its Options. The choice is applied at once, with no restart (a TV's at the next restart, like its other options).
+3. Link the Matter bridge from the other app with the pairing code Homebridge shows under this plugin's **Bridge Settings**. One Matter bridge can be linked to several systems.
+
+<p><img src="assets/screenshots/matter-choice.png" alt="The Matter card in the plugin settings: HomeKit and Matter chosen for all appliances, a table saying which choice fits which system, and where the pairing code is" width="360"></p>
+
+| Your system | The choice |
+|---|---|
+| Apple Home only | **HomeKit**, as now |
+| Apple Home with Google Home or Alexa | **HomeKit and Matter**: Apple Home stays on HomeKit, and the Matter bridge is linked to the other system |
+| Google Home, Alexa or SmartThings only | **Matter alone** |
+| Several systems over Matter, Apple Home among them | **Matter alone**, then the bridge is shared from one system to the next |
+
+There is one appliance and one state: changed from one side, it changes on the other. A command over Matter goes through the same path as one from Apple Home, so the one beep on switching on, the order of commands and the stability figures are the same; an appliance that drops off the network is marked unreachable over Matter as it shows "No Response" in Apple Home. Names and parts are the same either way. An appliance with several parts is one accessory holding them, as in HomeKit; unticking **hold its parts in one accessory** shows each part as its own accessory. Matter works the same with either engine.
+
+<p><img src="assets/screenshots/matter-air-conditioner.png" alt="An air conditioner's Options with the Matter group: shown through, its parts in one accessory, and a table of what shows over Matter and what stays in HomeKit only" width="360"></p>
+
+| Appliance | Over Matter | HomeKit only |
+|---|---|---|
+| Air conditioners | A thermostat with Off, Cool, Heat and Auto (as the standard has it: a heating and a cooling setpoint with no gap, both the unit's one temperature), and Dry and Fan as modes in the systems that show them. The fan with its speed and Auto (0 is Auto, and the fan never switches the unit off). Swing up and down, WindFree, Fast, Eco and the other switches by their names. Display light, humidity, outdoor temperature, filter alert. Power and energy (trial) | Filter life |
+| Washers, dryers, dishwashers | The cycle tile as a switch that is on while the cycle runs (Apple Home does not take Matter's valve). Finished, stage, drum clean and alert sensors. Each control group as one accessory holding its switches, as in HomeKit. Power and energy (trial) | Time left, child lock, water used |
+| TVs | The automation switches and the volume slider. For the systems that have a TV over Matter, a player with power, play and pause and the remote's keys, and a speaker with volume and mute (trial) | The TV tile, its inputs and Control Centre remote: Apple Home has no TV over Matter, so the tile stays HomeKit's whatever is chosen. The remote like Apple TV is neither, and works as it is |
+| Robot vacuums | A vacuum: start a run, send it back to its station, and where it is (trial) | Battery and filters |
+| Air purifiers, dehumidifiers | The fan with its speed and Auto, air quality, humidity, the switches | Filters, a dehumidifier's target humidity |
+| Refrigerators, ovens and the rest | Each zone's temperature, doors, "running", Power Cool and Power Freeze | Setting a zone's temperature |
+
+A few things to know. An appliance shown both ways and linked to Apple Home both ways appears there twice: for Apple Home through Matter, choose **Matter alone** for it. It then leaves HomeKit and comes back in Apple Home as a new accessory, so its room, scenes and automations are set again. Over Matter in Apple Home the air conditioner is a thermostat with a fan beside it, where HomeKit shows one tile with the fan and swing inside; and the washer has no time left. So for Apple Home alone, HomeKit remains the fuller choice, and Matter is there for the other systems. Homebridge's Matter support is new and is not certified; some apps say so when linking. What is marked trial was checked against Homebridge's own Matter server and not yet in every app.
 
 ## Daily use
 

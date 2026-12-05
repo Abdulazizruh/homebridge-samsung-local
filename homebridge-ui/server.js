@@ -177,6 +177,8 @@ class UiServer extends HomebridgePluginUiServer {
       acStyle: readJson(this.paths.acStyle),
       // The running bridge applies an air conditioner's options as soon as they are saved (1.11.0).
       liveOptions: bridgeRunning(this.paths) && Boolean(readJson(this.paths.running)?.liveOptions),
+      // Whether Matter is switched on for this plugin's bridge in Homebridge: the choice is offered only then.
+      matter: bridgeRunning(this.paths) && Boolean(readJson(this.paths.running)?.matter),
       // What the bridge did with the last settings saved: { at, devices: { id: { added, removed } }, later }.
       applied: readJson(this.paths.applied),
       // Whether each TV allows this plugin: what it last answered, else whether a key from it is kept.
@@ -611,6 +613,7 @@ class UiServer extends HomebridgePluginUiServer {
         engine: block.engine,
         followAddress: block.followAddress,
         acStyle: block.acStyle,
+        via: block.via,
       };
     } catch {
       return {};

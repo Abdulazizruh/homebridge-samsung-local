@@ -1,60 +1,12 @@
 import assert from 'node:assert/strict';
-import http from 'node:http';
 import net from 'node:net';
 import test from 'node:test';
-import { WebSocketServer } from 'ws';
 import { SamsungLocalPlatform } from '../src/platform.js';
 import { PLATFORM_NAME } from '../src/settings.js';
 import { pluginPaths, readJson } from '../src/storage.js';
 import { TizenRemote, pointerSupport, tvInfo } from '../src/tv/tizenClient.js';
 import { makeApi, quietLog, tmpDir, waitFor } from './support.js';
-
-/** A stand-in TV: the info page and the remote-control channel, without TLS. */
-async function fakeTv({ power = 'on', allow = true } = {}) {
-  const tv = { keys: [], texts: [], tokens: [], emits: [], power, allow, keyboardOpen: false };
-  const web = http.createServer((req, res) => {
-    if (tv.deaf > 0) { tv.deaf -= 1; req.socket.destroy(); return; } // a question that goes unanswered
-    res.setHeader('content-type', 'application/json');
-    res.end(JSON.stringify({ device: { id: 'uuid:tv-test-1', name: 'Living Room TV', modelName: 'QA65TEST', wifiMac: 'aa:bb:cc:00:11:22', TokenAuthSupport: 'true', ...(tv.power ? { PowerState: tv.power } : {}) } }));
-  });
-  const wss = new WebSocketServer({ port: 0 });
-  wss.on('connection', (socket, req) => {
-    const token = new URL(req.url, 'http://x').searchParams.get('token');
-    tv.tokens.push(token);
-    if (!tv.allow) {
-      socket.send(JSON.stringify({ event: 'ms.channel.unauthorized' }));
-      return;
-    }
-    socket.send(JSON.stringify({ event: 'ms.channel.connect', data: token ? {} : { token: '12345678' } }));
-    if (tv.keyboardOpen) { socket.send(JSON.stringify({ event: 'ms.remote.imeStart', data: 'x' })); }
-    socket.on('message', (raw) => {
-      const msg = JSON.parse(String(raw));
-      if (msg.method === 'ms.channel.emit') { tv.emits.push(msg.params.event); tv.texts.push('<announce>'); return; }
-      if (msg.params.TypeOfRemote === 'SendInputString') {
-        tv.texts.push(Buffer.from(msg.params.Cmd, 'base64').toString('utf8'));
-        // A real TV says back what the field now holds.
-        socket.send(JSON.stringify({ event: 'ms.remote.imeUpdate', data: msg.params.Cmd }));
-        return;
-      }
-      if (msg.params.TypeOfRemote === 'SendInputEnd') {
-        tv.texts.push('<end>');
-        socket.send(JSON.stringify({ event: 'ms.remote.imeEnd' }));
-        return;
-      }
-      if (msg.params.TypeOfRemote === 'ProcessMouseDevice') {
-        (tv.moves ??= []).push(msg.params.Position ? [msg.params.Cmd, msg.params.Position.x, msg.params.Position.y] : [msg.params.Cmd]);
-        return;
-      }
-      tv.keys.push(msg.params.DataOfCmd);
-      if (msg.params.DataOfCmd === 'KEY_POWER') { tv.power = tv.power === 'on' ? 'standby' : 'on'; }
-    });
-  });
-  await new Promise((r) => { web.listen(0, '127.0.0.1', r); });
-  tv.ports = { httpPort: web.address().port, wsPort: wss.address().port, secure: false };
-  tv.say = (event, data) => { for (const c of wss.clients) { c.send(JSON.stringify(data === undefined ? { event } : { event, data })); } };
-  tv.close = () => { web.close(); for (const c of wss.clients) { c.terminate(); } wss.close(); };
-  return tv;
-}
+import { fakeTv } from './support-tv.js';
 
 test('TV: recognised by its info page; pairing yields a token that is reused', async (t) => {
   const tv = await fakeTv();
@@ -671,4 +623,20 @@ test('TV sequences: names kept unique, empty or keyless ones left out', async ()
   const { sequencesOf } = await import('../src/homekit/tvAccessory.js');
   const list = sequencesOf({ tvSequences: [{ name: 'Quran', keys: 'HOME,RIGHT' }, { name: 'quran', keys: 'HOME' }, { name: '', keys: 'HOME' }, { name: 'Wait only', keys: 'wait 500' }, { name: 'الأخبار', keys: 'HOME' }] });
   assert.deepEqual(list.map((q) => [q.subtype, q.name]), [['seq-quran', 'Quran'], ['seq-الأخبار', 'الأخبار']]);
+});
+
+test('a TV with the volume slider and no switch keeps its accessory at the next start', async (t) => {
+  const storage = tmpDir();
+  const config = { platform: PLATFORM_NAME, devices: [{ host: '127.0.0.1', id: 'tv-slider-1', type: 'tv', name: 'Majlis TV', tvMode: 'switches', tvSwitches: [], tvVolumeSlider: true }] };
+  const first = makeApi(storage);
+  const one = new SamsungLocalPlatform(quietLog, config, first, { tv: { ports: { httpPort: 1, wsPort: 1, secure: false }, pollMs: 60_000 } });
+  await one.start();
+  await one.stop();
+  assert.equal(first.registered.length, 1);
+  const second = makeApi(storage);
+  const two = new SamsungLocalPlatform(quietLog, config, second, { tv: { ports: { httpPort: 1, wsPort: 1, secure: false }, pollMs: 60_000 } });
+  t.after(() => two.stop());
+  two.configureAccessory(first.registered[0].accessory);
+  await two.start();
+  assert.equal(second.unregistered.length, 0, 'before 2.0.0 it was removed here, and came back at the start after');
 });
