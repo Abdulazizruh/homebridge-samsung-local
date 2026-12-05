@@ -83,3 +83,34 @@ test('the figures keep seven days, with commands answered and missed, for the st
   assert.equal(days[0].devices.A.commands, 2);
   assert.equal(days[0].devices.A.notApplied, 1);
 });
+
+test('iPhone remote figures: openings by how they went, the waits and the first press, kept by day and in the daily line', () => {
+  let now = 0;
+  let saved = null;
+  const log = new DropLog({ now: () => now, save: (s) => { saved = JSON.parse(JSON.stringify(s)); }, periodMs: 1000 });
+  log.remoteOpened('Bed TV', { how: 'first', feltMs: 400, readyMs: 300 });
+  log.remoteOpened('Bed TV', { how: 'waited', feltMs: 2400, readyMs: 400 });
+  log.remoteOpened('Bed TV', { how: 'again', feltMs: 6000, readyMs: 500 });
+  log.remoteOpened('Bed TV', { how: 'first', feltMs: null, readyMs: null }); // opened again on a kept connection
+  log.remoteOpened('Bed TV', { how: 'nonsense', feltMs: 1 });
+  log.remoteKey('Bed TV', { ms: 200, reached: true });
+  log.remoteKey('Bed TV', { ms: 600, reached: true });
+  log.remoteKey('Bed TV', { ms: 900, reached: false });
+  const r = log.snapshot().days.at(-1).remotes['Bed TV'];
+  assert.deepEqual([r.opens, r.first, r.waited, r.again, r.timed], [4, 2, 1, 1, 3]);
+  assert.equal(r.feltSumMs, 8800);
+  assert.equal(r.feltMaxMs, 6000);
+  assert.deepEqual([r.keys, r.keySumMs, r.keyMaxMs, r.keysMissed], [2, 800, 600, 1]);
+  assert.ok(saved.remotes['Bed TV'], 'kept on disk');
+  now = 1000;
+  const lines = log.report();
+  const line = lines.find((l) => l.startsWith('[Bed TV]'));
+  assert.match(line, /iPhone remote opened 4 times: 2 at the first choice, 1 after a short wait, 1 once the TV was chosen again/);
+  assert.match(line, /ready on the phone in 2\.9s on average, the slowest 6\.0s \(the plugin's part 0\.4s\)/);
+  assert.match(line, /first press reached the TV in 0\.4s on average, the slowest 0\.6s; 1 did not reach it/);
+  assert.equal(log.snapshot().days.at(-2).remotes['Bed TV'].opens, 4, 'the day goes into the history');
+  assert.equal(log.snapshot().days.at(-1).remotes['Bed TV'], undefined, 'and a new day starts empty');
+  log.remoteOpened('Old TV', { how: 'first', feltMs: 100, readyMs: 100 });
+  log.keepOnly(['Bed TV']);
+  assert.equal(log.snapshot().days.at(-1).remotes['Old TV'], undefined, 'a TV no longer set up is forgotten');
+});

@@ -337,8 +337,8 @@
       tvSeqTitle: 'Key sequences', tvSeqNote: 'Each one a switch that presses remote keys in turn, for a scene or an automation. Separate the keys with commas; "wait 1000" pauses one second. Nothing is sent while the TV is off.',
       tvSeqAdd: 'Add a sequence', tvSeqName: 'Name',
       stabTitle: 'Stability, last 7 days', stabSub: 'Connection losses and answer times of each appliance',
-      stabNote: 'Measured by the bridge on each appliance: losses shown in Apple Home, short pauses that were not, and how long each command took to answer.',
-      stabDownload: 'Download the report', tsTitle: 'Temperature step in Apple Home', tsNoteHalf: 'This device takes half degrees. Choose how the dial moves.', tsNote: 'This device takes steps of', tsOwnHalf: 'As the device: half a degree', tsOwn: 'As the device', tsWholeChoice: 'Whole degree', tsWhole: 'This device takes whole degrees only, so the dial moves a degree at a time; there is nothing to choose.', tsF: 'This device works in Fahrenheit, so the dial moves one degree Fahrenheit at a time; there is nothing to choose.', homeRefreshTitle: 'Refresh the Home app', homeRefresh: 'Refresh the Home app', homeRefreshNote: 'A part turned off here that still shows No Response in the Home app is the Home app\'s own saved copy. This has the Home app read every accessory again, with nothing to restart and nothing lost.', homeRefreshDone: 'Asked: the Home app reads the accessories again within a minute.', homeRefreshOff: 'The bridge is not running: start it, then press again.', stabPrivacy: 'The report names each appliance by kind, number and model only: no names, addresses or ids. Attach it to a GitHub report.',
+      stabNote: 'Measured by the bridge on each appliance: losses shown in Apple Home, short pauses that were not, and how long each command took to answer. For a TV with the iPhone remote: how each opening went and how fast the first press reached the TV.',
+      stabDownload: 'Download the report', rmPill: 'iPhone remote', rmOpens: 'openings', rmFirst: 'opened at the first choice', rmFelt: 'ready on the phone', rmKey: 'first press reached the TV', rmWaited: 'after a short wait', rmAgain: 'after choosing the TV again', rmPlugin: 'the plugin\'s part', rmKeyMax: 'first press, slowest', rmFeltMax: 'ready, slowest', rmMissed: 'first presses that did not reach the TV', rmNoOpens: 'not opened yet', tsTitle: 'Temperature step in Apple Home', tsNoteHalf: 'This device takes half degrees. Choose how the dial moves.', tsNote: 'This device takes steps of', tsOwnHalf: 'As the device: half a degree', tsOwn: 'As the device', tsWholeChoice: 'Whole degree', tsWhole: 'This device takes whole degrees only, so the dial moves a degree at a time; there is nothing to choose.', tsF: 'This device works in Fahrenheit, so the dial moves one degree Fahrenheit at a time; there is nothing to choose.', homeRefreshTitle: 'Refresh the Home app', homeRefresh: 'Refresh the Home app', homeRefreshNote: 'A part turned off here that still shows No Response in the Home app is the Home app\'s own saved copy. This has the Home app read every accessory again, with nothing to restart and nothing lost.', homeRefreshDone: 'Asked: the Home app reads the accessories again within a minute.', homeRefreshOff: 'The bridge is not running: start it, then press again.', stabPrivacy: 'The report names each appliance by kind, number and model only: no names, addresses or ids. Attach it to a GitHub report.',
       stabNone: 'No figures yet: they start with the first day the bridge runs.', stabNoData: 'no figures yet',
       stabDays: (n) => (n === 1 ? '1 day' : `${n} days`), stabDrops: 'connection losses', stabLongest: 'longest', stabLongestT: 'longest loss', stabAvgT: 'average answer', stabSteady: 'steady', stabSeen: 'worth a look', stabPauses: 'short pauses, not shown',
       stabCommands: 'commands', stabAvg: 'average', stabMax: 'slowest', stabSlow: '2 s or more', stabMissed: 'accepted, not carried out', stabMin: 'min', didAdd: 'added', didRemove: 'removed', notConfirmed: 'Saved, but the bridge has not confirmed it yet. If the tiles do not change in a minute, restart the child bridge.', shapeAtRestart: 'The new switch look follows at the next restart.', willAdd: 'added', willRemove: 'removed',
@@ -524,8 +524,8 @@
       tvSeqTitle: 'تسلسل أزرار', tvSeqNote: 'كل تسلسل مفتاح يضغط أزرار الريموت بالترتيب، لمشهد أو أتمتة. افصل الأزرار بفواصل، و«wait 1000» تنتظر ثانية. ولا يُرسل شيء والتلفزيون مطفأ.',
       tvSeqAdd: 'أضف تسلسلًا', tvSeqName: 'الاسم',
       stabTitle: 'الثبات في آخر 7 أيام', stabSub: 'انقطاعات كل جهاز وزمن رده على الأوامر',
-      stabNote: 'يقيسها الجسر على كل جهاز: الانقطاعات التي ظهرت في Apple Home، والتوقفات القصيرة التي لم تظهر، وزمن رد الجهاز على كل أمر.',
-      stabDownload: 'تنزيل التقرير', tsTitle: 'خطوة الحرارة في تطبيق المنزل', tsNoteHalf: 'هذا الجهاز يقبل نصف درجة. اختر كيف يتحرك المؤشر.', tsNote: 'هذا الجهاز يقبل خطوة', tsOwnHalf: 'حسب الجهاز: نصف درجة', tsOwn: 'حسب الجهاز', tsWholeChoice: 'درجة كاملة', tsWhole: 'هذا الجهاز يقبل الدرجة الكاملة فقط، فالمؤشر يتحرك درجة درجة، ولا يوجد ما تختاره.', tsF: 'هذا الجهاز بالفهرنهايت، فالمؤشر يتحرك درجة فهرنهايت في كل خطوة، ولا يوجد ما تختاره.', homeRefreshTitle: 'تحديث تطبيق المنزل', homeRefresh: 'حدّث تطبيق المنزل', homeRefreshNote: 'الجزء الذي ألغيته هنا ويبقى «لا توجد استجابة» في تطبيق المنزل هو نسخة التطبيق المحفوظة. هذا الزر يجعل تطبيق المنزل يقرأ كل الأجهزة من جديد، دون إعادة تشغيل ودون أن يضيع شيء.', homeRefreshDone: 'تم الطلب: يقرأ تطبيق المنزل الأجهزة من جديد خلال دقيقة.', homeRefreshOff: 'الجسر متوقف: شغّله ثم اضغط مرة أخرى.', stabPrivacy: 'يسمّي التقرير كل جهاز بنوعه ورقمه وموديله فقط، دون أسماء أو عناوين أو معرّفات، فيمكن إرفاقه ببلاغ على GitHub.',
+      stabNote: 'يقيسها الجسر على كل جهاز: الانقطاعات التي ظهرت في Apple Home، والتوقفات القصيرة التي لم تظهر، وزمن رد الجهاز على كل أمر. وللتلفزيون الذي فيه ريموت الآيفون: كيف جرى كل فتح، وسرعة وصول أول زر للتلفزيون.',
+      stabDownload: 'تنزيل التقرير', rmPill: 'ريموت الآيفون', rmOpens: 'مرات الفتح', rmFirst: 'فُتح من أول اختيار', rmFelt: 'جاهز على الجوال', rmKey: 'وصول أول زر للتلفزيون', rmWaited: 'بعد انتظار قصير', rmAgain: 'بعد اختيار التلفزيون مرة أخرى', rmPlugin: 'نصيب الإضافة', rmKeyMax: 'أبطأ وصول لأول زر', rmFeltMax: 'أبطأ جاهزية', rmMissed: 'أزرار أولى لم تصل للتلفزيون', rmNoOpens: 'لم يُفتح بعد', tsTitle: 'خطوة الحرارة في تطبيق المنزل', tsNoteHalf: 'هذا الجهاز يقبل نصف درجة. اختر كيف يتحرك المؤشر.', tsNote: 'هذا الجهاز يقبل خطوة', tsOwnHalf: 'حسب الجهاز: نصف درجة', tsOwn: 'حسب الجهاز', tsWholeChoice: 'درجة كاملة', tsWhole: 'هذا الجهاز يقبل الدرجة الكاملة فقط، فالمؤشر يتحرك درجة درجة، ولا يوجد ما تختاره.', tsF: 'هذا الجهاز بالفهرنهايت، فالمؤشر يتحرك درجة فهرنهايت في كل خطوة، ولا يوجد ما تختاره.', homeRefreshTitle: 'تحديث تطبيق المنزل', homeRefresh: 'حدّث تطبيق المنزل', homeRefreshNote: 'الجزء الذي ألغيته هنا ويبقى «لا توجد استجابة» في تطبيق المنزل هو نسخة التطبيق المحفوظة. هذا الزر يجعل تطبيق المنزل يقرأ كل الأجهزة من جديد، دون إعادة تشغيل ودون أن يضيع شيء.', homeRefreshDone: 'تم الطلب: يقرأ تطبيق المنزل الأجهزة من جديد خلال دقيقة.', homeRefreshOff: 'الجسر متوقف: شغّله ثم اضغط مرة أخرى.', stabPrivacy: 'يسمّي التقرير كل جهاز بنوعه ورقمه وموديله فقط، دون أسماء أو عناوين أو معرّفات، فيمكن إرفاقه ببلاغ على GitHub.',
       stabNone: 'لم تتجمع أرقام بعد: تبدأ من أول يوم يعمل فيه الجسر.', stabNoData: 'لم تتجمع أرقام بعد',
       stabDays: (n) => (n === 1 ? 'يوم واحد' : n === 2 ? 'يومان' : `${n} أيام`), stabDrops: 'الانقطاعات', stabLongest: 'أطولها', stabLongestT: 'أطول انقطاع', stabAvgT: 'متوسط الرد', stabSteady: 'مستقر', stabSeen: 'يستحق المتابعة', stabPauses: 'توقفات قصيرة لم تظهر',
       stabCommands: 'الأوامر', stabAvg: 'المتوسط', stabMax: 'الأبطأ', stabSlow: 'ثانيتان أو أكثر', stabMissed: 'قُبلت ولم تُنفّذ', stabMin: 'د', didAdd: 'أُضيف', didRemove: 'حُذف', notConfirmed: 'حُفظ، لكن الجسر لم يؤكد التطبيق بعد. إذا لم تتغير المربعات خلال دقيقة فأعد تشغيل الجسر الفرعي.', shapeAtRestart: 'وشكل المفاتيح الجديد يظهر بعد إعادة التشغيل القادمة.', willAdd: 'يُضاف', willRemove: 'يُحذف',
@@ -2125,8 +2125,19 @@
       commands, answerAvgMs: commands ? Math.round(weighted / commands) : null, answerMaxMs: Math.max(0, ...days.map((d) => d.answerMaxMs ?? 0)) || null,
       slow: sum('slow'), notApplied: sum('notApplied') };
   }
+  /** One TV's iPhone remote over the days kept: openings by how they went, and times weighed by count. */
+  function remoteTotals(i) {
+    const days = (stab?.days ?? []).map((d) => d.remotes?.[i]).filter(Boolean);
+    const sum = (k) => days.reduce((a, d) => a + (d[k] ?? 0), 0);
+    const weigh = (avg, n) => { const c = sum(n); return c ? Math.round(days.reduce((a, d) => a + (d[avg] ?? 0) * (d[n] ?? 0), 0) / c) : null; };
+    const top = (k) => Math.max(0, ...days.map((d) => d[k] ?? 0)) || null;
+    return { days: days.length, opens: sum('opens'), first: sum('first'), waited: sum('waited'), again: sum('again'),
+      feltAvgMs: weigh('feltAvgMs', 'timed'), feltMaxMs: top('feltMaxMs'), readyAvgMs: weigh('readyAvgMs', 'timed'),
+      keys: sum('keys'), keyAvgMs: weigh('keyAvgMs', 'keys'), keyMaxMs: top('keyMaxMs'), keysMissed: sum('keysMissed') };
+  }
+  const stabAny = () => Boolean(stab?.appliances?.length || stab?.remotes?.length);
   function stabSummary() {
-    if (!stab?.appliances?.length) { return t('stabSub'); }
+    if (!stabAny()) { return t('stabSub'); }
     const all = stab.appliances.map((_, i) => stabTotals(i));
     const drops = all.reduce((a, x) => a + x.drops, 0);
     const days = Math.max(0, ...all.map((x) => x.days));
@@ -2134,7 +2145,7 @@
   }
   function renderStability() {
     const box = $('sl-stab');
-    if (!stab?.appliances?.length) { box.innerHTML = `<span class="sl-muted">${t('stabNone')}</span>`; $('sl-stab-dl').disabled = true; return; }
+    if (!stabAny()) { box.innerHTML = `<span class="sl-muted">${t('stabNone')}</span>`; $('sl-stab-dl').disabled = true; return; }
     $('sl-stab-dl').disabled = false;
     const mine = config.devices.filter((d) => d.type !== 'tv');
     box.innerHTML = stab.appliances.map((a, i) => {
@@ -2160,6 +2171,37 @@
       return `<div class="sl-stab-row"><div class="sl-stab-head"><strong>${esc(name)}</strong> <span class="sl-pill ${bad ? 'sl-warn' : 'sl-ok'}">${t(bad ? 'stabSeen' : 'stabSteady')} · ${t('stabDays')(x.days)}</span></div>
         <div class="sl-tiles">${tiles.join('')}</div>
         <div class="sl-muted mt-1">${facts.join(' · ')}</div></div>`;
+    }).join('') + remoteRows();
+  }
+  /** A row for each TV whose iPhone remote is on: how its openings went, then the times. */
+  function remoteRows() {
+    const tvs = config.devices.filter((d) => d.type === 'tv' && d.appleRemote === true);
+    const cap = (w) => (lang === 'en' ? w.charAt(0).toUpperCase() + w.slice(1) : w);
+    const tile = (value, label, warn) => `<div class="sl-tile${warn ? ' sl-tw' : ''}"><b>${value}</b><span class="sl-tl">${label}</span></div>`;
+    const n = (v) => `<span dir="ltr">${v}</span>`;
+    return (stab?.remotes ?? []).map((a, i) => {
+      const x = remoteTotals(i);
+      const name = tvs[i]?.name || `${KINDS[lang].tv} ${a.n}`;
+      const pill = `<span class="sl-pill ${x.again || x.keysMissed ? 'sl-warn' : 'sl-ok'}">${t('rmPill')}${x.days ? ` · ${t('stabDays')(x.days)}` : ''}</span>`;
+      if (!x.opens && !x.keys) { return `<div class="sl-stab-row"><div class="sl-stab-head"><strong>${esc(name)}</strong> ${pill}</div><div class="sl-muted mt-1">${t(x.days ? 'rmNoOpens' : 'stabNoData')}</div></div>`; }
+      const share = x.opens ? Math.round((x.first / x.opens) * 100) : null;
+      const tiles = [
+        tile(n(x.opens), cap(t('rmOpens')), false),
+        tile(share === null ? '—' : n(`${share}%`), cap(t('rmFirst')), share !== null && share < 80),
+        tile(x.feltAvgMs === null ? '—' : sec(x.feltAvgMs), cap(t('rmFelt')), x.feltAvgMs >= 2000),
+        tile(x.keyAvgMs === null ? '—' : sec(x.keyAvgMs), cap(t('rmKey')), x.keyAvgMs >= 1000),
+      ];
+      const facts = [
+        `${cap(t('rmWaited'))}: ${n(x.waited)}`,
+        `${cap(t('rmAgain'))}: ${n(x.again)}`,
+        x.feltMaxMs ? `${t('rmFeltMax')} ${sec(x.feltMaxMs)}` : '',
+        x.readyAvgMs !== null ? `${t('rmPlugin')} ${sec(x.readyAvgMs)}` : '',
+        x.keyMaxMs ? `${t('rmKeyMax')} ${sec(x.keyMaxMs)}` : '',
+        x.keysMissed ? `${cap(t('rmMissed'))}: ${n(x.keysMissed)}` : '',
+      ].filter(Boolean);
+      return `<div class="sl-stab-row"><div class="sl-stab-head"><strong>${esc(name)}</strong> ${pill}</div>
+        <div class="sl-tiles">${tiles.join('')}</div>
+        <div class="sl-muted mt-1">${facts.join(' · ')}</div></div>`;
     }).join('');
   }
   /** The report to share: in English for any reader, appliances by kind and number, no names or addresses. */
@@ -2173,9 +2215,22 @@
     });
     return [`# Samsung Local stability report, ${date}`, '',
       `Plugin ${stab.version} · engine ${stab.engine === 'javascript' ? 'JavaScript' : 'Python'} · Node ${stab.node} · ${stab.arch} · reading every ${stab.pollInterval} s`,
-      `Days measured: up to ${Math.max(0, ...stab.appliances.map((_, i) => stabTotals(i).days))} (the last one is the day so far). No names, addresses or device ids.`, '',
+      `Days measured: up to ${Math.max(0, ...stab.appliances.map((_, i) => stabTotals(i).days), ...(stab.remotes ?? []).map((_, i) => remoteTotals(i).days))} (the last one is the day so far). No names, addresses or device ids.`, '',
       '| Appliance | Model | Days | Connection losses | Longest | Short pauses (not shown) | Commands | Average answer | Slowest | 2 s or more | Accepted, not carried out |',
-      '|---|---|---|---|---|---|---|---|---|---|---|', ...rows, ''].join('\n');
+      '|---|---|---|---|---|---|---|---|---|---|---|', ...rows, '', ...remoteReport(s1)].join('\n');
+  }
+  /** The iPhone remote of each TV, for the report: openings by how they went, the waits and the first press. */
+  function remoteReport(s1) {
+    if (!stab.remotes?.length) { return []; }
+    const rows = stab.remotes.map((a, i) => {
+      const x = remoteTotals(i);
+      const share = x.opens ? `${Math.round((x.first / x.opens) * 100)}%` : '-';
+      return `| TV ${a.n} | ${a.model ?? '-'} | ${x.days} | ${x.opens} | ${x.first} (${share}) | ${x.waited} | ${x.again} | ${s1(x.feltAvgMs)} | ${s1(x.feltMaxMs)} | ${s1(x.readyAvgMs)} | ${s1(x.keyAvgMs)} | ${s1(x.keyMaxMs)} | ${x.keysMissed} |`;
+    });
+    return ['## iPhone remote', '',
+      'Ready on the phone is counted from the first connection of each attempt, as its owner waits; the plugin\'s part from the connection that opened. A remote opened again on a connection the phone kept is counted, with no time.', '',
+      '| TV | Model | Days | Openings | At the first choice | After a short wait | After choosing the TV again | Ready on the phone, average | Slowest | Plugin\'s part | First press reached the TV, average | Slowest | First presses that did not reach it |',
+      '|---|---|---|---|---|---|---|---|---|---|---|---|---|', ...rows, ''];
   }
   // The running bridge watches the file this writes and has the Home app read every accessory again.
   $('sl-home-refresh').addEventListener('click', async () => {

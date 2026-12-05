@@ -32,7 +32,7 @@ Local, cloud-free control of Samsung appliances from Apple Home: air conditioner
 
 [العربية](README.ar.md)
 
-> **Status: 1.15.0.** Running daily in one home on five air conditioners from two model families (`ARTIK051_PRAC_20K` and `TP1X_DA-AC-RAC-01001`), one washer (`WA80F16B9CYL`) and four TVs (`UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D`), with Homebridge in Docker on a Raspberry Pi. The plugin shows the features your own appliance reports, so the result depends on the target appliance. See [What has been tested](#what-has-been-tested).
+> **Status: 1.16.0.** Running daily in one home on five air conditioners from two model families (`ARTIK051_PRAC_20K` and `TP1X_DA-AC-RAC-01001`), one washer (`WA80F16B9CYL`) and four TVs (`UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D`), with Homebridge in Docker on a Raspberry Pi. The plugin shows the features your own appliance reports, so the result depends on the target appliance. See [What has been tested](#what-has-been-tested).
 > Unofficial project. Not affiliated with, endorsed by or supported by Samsung.
 
 ## What it does
@@ -108,7 +108,7 @@ The client certificate is generated on your machine. Its private key never leave
 | Unit and simulation tests (159 JavaScript, 25 Python): discovery, state and command translation, units, Auto/Turbo, comfort-mode exclusivity, external changes, reconnect, restart while offline, IP change, independence from the existing plugin, wipe and reinstall | **Pass** |
 | Real Homebridge 2.5 run as a child bridge on x86-64: runtime preparation, helper start and stop, retry with backoff, own pairing and cache files, other plugins' files untouched | **Pass** |
 | Samsung TVs as a TV tile, on four different TVs, newer and older, one of which does not work with SmartThings: pairing on the TV screen, adding to the Home app, the Control Centre remote (arrows, back, mute, volume with the device's side buttons, inputs) | **Pass** (four TVs: `UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D`) |
-| The remote like Apple TV, on one TV with an iPhone, an iPad and an Apple Watch: pairing with the four-digit code, buttons, the touch area, typing, deleting and accepting suggestions in the TV's own text fields | **Works, with a known limit**: about one opening in three is delayed by one to five seconds, and the phone may show "Can't Connect" for a moment first |
+| The remote like Apple TV, on one TV with an iPhone, an iPad and an Apple Watch: pairing with the four-digit code, buttons, the touch area, typing, deleting and accepting suggestions in the TV's own text fields | **Works, with a known limit**: about one opening in three is delayed by one to five seconds, and the phone may show "Can't Connect" for a moment first. The stability report now counts each opening (see below) |
 | Adding an appliance by its MAC address instead of its IP address, on a real home network: the plugin found the address itself | **Pass** |
 | ARM64 package availability for the pinned Python packages (Python 3.11 and 3.12) | **Checked** |
 | Install from the Homebridge plugin search inside the Docker container on a Raspberry Pi (ARM64, Python 3.12) | **Pass** |
@@ -128,9 +128,20 @@ The client certificate is generated on your machine. Its private key never leave
 | Air conditioner | `ARTIK051_PRAC_20K` | Power, modes, temperature, fan speeds with Auto and Turbo, swing up and down and left and right, WindFree, Fast, display light, power use | the maintainer (two units) |
 | Air conditioner | `TP1X_DA-AC-RAC-01001` | Power, modes, temperature, fan speeds with Auto and Turbo, Eco (the unit's Smart mode), power use | the maintainer (three units) |
 | Washer | `WA80F16B9CYL` (`DA_WM_TP1_21_COMMON`) | Running state, stage, time remaining, cycle finished, water and energy used; control as a trial | the maintainer |
-| TV | `UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D` | Power, inputs, volume, the iPhone remote | the maintainer |
+| TV | `UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D` | Power, inputs, volume, the Control Centre remote of the TV tile | the maintainer |
 
-**Add yours.** If your appliance works, open [My appliance works](https://github.com/Abdulazizruh/homebridge-samsung-local/issues/new?template=appliance-works.yml); if something does not, [Something does not work](https://github.com/Abdulazizruh/homebridge-samsung-local/issues/new?template=something-wrong.yml). The **stability report** in the settings ("Stability, last 7 days" → Download the report) gives a week of figures for each appliance (connection losses, short pauses, commands and how long they took to answer), naming each one by kind, number and model only.
+**TVs: what was tried, part by part.** Each part is its own row, so a TV that has one is not taken to have the others.
+
+| Part | Tried on | Result |
+|---|---|---|
+| TV tile: power, inputs, volume, the Control Centre remote | Four TVs: `UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D` | Works |
+| The remote like Apple TV: buttons and the touch area as swipes | Three TVs, the 2016 `UA55KU7000` among them | Works |
+| The touch area as a pointer | Two newer TVs | Works; the 2016 `UA55KU7000` shows no pointer, so the choice is greyed out on older models |
+| Typing from the iPhone in the TV's own text fields | One TV | Works |
+| The remote opens at the first choice | One TV, by hand | About two openings in three. From 1.16.0 the stability report counts it for every TV |
+
+
+**Add yours.** If your appliance works, open [My appliance works](https://github.com/Abdulazizruh/homebridge-samsung-local/issues/new?template=appliance-works.yml); if something does not, [Something does not work](https://github.com/Abdulazizruh/homebridge-samsung-local/issues/new?template=something-wrong.yml). The **stability report** in the settings ("Stability, last 7 days" → Download the report) gives a week of figures for each appliance (connection losses, short pauses, commands and how long they took to answer) and, for each TV with the remote like Apple TV, how each opening went: at the first choice, after a short wait, or after choosing the TV again, how long it took to be ready on the phone, and how fast the first press reached the TV. It names each one by kind, number and model only.
 
 ### Moving from the existing plugin
 
@@ -471,7 +482,7 @@ The remote is in Control Centre: open the remote and choose the TV at the top. V
 
 <p><img src="assets/screenshots/tv-remote.png" alt="The Control Centre remote for the TV: arrows, back, play and pause, info, mute and power" width="280"></p>
 
-**A remote like Apple TV.** In place of the tile, or beside it, a TV can appear in the same Control Centre remote as an Apple TV: with a touch area and with the iPhone keyboard, which opens when the TV opens one of its own text fields (TV search, settings, browser). It is chosen from the remote list and paired once on each iPhone, iPad or Apple Watch with a code of four digits (0000 unless you choose your own). Limits: apps with their own keyboard, such as YouTube and Netflix, do not accept the keyboard; opening the remote does not always succeed at once, in two different ways: most often a flicker that recovers by itself within one to five seconds, and now and then the phone shows "Can't Connect" and goes back to the list, where choosing the TV again opens it; it is unofficial and may stop working after an iOS update. It never leaves your network.
+**A remote like Apple TV.** In place of the tile, or beside it, a TV can appear in the same Control Centre remote as an Apple TV: with a touch area and with the iPhone keyboard, which opens when the TV opens one of its own text fields (TV search, settings, browser). It is chosen from the remote list and paired once on each iPhone, iPad or Apple Watch with a code of four digits (0000 unless you choose your own). Limits: apps with their own keyboard, such as YouTube and Netflix, do not accept the keyboard; opening the remote does not always succeed at once, in two different ways: most often a flicker that recovers by itself within one to five seconds, and now and then the phone shows "Can't Connect" and goes back to the list, where choosing the TV again opens it (the stability report counts both kinds, for each TV); it is unofficial and may stop working after an iOS update. It never leaves your network.
 
 <p><img src="assets/screenshots/tv-remote-like-apple-tv.png" alt="The remote like Apple TV on an iPad: the TV chosen in the Control Centre remote with the Apple TV mark, a large touch area, mute, power, play and pause, back and the TV button" width="300"></p>
 

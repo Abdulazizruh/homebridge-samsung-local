@@ -2,6 +2,24 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 1.16.0
+
+The remote like Apple TV now measures how it opens, so a late opening can be told from a quick one with figures. Nothing to set, and your settings are kept.
+
+- **The iPhone remote in the stability report.** Each TV with the remote like Apple TV has its own row in "Stability, last 7 days" and in the report to share: how many times the remote opened, and how: at the first choice, after a short wait, or after choosing the TV again (the phone showed "Can't Connect" and went back to the list); how long it took to be ready on the phone, counted from the first connection of each attempt as its owner waits, and the plugin's part of it; and how fast the first press reached the TV. The TV is named by kind, number and model only. One line a day in the log says the same.
+- **A remote is no longer turned away when every place is taken.** The plugin keeps up to eight connections from phones. When all eight were taken by connections that only sat there, a new opening was refused at once, which the phone shows as "Can't Connect". Now the oldest of those idle connections is closed to make room; an open remote is never closed for it. The hourly line says when this happened.
+- **TVs in the README, part by part.** What was tried is now one row per part (the TV tile, the remote like Apple TV, the pointer, typing, opening at the first choice) with what it was tried on, and the "My appliance works" form asks for the same parts.
+- **Works the same with either engine**, Python or JavaScript: the remote runs in the plugin itself.
+
+**بالعربية**
+
+صار الريموت الذي مثل Apple TV يقيس كيف يُفتح، فيُعرف الفتح المتأخر من السريع بالأرقام. لا تحتاج إعداد شيء، وتبقى إعداداتك كما هي.
+
+- **ريموت الآيفون في تقرير الثبات.** لكل تلفزيون فيه الريموت الذي مثل Apple TV سطر خاص في «الثبات في آخر 7 أيام» وفي التقرير الذي تشاركه: عدد مرات فتح الريموت، وكيف فُتح: من أول اختيار، أو بعد انتظار قصير، أو بعد اختيار التلفزيون مرة أخرى (حين يعرض الجوال «Can't Connect» ويرجع إلى القائمة)؛ وكم استغرق حتى صار جاهزًا على الجوال، محسوبًا من أول اتصال في كل محاولة كما ينتظر صاحبه، ونصيب الإضافة منه؛ وسرعة وصول أول زر للتلفزيون. ويُسمّى التلفزيون بنوعه ورقمه وموديله فقط. ويذكر سطر يومي في السجل الأرقام نفسها.
+- **لم يعد الريموت يُرفض حين تمتلئ الأماكن.** تقبل الإضافة حتى ثمانية اتصالات من الأجهزة. وحين كانت الثمانية كلها مشغولة باتصالات خاملة، كان الفتح الجديد يُرفض فورًا، فيعرض الجوال «Can't Connect». والآن يُغلق أقدم تلك الاتصالات الخاملة ليُفسح المكان، ولا يُغلق ريموت مفتوح لذلك أبدًا. ويذكر السطر الذي يُكتب كل ساعة متى حدث هذا.
+- **التلفزيونات في الملف التعريفي جزءًا جزءًا.** صار ما جُرّب سطرًا لكل جزء (بطاقة التلفزيون، والريموت الذي مثل Apple TV، والمؤشر، والكتابة، والفتح من أول اختيار) مع ما جُرّب عليه، ونموذج «My appliance works» يسأل عن الأجزاء نفسها.
+- **يعمل بالطريقة نفسها مع المحركين** Python وJavaScript: الريموت يعمل داخل الإضافة نفسها.
+
 ## 1.15.0
 
 A choice for how far the temperature dial moves in Apple Home, for air conditioners that take half degrees. Your settings are kept; nothing else changes.

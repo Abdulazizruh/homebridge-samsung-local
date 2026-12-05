@@ -34,6 +34,18 @@ body:
     attributes:
       label: Connection engine
       options: [Python, JavaScript]
+  - type: checkboxes
+    id: tv-parts
+    attributes:
+      label: For a TV, what you tried (leave empty for other appliances)
+      description: Each part on its own, so the README says exactly what was tried on your model.
+      options:
+        - label: "TV tile: power, inputs and volume from Apple Home"
+        - label: The Control Centre remote of the TV tile
+        - label: "The remote like Apple TV: buttons and the touch area as swipes"
+        - label: The touch area as a pointer
+        - label: Typing from the iPhone in the TV's own text fields
+        - label: The remote like Apple TV opens at the first choice most of the time (the stability report shows it)
   - type: textarea
     id: works
     attributes:

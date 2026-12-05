@@ -105,7 +105,51 @@ export class DropLog {
       const open = this.#since.has(name);
       today[name] = { ...entry, longestMs: Math.max(entry.longestMs, open ? now - Math.max(this.#since.get(name), this.#state.periodStart) : 0), open };
     }
-    return { days: [...(this.#state.history ?? []), { start: this.#state.periodStart, end: now, devices: today, partial: true }] };
+    return { days: [...(this.#state.history ?? []), { start: this.#state.periodStart, end: now, devices: today, remotes: { ...(this.#state.remotes ?? {}) }, partial: true }] };
+  }
+
+  /**
+   * The iPhone remote of a TV opened: 'first' at the first choice, 'waited' after a short wait, 'again'
+   * once the TV was chosen again; the time its owner waited and the plugin's part (null when not seen).
+   */
+  remoteOpened(name, { how, feltMs, readyMs } = {}) {
+    if (!['first', 'waited', 'again'].includes(how)) {
+      return;
+    }
+    const r = this.#remote(name);
+    r.opens += 1;
+    r[how] += 1;
+    if (Number.isFinite(feltMs)) {
+      r.timed += 1;
+      r.feltSumMs += feltMs;
+      r.feltMaxMs = Math.max(r.feltMaxMs, feltMs);
+      r.readySumMs += Number.isFinite(readyMs) ? readyMs : feltMs;
+    }
+    this.#save(this.#state);
+  }
+
+  /** The first button pressed on an open iPhone remote: how long until the TV took it, or that it did not. */
+  remoteKey(name, { ms, reached } = {}) {
+    if (!Number.isFinite(ms)) {
+      return;
+    }
+    const r = this.#remote(name);
+    if (reached) {
+      r.keys += 1;
+      r.keySumMs += ms;
+      r.keyMaxMs = Math.max(r.keyMaxMs, ms);
+    } else {
+      r.keysMissed += 1;
+    }
+    this.#save(this.#state);
+  }
+
+  #remote(name) {
+    const remotes = (this.#state.remotes ??= {});
+    return (remotes[name] ??= {
+      opens: 0, first: 0, waited: 0, again: 0, timed: 0, feltSumMs: 0, feltMaxMs: 0, readySumMs: 0,
+      keys: 0, keySumMs: 0, keyMaxMs: 0, keysMissed: 0,
+    });
   }
 
   /** Record a short pause: the appliance stopped answering and came back before it was shown. */
@@ -133,7 +177,7 @@ export class DropLog {
       const open = this.#since.has(name);
       day[name] = { ...entry, longestMs: Math.max(entry.longestMs, open ? now - Math.max(this.#since.get(name), this.#state.periodStart) : 0), open };
     }
-    this.#state.history = [...(this.#state.history ?? []), { start: this.#state.periodStart, end: now, devices: day }].slice(-HISTORY_DAYS);
+    this.#state.history = [...(this.#state.history ?? []), { start: this.#state.periodStart, end: now, devices: day, remotes: { ...(this.#state.remotes ?? {}) } }].slice(-HISTORY_DAYS);
     for (const [name, entry] of Object.entries(this.#state.devices)) {
       const open = this.#since.has(name);
       const carried = this.#carried.has(name);
@@ -171,6 +215,12 @@ export class DropLog {
       }
       this.#state.devices[name] = { connected: Boolean(this.#up.get(name)) && !open, drops: 0, longestMs: 0 };
     }
+    for (const [name, r] of Object.entries(this.#state.remotes ?? {})) {
+      if (r.opens || r.keys || r.keysMissed) {
+        lines.push(`[${name}] ${period}: ${remoteLine(r)}.`);
+      }
+    }
+    this.#state.remotes = {};
     this.#state.periodStart = now;
     this.#save(this.#state);
     return lines;
@@ -183,10 +233,29 @@ export class DropLog {
         delete this.#state.devices[name];
       }
     }
+    for (const name of Object.keys(this.#state.remotes ?? {})) {
+      if (!names.includes(name)) {
+        delete this.#state.remotes[name];
+      }
+    }
   }
 }
 
 function span(ms) {
   const seconds = Math.round(ms / 1000);
   return seconds < 60 ? `${seconds}s` : seconds < 3600 ? `${Math.floor(seconds / 60)}m ${seconds % 60}s` : `${Math.floor(seconds / 3600)}h ${Math.floor((seconds % 3600) / 60)}m`;
+}
+
+/** One sentence on a TV's iPhone remote over a period: how it opened, how long its owner waited, the first press. */
+export function remoteLine(r) {
+  const s1 = (ms) => `${(ms / 1000).toFixed(1)}s`;
+  const parts = [`iPhone remote opened ${r.opens} ${r.opens === 1 ? 'time' : 'times'}`
+    + (r.opens ? `: ${r.first} at the first choice, ${r.waited} after a short wait, ${r.again} once the TV was chosen again` : '')];
+  if (r.timed) {
+    parts.push(`ready on the phone in ${s1(r.feltSumMs / r.timed)} on average, the slowest ${s1(r.feltMaxMs)} (the plugin's part ${s1(r.readySumMs / r.timed)})`);
+  }
+  if (r.keys || r.keysMissed) {
+    parts.push(`first press reached the TV ${r.keys ? `in ${s1(r.keySumMs / r.keys)} on average, the slowest ${s1(r.keyMaxMs)}` : 'never'}${r.keysMissed ? `; ${r.keysMissed} did not reach it` : ''}`);
+  }
+  return parts.join('; ');
 }

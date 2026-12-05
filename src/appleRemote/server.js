@@ -30,6 +30,9 @@ const IDLE_ROUND_MS = 10_000;
 const IDLE_LOOP_MS = 120_000;
 const IDLE_LOOP_MAX = 30; // closed this often in two minutes, it is left alone
 const MAX_CONNECTIONS = 8;
+// Connections of one device that follow each other this closely are one attempt to open its remote: the
+// time its owner waits is counted from the first of them.
+const ATTEMPT_GAP_MS = 10_000;
 const MAX_WRONG_CODES = 10;
 const VOLUME_FLAG = 0x0100;
 const SELECT_REPEAT_MS = 250;
@@ -86,7 +89,13 @@ class Connection {
       s.log.info(`[${s.name}] remote of ${this.who()} closed after ${lasted}s${this.remote ? ' (its connection dropped)' : ''}; ${this.#outcome()}.`);
     } else if (this.verified) {
       s.silent = (s.silent ?? 0) + 1; // counted for the hourly line; the detail is for debug mode
-      (s.lastSilent ??= new Map()).set(this.verified, Date.now());
+      // Part of an attempt to open the remote: closed by the plugin (idle, or the same phone came back),
+      // or left by the phone itself, which is how "Can't Connect" looks from here.
+      const attempt = s.attempts.get(this.verified);
+      if (attempt) {
+        attempt.lastAt = Date.now();
+        if (this.closedIdle || this.closedByPlugin) { attempt.pluginClosed = true; } else { attempt.phoneLeft = true; }
+      }
       s.log.debug?.(`[${s.name}] ${this.who()} connected and left ${lasted}s later without opening the remote${this.closedIdle ? ' (closed by the plugin for being idle)' : ''}. It asked: ${(this.asked ?? []).join(', ') || 'nothing'}. ${this.#heard()}`);
     } else if (this.stage) {
       // It reached us but never proved itself: where it stopped explains a remote that hangs before it opens.
@@ -116,6 +125,13 @@ class Connection {
   note(kind, outcome) {
     const tally = ((this.tally ??= {})[kind] ??= { made: 0, sent: 0, off: 0, failed: 0 });
     if (outcome === 'made') { tally.made += 1; } else if (outcome in tally) { tally[outcome] += 1; }
+    // The first button of an open remote: how long from the press arriving to the TV taking it.
+    if (kind !== 'button' || !this.opened) { return; }
+    if (outcome === 'made') { this.firstPressAt ??= Date.now(); return; }
+    if (this.firstPressAt && !this.firstDone && outcome in tally) {
+      this.firstDone = true;
+      this.server.emit('firstKey', { ms: Date.now() - this.firstPressAt, reached: outcome === 'sent' });
+    }
   }
 
   /** What arrived on this connection, as kinds and counts only: for a connection that stayed silent. */
@@ -346,6 +362,7 @@ class Connection {
     this.keys = { out: pv.out, in: pv.in };
     this.verified = id.toString('utf8');
     this.verifiedMs = Date.now() - this.born;
+    s.attempt(this);
     // A phone has one remote. When it comes back on a new connection, the one it left behind is closed:
     // a real phone that found its old connection still open sat on "Connecting" for half a minute.
     // Only a connection whose remote is not open is closed: a phone may open a second
@@ -355,7 +372,7 @@ class Connection {
       if (other === this || other.verified !== this.verified) { continue; }
       // Protected from the moment it asked for a session, not only once the remote is open:
       // in between, a second connection of the same phone could cut a remote that was just starting.
-      if (other.remote || other.session) { kept += 1; } else { other.close(); closed += 1; }
+      if (other.remote || other.session) { kept += 1; } else { other.closedByPlugin = true; other.close(); closed += 1; }
     }
     this.siblings = { closed, kept };
     if (closed) { s.log.debug?.(`[${s.name}] the same iPhone or iPad came back; ${closed} earlier connection${closed === 1 ? '' : 's'} without an open remote ${closed === 1 ? 'was' : 'were'} closed.`); }
@@ -459,8 +476,10 @@ const HANDLERS = {
     // For the hourly line: how many openings came straight, and how many after a silent connection
     // of the same device moments before, which its owner sees as a short delay.
     this.server.opens = (this.server.opens ?? 0) + 1;
-    if (Date.now() - (this.server.lastSilent?.get(this.verified) ?? 0) < 10_000) { this.server.delayed = (this.server.delayed ?? 0) + 1; }
-    this.server.log.info(`[${this.server.name}] remote of ${this.who()} opened.`);
+    const figures = this.server.opened(this);
+    if (figures.how === 'waited') { this.server.delayed = (this.server.delayed ?? 0) + 1; }
+    if (figures.how === 'again') { this.server.again = (this.server.again ?? 0) + 1; }
+    this.server.log.info(`[${this.server.name}] remote of ${this.who()} opened${figures.how === 'first' || figures.feltMs === null ? '' : ` after ${(figures.feltMs / 1000).toFixed(1)}s, ${figures.how === 'again' ? 'once the TV was chosen again' : 'after a short wait'}`}.`);
     this.server.log.debug?.(`[${this.server.name}] it asked for its session ${this.sessionGapMs ?? '?'} ms after introducing itself.`);
     this.server.log.debug?.(`[${this.server.name}] remote of ${this.who()} opened: the phone proved itself ${this.verifiedMs ?? 0} ms after connecting, the remote was ready after ${Date.now() - this.born} ms. Before that it asked: ${(this.asked ?? []).slice(0, -1).join(', ') || 'nothing'}. Its switches: ${this.infoFlags ?? '-'}.`);
     this.server.sessionsChanged();
@@ -577,12 +596,13 @@ export class CompanionServer extends EventEmitter {
     this.log = log;
     this.clients = new Map(Object.entries(clients).map(([id, key]) => [id, Buffer.from(key, 'hex')]));
     this.connections = new Set();
+    this.attempts = new Map(); // device -> the attempt to open its remote now under way
     this.wrongCodes = 0;
     this.keyboardOpen = false;
     this.text = '';
     this.awake = true;
     this.tcp = net.createServer((socket) => {
-      if (this.connections.size >= MAX_CONNECTIONS) { socket.destroy(); return; }
+      if (this.connections.size >= MAX_CONNECTIONS && !this.#makeRoom()) { this.refused = (this.refused ?? 0) + 1; socket.destroy(); return; }
       socket.setNoDelay(true);
       this.connections.add(new Connection(this, socket));
     });
@@ -592,10 +612,10 @@ export class CompanionServer extends EventEmitter {
   listen(port = 0) {
     // One line an hour in place of one per connection: how often a phone connected without opening a remote.
     this.hourly = setInterval(() => {
-      if (this.opens || this.silent) {
-        this.log.info(`[${this.name}] last hour: the remote was opened ${this.opens ?? 0} time${this.opens === 1 ? '' : 's'}, ${this.delayed ?? 0} of them after a short delay; ${this.silent ?? 0} connection${this.silent === 1 ? '' : 's'} without an open remote (details in debug mode).`);
+      if (this.opens || this.silent || this.refused) {
+        this.log.info(`[${this.name}] last hour: the remote was opened ${this.opens ?? 0} time${this.opens === 1 ? '' : 's'}, ${this.delayed ?? 0} of them after a short wait and ${this.again ?? 0} once the TV was chosen again; ${this.silent ?? 0} connection${this.silent === 1 ? '' : 's'} without an open remote (details in debug mode)${this.made ? `; ${this.made} idle connection${this.made === 1 ? '' : 's'} closed to make room` : ''}${this.refused ? `; ${this.refused} refused, every place taken by an open remote` : ''}.`);
       }
-      this.silent = 0; this.opens = 0; this.delayed = 0;
+      this.silent = 0; this.opens = 0; this.delayed = 0; this.again = 0; this.made = 0; this.refused = 0;
     }, 3_600_000);
     this.hourly.unref?.();
     return new Promise((resolve, reject) => {
@@ -608,6 +628,49 @@ export class CompanionServer extends EventEmitter {
     clearInterval(this.hourly);
     for (const c of this.connections) { c.close(); }
     return new Promise((resolve) => this.tcp.close(() => resolve()));
+  }
+
+  /**
+   * Every place is taken: the oldest connection with no remote open and no session asked for is closed,
+   * so a remote being opened now is never turned away by connections that only sit there.
+   */
+  #makeRoom() {
+    const idle = [...this.connections].filter((c) => !c.remote && !c.session).sort((a, b) => a.born - b.born)[0];
+    if (!idle) { return false; }
+    idle.closedByPlugin = true;
+    idle.close();
+    this.connections.delete(idle); // its place is free now; its close is still logged when it comes
+    this.made = (this.made ?? 0) + 1;
+    return true;
+  }
+
+  /** A device proved itself: the start of an attempt to open its remote, or one more step of the one under way. */
+  attempt(connection) {
+    const now = Date.now();
+    const known = this.attempts.get(connection.verified);
+    if (known && now - known.lastAt <= ATTEMPT_GAP_MS) { known.lastAt = now; return; }
+    this.attempts.set(connection.verified, { startedAt: connection.born, lastAt: now, phoneLeft: false, pluginClosed: false });
+  }
+
+  /**
+   * The remote opened: whether at the first choice, after a short wait (connections the plugin closed
+   * before it), or once the TV was chosen again (one the phone itself left); the time its owner waited,
+   * from the first connection of the attempt, and the plugin's part, on the connection that opened.
+   */
+  opened(connection) {
+    const now = Date.now();
+    const attempt = this.attempts.get(connection.verified);
+    this.attempts.delete(connection.verified);
+    const how = attempt?.phoneLeft ? 'again' : attempt?.pluginClosed ? 'waited' : 'first';
+    // Opened again on a connection the phone kept from an earlier opening: the moment it was chosen is
+    // not seen here, so it counts as an opening with no time.
+    const again = connection.openings > 0;
+    connection.firstPressAt = null; connection.firstDone = false; // the first press of this opening
+    connection.openings = (connection.openings ?? 0) + 1;
+    const figures = again ? { how: 'first', feltMs: null, readyMs: null }
+      : { how, feltMs: now - Math.min(attempt?.startedAt ?? connection.born, connection.born), readyMs: now - connection.born };
+    this.emit('opened', figures);
+    return figures;
   }
 
   get sessions() { return [...this.connections].filter((c) => c.remote).length; }

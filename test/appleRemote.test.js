@@ -356,3 +356,79 @@ test('a remote that has asked for its session is not cut by a second connection 
   await first.request('_hidC', { _hidC: 1, _hBtS: 2 });
   assert.deepEqual(keys, ['KEY_UP']);
 });
+
+/** A paired phone and the server, for the opening figures. */
+async function pairedServer(t) {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'sl-phone-')), 'apple-remote.json');
+  const bridge = new AppleRemote({ file, tvId: 'tv-1', name: 'Bed TV', log: quiet, advertise: false });
+  const server = await bridge.start();
+  t.after(() => bridge.stop());
+  const { pin, port } = JSON.parse(fs.readFileSync(file, 'utf8'))['tv-1'];
+  const paired = new Phone(port);
+  assert.equal(await paired.pair(pin), true);
+  paired.socket.destroy();
+  await until(() => server.connections.size === 0);
+  const opened = []; server.on('opened', (f) => opened.push(f));
+  const firstKeys = []; server.on('firstKey', (f) => firstKeys.push(f));
+  const open = async () => {
+    const phone = new Phone(port, paired);
+    t.after(() => phone.socket.destroy());
+    assert.equal(await phone.verify(), true);
+    await phone.request('_systemInfo', {});
+    await phone.request('_sessionStart', { _srvT: 'com.apple.tvremoteservices', _sid: 7 });
+    await phone.request('TVRCSessionStart', {});
+    return phone;
+  };
+  return { server, port, paired, opened, firstKeys, open };
+}
+
+test('stability figures: an opening at the first choice, its wait, and how fast the first press reached the TV', async (t) => {
+  const { server, opened, firstKeys, open } = await pairedServer(t);
+  // As the TV accessory does: each press is reported back, here after 30 ms.
+  server.on('key', (k, from) => setTimeout(() => from.note('button', 'sent'), 30));
+  const phone = await open();
+  assert.equal(opened.length, 1);
+  assert.equal(opened[0].how, 'first');
+  assert.ok(opened[0].feltMs >= opened[0].readyMs && opened[0].readyMs >= 0);
+  await phone.request('_hidC', { _hidC: 1, _hBtS: 2 });
+  await phone.request('_hidC', { _hidC: 2, _hBtS: 2 });
+  await until(() => firstKeys.length > 0);
+  await new Promise((r) => setTimeout(r, 80));
+  assert.equal(firstKeys.length, 1, 'only the first press of an opening is timed');
+  assert.equal(firstKeys[0].reached, true);
+  assert.ok(firstKeys[0].ms >= 25 && firstKeys[0].ms < 1000);
+});
+
+test('stability figures: after a silent connection the plugin closed it is a short wait, counted from that connection', async (t) => {
+  const { server, port, paired, opened, open } = await pairedServer(t);
+  const silent = new Phone(port, paired);
+  t.after(() => silent.socket.destroy());
+  assert.equal(await silent.verify(), true);
+  await silent.request('_systemInfo', {});
+  await until(() => server.connections.size === 0); // closed for being idle
+  await open();
+  assert.equal(opened[0].how, 'waited');
+  assert.ok(opened[0].feltMs > opened[0].readyMs + 100, 'the wait starts at the silent connection');
+});
+
+test('stability figures: after a connection the phone itself left, it is the TV chosen again', async (t) => {
+  const { server, port, paired, opened, open } = await pairedServer(t);
+  const gaveUp = new Phone(port, paired);
+  assert.equal(await gaveUp.verify(), true);
+  gaveUp.socket.destroy(); // "Can't Connect": the phone goes back to the list
+  await until(() => server.connections.size === 0);
+  await open();
+  assert.equal(opened[0].how, 'again');
+});
+
+test('every place taken by connections that only sit there: the oldest makes room, so a remote still opens', async (t) => {
+  const { server, port, opened, open } = await pairedServer(t);
+  const idle = [];
+  for (let i = 0; i < 8; i += 1) { const s = net.connect(port, '127.0.0.1'); s.on('error', () => {}); idle.push(s); }
+  t.after(() => idle.forEach((s) => s.destroy()));
+  await until(() => server.connections.size === 8);
+  await open();
+  assert.equal(opened.length, 1);
+  assert.ok(server.connections.size <= 8);
+  assert.equal(server.made, 1);
+});

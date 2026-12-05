@@ -118,8 +118,18 @@ class UiServer extends HomebridgePluginUiServer {
       counter[kind] = (counter[kind] ?? 0) + 1;
       return { name: d.name ?? null, kind, n: counter[kind], model: snap?.resources ? describeDevice(snap.identity, snap.resources).model ?? null : null };
     });
-    const day = (start, end, list, partial = false) => ({
+    // TVs whose iPhone remote is on: how each opening went, named "TV 1", "TV 2" and by model.
+    const tvs = (config.devices ?? []).filter((d) => d && d.type === 'tv' && d.appleRemote === true)
+      .map((d, i) => ({ name: d.name ?? null, kind: 'tv', n: i + 1, model: typeof d.model === 'string' ? d.model : null }));
+    const remote = (r) => (!r ? null : {
+      opens: r.opens ?? 0, first: r.first ?? 0, waited: r.waited ?? 0, again: r.again ?? 0, timed: r.timed ?? 0,
+      feltAvgMs: r.timed ? Math.round(r.feltSumMs / r.timed) : null, feltMaxMs: r.timed ? r.feltMaxMs : null,
+      readyAvgMs: r.timed ? Math.round(r.readySumMs / r.timed) : null,
+      keys: r.keys ?? 0, keyAvgMs: r.keys ? Math.round(r.keySumMs / r.keys) : null, keyMaxMs: r.keys ? r.keyMaxMs : null, keysMissed: r.keysMissed ?? 0,
+    });
+    const day = (start, end, list, partial = false, remotes = {}) => ({
       start, end, partial,
+      remotes: tvs.map((tv) => (tv.name ? remote(remotes?.[tv.name]) : null)),
       appliances: appliances.map((a) => {
         const e = a.name ? list?.[a.name] : null;
         if (!e) { return null; }
@@ -130,12 +140,13 @@ class UiServer extends HomebridgePluginUiServer {
         };
       }),
     });
-    const days = [...(stored.history ?? []).map((h) => day(h.start, h.end, h.devices)),
-      ...(Number.isFinite(stored.periodStart) ? [day(stored.periodStart, Date.now(), stored.devices, true)] : [])];
+    const days = [...(stored.history ?? []).map((h) => day(h.start, h.end, h.devices, false, h.remotes)),
+      ...(Number.isFinite(stored.periodStart) ? [day(stored.periodStart, Date.now(), stored.devices, true, stored.remotes)] : [])];
     return {
       generatedAt: Date.now(), version: PLUGIN_VERSION, engine: chosenEngine(config), node: process.version, arch: process.arch,
       pollInterval: config.pollInterval ?? 5,
       appliances: appliances.map(({ kind, n, model }) => ({ kind, n, model })),
+      remotes: tvs.map(({ kind, n, model }) => ({ kind, n, model })),
       days,
     };
   }

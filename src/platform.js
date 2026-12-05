@@ -700,6 +700,12 @@ export class SamsungLocalPlatform {
       handler.enableAppleRemote({ file: this.paths.appleRemote, name: mode === 'tile' ? `${name} +` : name, pin: entry.appleRemotePin,
         // A TV that says it takes no pointer keeps the arrows, whatever was chosen before.
         touch: (readJson(this.paths.tvFacts) ?? {})[entry.id]?.pointer === false ? 'arrows' : entry.appleRemoteTouch, ...(this.overrides.appleRemote ?? {}) })
+        .then((phone) => {
+          // How each opening went and how fast the first press reached the TV, for the stability report.
+          this.stabilityNames.add(name);
+          phone.on('opened', (figures) => this.drops.remoteOpened(name, figures));
+          phone.on('firstKey', (figures) => this.drops.remoteKey(name, figures));
+        })
         .catch((err) => this.log.warn(`[${name}] the iPhone remote option could not start: ${err.message}`));
     }
     if (accessory) {
