@@ -108,7 +108,7 @@ The client certificate is generated on your machine. Its private key never leave
 | Unit and simulation tests (159 JavaScript, 25 Python): discovery, state and command translation, units, Auto/Turbo, comfort-mode exclusivity, external changes, reconnect, restart while offline, IP change, independence from the existing plugin, wipe and reinstall | **Pass** |
 | Real Homebridge 2.5 run as a child bridge on x86-64: runtime preparation, helper start and stop, retry with backoff, own pairing and cache files, other plugins' files untouched | **Pass** |
 | Samsung TVs as a TV tile, on four different TVs, newer and older, one of which does not work with SmartThings: pairing on the TV screen, adding to the Home app, the Control Centre remote (arrows, back, mute, volume with the device's side buttons, inputs) | **Pass** (four TVs: `UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D`) |
-| The remote like Apple TV, on one TV with an iPhone, an iPad and an Apple Watch: pairing with the four-digit code, buttons, the touch area, typing, deleting and accepting suggestions in the TV's own text fields | **Works, with a known limit**: about one opening in three is delayed by one to five seconds, and the phone may show "Can't Connect" for a moment first. The stability report now counts each opening (see below) |
+| The remote like Apple TV, on four TVs with an iPhone, an iPad and an Apple Watch: pairing with the four-digit code, buttons, the touch area, typing, deleting and accepting suggestions in the TV's own text fields | **Works, with a known limit**: about one opening in three is delayed by one to five seconds, and the phone may show "Can't Connect" for a moment first. The stability report now counts each opening (see below) |
 | Adding an appliance by its MAC address instead of its IP address, on a real home network: the plugin found the address itself | **Pass** |
 | ARM64 package availability for the pinned Python packages (Python 3.11 and 3.12) | **Checked** |
 | Install from the Homebridge plugin search inside the Docker container on a Raspberry Pi (ARM64, Python 3.12) | **Pass** |
@@ -135,10 +135,10 @@ The client certificate is generated on your machine. Its private key never leave
 | Part | Tried on | Result |
 |---|---|---|
 | TV tile: power, inputs, volume, the Control Centre remote | Four TVs: `UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D` | Works |
-| The remote like Apple TV: buttons and the touch area as swipes | Three TVs, the 2016 `UA55KU7000` among them | Works |
-| The touch area as a pointer | Two newer TVs | Works; the 2016 `UA55KU7000` shows no pointer, so the choice is greyed out on older models |
-| Typing from the iPhone in the TV's own text fields | One TV | Works |
-| The remote opens at the first choice | One TV, by hand | About two openings in three. From 1.16.0 the stability report counts it for every TV |
+| The remote like Apple TV: buttons and the touch area as swipes | All four TVs | Works |
+| The touch area as a pointer | The three newer TVs: `QA50Q60D`, `QA65QN70F`, `QA75QN85D` | Works; the 2016 `UA55KU7000` shows no pointer, so the choice is greyed out on older models |
+| Typing from the iPhone in the TV's own text fields | All four TVs | Works |
+| The remote opens at the first choice | All four TVs, by hand | About two openings in three. From 1.16.0 the stability report counts it for every TV |
 
 
 **Add yours.** If your appliance works, open [My appliance works](https://github.com/Abdulazizruh/homebridge-samsung-local/issues/new?template=appliance-works.yml); if something does not, [Something does not work](https://github.com/Abdulazizruh/homebridge-samsung-local/issues/new?template=something-wrong.yml). The **stability report** in the settings ("Stability, last 7 days" → Download the report) gives a week of figures for each appliance (connection losses, short pauses, commands and how long they took to answer) and, for each TV with the remote like Apple TV, how each opening went: at the first choice, after a short wait, or after choosing the TV again, how long it took to be ready on the phone, and how fast the first press reached the TV. It names each one by kind, number and model only.
