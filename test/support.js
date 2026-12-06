@@ -75,8 +75,11 @@ export class FakeLink extends EventEmitter {
   }
 }
 
+// A loaded machine (a shared CI runner) only makes the same things later: the waits stretch with it.
+const WAIT_SCALE = Number(process.env.SL_WAIT_SCALE) > 0 ? Number(process.env.SL_WAIT_SCALE) : process.env.CI ? 5 : 1;
+
 export async function waitFor(check, timeoutMs = 4000, stepMs = 20) {
-  const end = Date.now() + timeoutMs;
+  const end = Date.now() + timeoutMs * WAIT_SCALE;
   for (;;) {
     const value = await check();
     if (value) {

@@ -597,6 +597,11 @@ export class MatterSide {
         }
       } catch (err) {
         fresh.forEach((a) => this.live.delete(a.UUID));
+        // Stopped, or taken back, while it was being shown (the bridge restarted a moment after it
+        // started): what was registered is gone because it was asked to go. Nothing failed.
+        if (this.stopped || this.shown.get(key)?.uuids !== uuids) {
+          return;
+        }
         // The bridge's Matter server may still be starting: tried again a few times, quietly.
         const tries = (this.tries.get(key) ?? 0) + 1;
         if (tries <= RETRIES && !this.stopped) {
