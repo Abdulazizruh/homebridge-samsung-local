@@ -507,7 +507,15 @@ export class SamsungLocalPlatform {
     ensureDir(this.paths.root);
     // A heartbeat, so the settings page can tell this bridge is running before it deletes the plugin's data.
     // liveOptions: this bridge applies air conditioner options saved in the settings without a restart.
-    const beat = () => { if (!this.stopping) { try { writeJson(this.paths.running, { at: Date.now(), pid: process.pid, liveOptions: true, matter: Boolean(this.matterSide) }); } catch { /* best effort */ } } };
+    // Matter switched on for the bridge with nothing shown through it only costs: Homebridge runs
+    // the bridge's Matter side all the same. Said once at each start, and counted for the day.
+    const shownNow = () => (this.matterSide ? this.entries().filter((e) => this.#via(e) !== 'homekit').length : 0);
+    this.matterShown = shownNow();
+    this.drops.started({ matter: Boolean(this.matterSide), shown: this.matterShown });
+    if (this.matterSide && this.matterShown === 0) {
+      this.log.warn('Matter is on for this bridge, but no appliance is shown through it, so its Matter side runs for nothing. Either choose Matter for the appliances (plugin settings, Matter), or switch Matter off for this bridge in Homebridge (Child Bridge Settings).');
+    }
+    const beat = () => { if (!this.stopping) { try { writeJson(this.paths.running, { at: Date.now(), pid: process.pid, liveOptions: true, matter: Boolean(this.matterSide), matterShown: shownNow() }); } catch { /* best effort */ } } };
     beat();
     const heart = setInterval(beat, HEARTBEAT_MS);
     heart.unref?.();

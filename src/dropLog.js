@@ -105,7 +105,7 @@ export class DropLog {
       const open = this.#since.has(name);
       today[name] = { ...entry, longestMs: Math.max(entry.longestMs, open ? now - Math.max(this.#since.get(name), this.#state.periodStart) : 0), open };
     }
-    return { days: [...(this.#state.history ?? []), { start: this.#state.periodStart, end: now, devices: today, remotes: { ...(this.#state.remotes ?? {}) }, partial: true }] };
+    return { days: [...(this.#state.history ?? []), { start: this.#state.periodStart, end: now, devices: today, remotes: { ...(this.#state.remotes ?? {}) }, ...(this.#state.bridge ? { bridge: { ...this.#state.bridge } } : {}), partial: true }] };
   }
 
   /**
@@ -184,7 +184,7 @@ export class DropLog {
       const open = this.#since.has(name);
       day[name] = { ...entry, longestMs: Math.max(entry.longestMs, open ? now - Math.max(this.#since.get(name), this.#state.periodStart) : 0), open };
     }
-    this.#state.history = [...(this.#state.history ?? []), { start: this.#state.periodStart, end: now, devices: day, remotes: { ...(this.#state.remotes ?? {}) } }].slice(-HISTORY_DAYS);
+    this.#state.history = [...(this.#state.history ?? []), { start: this.#state.periodStart, end: now, devices: day, remotes: { ...(this.#state.remotes ?? {}) }, ...(this.#state.bridge ? { bridge: { ...this.#state.bridge } } : {}) }].slice(-HISTORY_DAYS);
     for (const [name, entry] of Object.entries(this.#state.devices)) {
       const open = this.#since.has(name);
       const carried = this.#carried.has(name);
@@ -227,10 +227,25 @@ export class DropLog {
         lines.push(`[${name}] ${period}: ${remoteLine(r)}.`);
       }
     }
+    if (this.#state.bridge) {
+      lines.push(`bridge: ${period}: ${bridgeLine(this.#state.bridge)}.`);
+      // The bridge running now goes on into the new period without counting as a start of it.
+      this.#state.bridge = { starts: 0, matterStarts: 0, matter: this.#state.bridge.matter, shown: this.#state.bridge.shown };
+    }
     this.#state.remotes = {};
     this.#state.periodStart = now;
     this.#save(this.#state);
     return lines;
+  }
+
+  /**
+   * The bridge started: counted for the period, with whether Matter is on for this bridge and how
+   * many appliances are shown through it, so a day with Matter and a day without can be compared.
+   */
+  started({ matter = false, shown = 0 } = {}) {
+    const b = this.#state.bridge ?? { starts: 0, matterStarts: 0 };
+    this.#state.bridge = { starts: (b.starts ?? 0) + 1, matterStarts: (b.matterStarts ?? 0) + (matter ? 1 : 0), matter: Boolean(matter), shown: matter ? shown : 0 };
+    this.#save(this.#state);
   }
 
   /** Forget appliances that are no longer configured. */
@@ -251,6 +266,18 @@ export class DropLog {
 function span(ms) {
   const seconds = Math.round(ms / 1000);
   return seconds < 60 ? `${seconds}s` : seconds < 3600 ? `${Math.floor(seconds / 60)}m ${seconds % 60}s` : `${Math.floor(seconds / 3600)}h ${Math.floor((seconds % 3600) / 60)}m`;
+}
+
+/** The bridge over a period, in words: its starts, and whether Matter was on for it. */
+export function bridgeLine(b) {
+  const starts = b.starts ?? 0;
+  const withMatter = b.matterStarts ?? 0;
+  const started = starts === 0 ? 'not restarted' : `started ${starts} ${starts === 1 ? 'time' : 'times'}`;
+  const now = b.matter
+    ? `on${b.shown ? `, ${b.shown} ${b.shown === 1 ? 'appliance' : 'appliances'} shown through it` : ', with no appliance shown through it'}`
+    : 'off';
+  const mixed = withMatter > 0 && withMatter < starts ? ` (on at ${withMatter} of the ${starts} starts)` : '';
+  return `${started}; Matter for this bridge: ${now}${mixed}`;
 }
 
 /** One sentence on a TV's iPhone remote over a period: how it opened, how long its owner waited, the first press. */

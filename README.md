@@ -36,7 +36,7 @@ Local, cloud-free control of Samsung appliances from Apple Home: air conditioner
 
 [العربية](README.ar.md)
 
-> **Status: 2.0.4.** Running daily in one home on five air conditioners from two model families (`ARTIK051_PRAC_20K` and `TP1X_DA-AC-RAC-01001`), one washer (`WA80F16B9CYL`) and four TVs (`UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D`), with Homebridge in Docker on a Raspberry Pi. The plugin shows the features your own appliance reports, so the result depends on the target appliance. See [What has been tested](#what-has-been-tested).
+> **Status: 2.0.5.** Running daily in one home on five air conditioners from two model families (`ARTIK051_PRAC_20K` and `TP1X_DA-AC-RAC-01001`), one washer (`WA80F16B9CYL`) and four TVs (`UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D`), with Homebridge in Docker on a Raspberry Pi. The plugin shows the features your own appliance reports, so the result depends on the target appliance. See [What has been tested](#what-has-been-tested).
 > Unofficial project. Not affiliated with, endorsed by or supported by Samsung.
 
 ## What it does
@@ -513,6 +513,8 @@ Homebridge 2 can run a Matter server beside HomeKit for each bridge. Where it is
 
 2. In this plugin's settings, under **Matter (optional)**, choose how all appliances are shown: **HomeKit** (as always), **HomeKit and Matter**, or **Matter alone**. Any appliance can have a choice of its own, under **Shown over Matter** in its Options. The choice is applied at once, with no restart (a TV's at the next restart, like its other options).
 3. Link the Matter bridge from the other app with the pairing code Homebridge shows under this plugin's **Bridge Settings**. One Matter bridge can be linked to several systems.
+
+**What Matter costs.** Homebridge runs a Matter side for every bridge it is switched on for, which adds work at each start and announcements on the network. Switch it on only for the bridges you use it with, and tell Homebridge which network interface to use (Settings, Network, "Network Interfaces"). The settings page says when Matter is on with no appliance shown through it, and when that interface is not chosen.
 
 **The bridge's name.** Homebridge gives the Matter bridge the same name as the HomeKit bridge, for example "Samsung Local", and has no separate name for Matter. Where both are linked to one home, the two bridges look alike in the list. Rename the Matter one in the app after adding it, for example to "Samsung Local Matter" as in the picture below: the name is kept by that app only, and nothing changes in HomeKit or in Homebridge.
 

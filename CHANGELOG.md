@@ -2,6 +2,22 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 2.0.5
+
+Matter switched on for a bridge has a cost in Homebridge itself, at every start and on the network. These three changes make that cost visible; none changes how an appliance is reached or shown, and nothing needs setting again.
+
+- **Matter on with nothing shown through it is said.** Homebridge then runs the bridge's Matter side for nothing. The log says so in one line at each start, and the Matter card of the settings page shows it with the two ways out: choose Matter for the appliances, or switch Matter off for the bridge.
+- **The Matter card says when Homebridge is left to use every network interface.** Without `bridge.bind`, the Matter side of every bridge announces itself on all of them, the internal ones of Docker included; Homebridge warns of it in its log only. The card names the setting to change in Homebridge.
+- **The bridge itself is measured.** The daily lines and the stability report now say how often the bridge started and whether Matter was on for it, so a day with Matter and a day without can be compared by figures. Measured from this version on.
+
+**بالعربية**
+
+لتفعيل Matter على جسرٍ كلفةٌ في Homebridge نفسه، عند كل بدء وعلى الشبكة. هذه التغييرات الثلاثة تُظهر تلك الكلفة؛ ولا يغيّر أيٌّ منها طريقة الوصول إلى الجهاز أو عرضه، ولا تحتاج إعادة ضبط شيء.
+
+- **التنبيه إلى Matter المفعّل بلا جهاز معروض عبره.** يشغّل Homebridge حينها جانب Matter للجسر بلا فائدة. يقول السجل ذلك في سطر واحد عند كل بدء، وتعرضه بطاقة Matter في صفحة الإعدادات مع الحلّين: اختر Matter للأجهزة، أو أغلق Matter عن الجسر.
+- **بطاقة Matter تنبّه حين لا تُحدَّد واجهة الشبكة في Homebridge.** بلا `bridge.bind` يعلن جانب Matter لكل جسر عن نفسه على كل الواجهات، ومنها واجهات Docker الداخلية؛ و Homebridge يحذّر من ذلك في سجله فقط. والبطاقة تسمّي الإعداد المطلوب تغييره في Homebridge.
+- **قياس الجسر نفسه.** صارت السطور اليومية وتقرير الاستقرار تذكر كم مرة بدأ الجسر وهل كان Matter مفعّلًا له، فتُقارَن أيام Matter بغيرها بالأرقام. والقياس يبدأ من هذا الإصدار.
+
 ## 2.0.4
 
 - **The appliances are connected 5 seconds after the bridge has started again, with Matter on or off.** The 20-second wait of 2.0.3 was tried on a full restart and did not help: one air conditioner still missed its first connection, and the breaks seen go on while the bridge runs, so their cause is not the timing of the start. Nothing needs setting again.

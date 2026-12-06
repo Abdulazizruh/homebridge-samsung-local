@@ -127,8 +127,10 @@ class UiServer extends HomebridgePluginUiServer {
       readyAvgMs: r.timed ? Math.round(r.readySumMs / r.timed) : null,
       keys: r.keys ?? 0, keyAvgMs: r.keys ? Math.round(r.keySumMs / r.keys) : null, keyMaxMs: r.keys ? r.keyMaxMs : null, keysMissed: r.keysMissed ?? 0,
     });
-    const day = (start, end, list, partial = false, remotes = {}) => ({
+    const day = (start, end, list, partial = false, remotes = {}, bridge = null) => ({
       start, end, partial,
+      // The bridge itself: how often it started, and whether Matter was on for it (measured from 2.0.5).
+      bridge: bridge ? { starts: bridge.starts ?? 0, matterStarts: bridge.matterStarts ?? 0, matter: Boolean(bridge.matter), shown: bridge.shown ?? 0 } : null,
       remotes: tvs.map((tv) => (tv.name ? remote(remotes?.[tv.name]) : null)),
       appliances: appliances.map((a) => {
         const e = a.name ? list?.[a.name] : null;
@@ -140,8 +142,8 @@ class UiServer extends HomebridgePluginUiServer {
         };
       }),
     });
-    const days = [...(stored.history ?? []).map((h) => day(h.start, h.end, h.devices, false, h.remotes)),
-      ...(Number.isFinite(stored.periodStart) ? [day(stored.periodStart, Date.now(), stored.devices, true, stored.remotes)] : [])];
+    const days = [...(stored.history ?? []).map((h) => day(h.start, h.end, h.devices, false, h.remotes, h.bridge)),
+      ...(Number.isFinite(stored.periodStart) ? [day(stored.periodStart, Date.now(), stored.devices, true, stored.remotes, stored.bridge)] : [])];
     return {
       generatedAt: Date.now(), version: PLUGIN_VERSION, engine: chosenEngine(config), node: process.version, arch: process.arch,
       pollInterval: config.pollInterval ?? 5,
@@ -179,6 +181,9 @@ class UiServer extends HomebridgePluginUiServer {
       liveOptions: bridgeRunning(this.paths) && Boolean(readJson(this.paths.running)?.liveOptions),
       // Whether Matter is switched on for this plugin's bridge in Homebridge: the choice is offered only then.
       matter: bridgeRunning(this.paths) && Boolean(readJson(this.paths.running)?.matter),
+      // Whether Homebridge is told which network interface to use (bridge.bind): without it the Matter
+      // side of every bridge announces itself on all of them. null: the config file could not be read.
+      matterBind: this.bindSet(),
       // What the bridge did with the last settings saved: { at, devices: { id: { added, removed } }, later }.
       applied: readJson(this.paths.applied),
       // Whether each TV allows this plugin: what it last answered, else whether a key from it is kept.
@@ -577,6 +582,16 @@ class UiServer extends HomebridgePluginUiServer {
     const { freed } = removePythonRuntime(this.paths);
     this.forgetRuntime();
     return { freedMb: Math.round(freed / 1e6) };
+  }
+
+  /** Whether bridge.bind is set in the Homebridge configuration. */
+  bindSet() {
+    try {
+      const bind = JSON.parse(fs.readFileSync(this.homebridgeConfigPath, 'utf8'))?.bridge?.bind;
+      return Array.isArray(bind) ? bind.some((b) => typeof b === 'string' && b.trim()) : typeof bind === 'string' && Boolean(bind.trim());
+    } catch {
+      return null;
+    }
   }
 
   /** This plugin's own block of the Homebridge configuration. */

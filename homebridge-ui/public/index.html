@@ -276,6 +276,8 @@
     <div class="sl-muted" data-t="matterNote" data-full></div>
     <div class="sl-info mt-2" id="sl-matter-off" data-t="matterOff" hidden></div>
     <div id="sl-matter-on" hidden>
+      <div class="sl-alert-warn mt-2" id="sl-matter-idle" data-t="matterIdle" hidden></div>
+      <div class="sl-info mt-2" id="sl-matter-bind" data-t="matterBind" hidden></div>
       <div class="mt-3"><label class="mb-1 d-block" for="sl-via"><strong data-t="viaAll"></strong></label>
         <select class="form-control sl-pick" id="sl-via"></select></div>
       <div class="sl-muted mt-1" id="sl-via-note"></div>
@@ -369,6 +371,9 @@
       viaNote_matter: 'Every appliance leaves HomeKit and is shown over Matter alone. In Apple Home it comes back as a new accessory once the Matter bridge is linked: its room, scenes and automations are set again. A TV\'s own tile stays in HomeKit.',
       viaGuide: [['Apple Home only', '<b>HomeKit</b>, as now'], ['Apple Home with Google or Alexa', '<b>HomeKit and Matter</b>: Apple Home stays on HomeKit, and the Matter bridge is linked to the other system'], ['Google, Alexa or SmartThings only', '<b>Matter alone</b>'], ['Several systems over Matter, Apple Home among them', '<b>Matter alone</b>, then the bridge is shared from one system to the next']],
       foldMatterOff: 'not switched on for this bridge',
+      matterIdle: 'Matter is on for this bridge, but no appliance is shown through it, so its Matter side runs for nothing and adds load at every start. Either choose "HomeKit and Matter" or "Matter" below, or switch Matter off for this bridge in Homebridge (Child Bridge Settings).',
+      matterBind: 'Homebridge is not told which network interface to use, so the Matter side of every bridge announces itself on all of them, the internal ones included. In Homebridge: Settings, Network, "Network Interfaces": choose the one your home network is on, save and restart. This is a Homebridge setting, for all plugins.',
+      stabBridge: 'The bridge', stabStarts: 'starts', stabMatterNow: 'Matter now', stabMatterStarts: 'starts with Matter on', stabOn: 'on', stabOff: 'off', stabShown: 'appliances shown through Matter',
       matterMoreTitle: 'Linking the Matter bridge to a second system (Google Home, Alexa, SmartThings)',
       matterMore: ['The code in Homebridge links the first system only: it is used once.', ['In the first system\'s app, open this bridge and turn on its pairing mode:', ['Apple Home: Home Settings, Home Hubs & Bridges, this bridge, "Turn On Pairing Mode"', 'Google Home: the bridge\'s settings, "Linked Matter apps & services"', 'Alexa: the bridge\'s settings, "Other assistants and apps"', 'SmartThings: the bridge, "Share with other services"']], 'The app shows a new code. Add a Matter device in the second system\'s app and enter that code.'],
       matterName: 'The bridge\'s name: Homebridge gives the Matter bridge the same name as the HomeKit bridge. To tell them apart, rename it in the app after adding it, for example "Samsung Local Matter": nothing changes in HomeKit.',
@@ -578,6 +583,9 @@
       viaNote_matter: 'كل جهاز يخرج من HomeKit ويُعرض عبر Matter فقط. في تطبيق المنزل يعود كجهاز جديد بعد ربط جسر Matter، فتُضبط غرفته ومشاهده وأتمتته من جديد. وبطاقة التلفزيون الخاصة تبقى في HomeKit.',
       viaGuide: [['تطبيق المنزل فقط', '<b>HomeKit</b>، كما الآن'], ['تطبيق المنزل مع Google أو Alexa', '<b>HomeKit و Matter</b>: يبقى تطبيق المنزل على HomeKit، ويُربط جسر Matter بالنظام الآخر'], ['Google أو Alexa أو SmartThings فقط', '<b>Matter فقط</b>'], ['أكثر من نظام عبر Matter، ومنها تطبيق المنزل', '<b>Matter فقط</b>، ثم يُشارَك الجسر من نظام إلى آخر']],
       foldMatterOff: 'غير مفعّل لهذا الجسر',
+      matterIdle: 'Matter مفعّل لهذا الجسر، لكن لا يوجد جهاز معروض عبره، فجانب Matter يعمل بلا فائدة ويزيد الحمل عند كل بدء. اختر «HomeKit و Matter» أو «Matter» أدناه، أو أغلق Matter عن هذا الجسر في Homebridge ‏(Child Bridge Settings).',
+      matterBind: 'لم تُحدَّد في Homebridge واجهة الشبكة المستعملة، فيعلن جانب Matter لكل جسر عن نفسه على كل الواجهات ومنها الداخلية. في Homebridge: Settings، ثم Network، ثم «Network Interfaces»: اختر واجهة شبكة منزلك، واحفظ وأعد التشغيل. هذا إعداد في Homebridge لكل الإضافات.',
+      stabBridge: 'الجسر', stabStarts: 'مرات البدء', stabMatterNow: 'Matter الآن', stabMatterStarts: 'مرات البدء و Matter مفعّل', stabOn: 'مفعّل', stabOff: 'غير مفعّل', stabShown: 'الأجهزة المعروضة عبر Matter',
       matterMoreTitle: 'ربط جسر Matter بمنصة ثانية (Google Home أو Alexa أو SmartThings)',
       matterMore: ['الرمز الموجود في Homebridge يربط المنصة الأولى فقط، ويُستعمل مرة واحدة.', ['في تطبيق المنصة الأولى افتح هذا الجسر وفعّل وضع الاقتران:', ['تطبيق المنزل: إعدادات المنزل، ثم «المحاور والجسور»، ثم هذا الجسر، ثم «تشغيل نمط الاقتران»', 'Google Home: إعدادات الجسر، ثم «Linked Matter apps & services»', 'Alexa: إعدادات الجسر، ثم «Other assistants and apps»', 'SmartThings: الجسر، ثم «Share with other services»']], 'يعرض التطبيق رمزًا جديدًا. أضف جهاز Matter في تطبيق المنصة الثانية وأدخل ذلك الرمز.'],
       matterName: 'اسم الجسر: يعطي Homebridge جسر Matter اسم جسر HomeKit نفسه. للتمييز بينهما غيّر اسمه من التطبيق بعد إضافته، مثلًا «Samsung Local Matter»: ولا يتغير شيء في HomeKit.',
@@ -2274,7 +2282,30 @@
       return `<div class="sl-stab-row"><div class="sl-stab-head"><strong>${esc(name)}</strong> <span class="sl-pill ${bad ? 'sl-warn' : 'sl-ok'}">${t(bad ? 'stabSeen' : 'stabSteady')} · ${t('stabDays')(x.days)}</span></div>
         <div class="sl-tiles">${tiles.join('')}</div>
         <div class="sl-muted mt-1">${facts.join(' · ')}</div></div>`;
-    }).join('') + remoteRows();
+    }).join('') + remoteRows() + bridgeRow();
+  }
+  /** The bridge over the days kept: its starts, and whether Matter was on for it. */
+  function bridgeTotals() {
+    const days = (stab?.days ?? []).map((d) => d.bridge).filter(Boolean);
+    const sum = (k) => days.reduce((a, d) => a + (d[k] ?? 0), 0);
+    const last = days[days.length - 1] ?? null;
+    return { days: days.length, starts: sum('starts'), matterStarts: sum('matterStarts'), matter: Boolean(last?.matter), shown: last?.shown ?? 0 };
+  }
+  function bridgeRow() {
+    const x = bridgeTotals();
+    if (!x.days) { return ''; }
+    const cap = (w) => (lang === 'en' ? w.charAt(0).toUpperCase() + w.slice(1) : w);
+    const tile = (value, label, warn) => `<div class="sl-tile${warn ? ' sl-tw' : ''}"><b>${value}</b><span class="sl-tl">${label}</span></div>`;
+    const n = (v) => `<span dir="ltr">${v}</span>`;
+    const idle = x.matter && x.shown === 0;
+    const tiles = [
+      tile(n(x.starts), cap(t('stabStarts')), false),
+      tile(n(x.matterStarts), cap(t('stabMatterStarts')), false),
+      tile(t(x.matter ? 'stabOn' : 'stabOff'), t('stabMatterNow'), idle),
+      tile(x.matter ? n(x.shown) : '—', cap(t('stabShown')), idle),
+    ];
+    return `<div class="sl-stab-row"><div class="sl-stab-head"><strong>${t('stabBridge')}</strong> <span class="sl-pill ${idle ? 'sl-warn' : 'sl-ok'}">${t('stabDays')(x.days)}</span></div>
+      <div class="sl-tiles">${tiles.join('')}</div></div>`;
   }
   /** A row for each TV whose iPhone remote is on: how its openings went, then the times. */
   function remoteRows() {
@@ -2321,7 +2352,14 @@
       `Plugin ${stab.version} · engine ${stab.engine === 'javascript' ? 'JavaScript' : 'Python'} · Node ${stab.node} · ${stab.arch} · reading every ${stab.pollInterval} s`,
       `Days measured: up to ${Math.max(0, ...stab.appliances.map((_, i) => stabTotals(i).days), ...(stab.remotes ?? []).map((_, i) => remoteTotals(i).days))} (the last one is the day so far). No names, addresses or device ids.`, '',
       '| Appliance | Model | Days | Connection losses | Longest | Short pauses (not shown) | Commands | Average answer | Slowest | 2 s or more | Accepted, not carried out |',
-      '|---|---|---|---|---|---|---|---|---|---|---|', ...rows, '', ...remoteReport(s1)].join('\n');
+      '|---|---|---|---|---|---|---|---|---|---|---|', ...rows, '', ...bridgeReport(), ...remoteReport(s1)].join('\n');
+  }
+  /** The bridge, for the report: its starts and Matter, so days with and without Matter can be compared. */
+  function bridgeReport() {
+    const x = bridgeTotals();
+    if (!x.days) { return []; }
+    return ['## The bridge', '',
+      `Over ${x.days} ${x.days === 1 ? 'day' : 'days'} measured: started ${x.starts} ${x.starts === 1 ? 'time' : 'times'}, ${x.matterStarts} of them with Matter on for this bridge. Matter now: ${x.matter ? `on, ${x.shown} ${x.shown === 1 ? 'appliance' : 'appliances'} shown through it` : 'off'}.`, ''];
   }
   /** The iPhone remote of each TV, for the report: openings by how they went, the waits and the first press. */
   function remoteReport(s1) {
@@ -2434,6 +2472,7 @@
     const viaNow = ['both', 'matter'].includes(config.via) ? config.via : 'homekit';
     $('sl-matter-off').hidden = Boolean(status.matter);
     $('sl-matter-on').hidden = !status.matter;
+    matterNotices();
     $('sl-via').innerHTML = ['homekit', 'both', 'matter'].map((v) => `<option value="${v}" ${v === viaNow ? 'selected' : ''}>${t(`via_${v}`)}</option>`).join('');
     $('sl-via-note').textContent = t(`viaNote_${viaNow}`);
     $('sl-matter-more').innerHTML = t('matterMore').map((step) => (Array.isArray(step)
@@ -2483,11 +2522,19 @@
   $('sl-poll').addEventListener('change', async (e) => { const v = Math.min(300, Math.max(4, Number(e.target.value) || 5)); e.target.value = v; pollWasBelow = null; await change(() => { config.pollInterval = v; }, false); render(); });
   $('sl-engine').addEventListener('change', async (e) => { const v = e.target.value; if (!v) { return; } await change(() => { config.engine = v; }, false); await refreshStatus(); });
   $('sl-follow').addEventListener('change', async (e) => { const v = e.target.checked; await change(() => { config.followAddress = v; }, false); });
+  /** In the Matter card: Matter on with nothing shown through it, and Homebridge left to use every network interface. */
+  function matterNotices() {
+    const pick = (v) => (['homekit', 'both', 'matter'].includes(v) ? v : null);
+    const shown = (config.devices ?? []).filter((d) => (pick(d?.via) ?? pick(config.via) ?? 'homekit') !== 'homekit').length;
+    $('sl-matter-idle').hidden = !(status.matter && shown === 0);
+    $('sl-matter-bind').hidden = !(status.matter && status.matterBind === false);
+  }
   $('sl-via').addEventListener('change', async (e) => {
     const v = e.target.value;
     // HomeKit is the default and needs nothing saved. The running bridge applies the choice at once.
     await change(() => { if (v === 'homekit') { delete config.via; } else { config.via = v; } }, !status.liveOptions);
     if (status.liveOptions) { homebridge.toast.success(t('appliesNow')); }
+    matterNotices();
   });
   $('sl-ac-style').addEventListener('change', async (e) => { const v = e.target.value; await change(() => { config.acStyle = v; }, false); });
   $('sl-push').addEventListener('change', async (e) => { const v = e.target.checked; await change(() => { config.pushUpdates = v; }, false); });

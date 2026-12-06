@@ -116,3 +116,40 @@ test('iPhone remote figures: openings by how they went, the waits and the first 
   log.keepOnly(['Bed TV']);
   assert.equal(log.snapshot().days.at(-1).remotes['Old TV'], undefined, 'a TV no longer set up is forgotten');
 });
+
+test('the bridge itself: its starts and whether Matter was on, kept by day and said in the daily line', () => {
+  let now = 0;
+  let stored = null;
+  const make = () => new DropLog({ now: () => now, load: () => stored, save: (s) => { stored = JSON.parse(JSON.stringify(s)); } });
+  let log = make();
+  log.started({ matter: false });
+  log = make(); // the bridge restarted, now with Matter on and nothing shown through it
+  log.started({ matter: true, shown: 0 });
+  log = make();
+  log.started({ matter: true, shown: 0 });
+  assert.deepEqual(log.snapshot().days.at(-1).bridge, { starts: 3, matterStarts: 2, matter: true, shown: 0 });
+  now = 24 * H;
+  assert.deepEqual(log.report(), ['bridge: last 24 hours: started 3 times; Matter for this bridge: on, with no appliance shown through it (on at 2 of the 3 starts).']);
+  // The day goes into the history; the bridge still running is not a start of the new day.
+  assert.deepEqual(log.snapshot().days[0].bridge, { starts: 3, matterStarts: 2, matter: true, shown: 0 });
+  assert.deepEqual(log.snapshot().days.at(-1).bridge, { starts: 0, matterStarts: 0, matter: true, shown: 0 });
+  now = 48 * H;
+  assert.deepEqual(log.report(), ['bridge: last 24 hours: not restarted; Matter for this bridge: on, with no appliance shown through it.']);
+  log = make();
+  log.started({ matter: true, shown: 5 });
+  now = 72 * H;
+  assert.deepEqual(log.report(), ['bridge: last 24 hours: started 1 time; Matter for this bridge: on, 5 appliances shown through it.']);
+  log = make();
+  log.started({ matter: false, shown: 5 });
+  now = 96 * H;
+  assert.deepEqual(log.report(), ['bridge: last 24 hours: started 1 time; Matter for this bridge: off.']);
+});
+
+test('figures from before the bridge was counted give no bridge line', () => {
+  let now = 0;
+  const log = new DropLog({ now: () => now });
+  log.expect('AC'); log.note('AC', true);
+  now = 24 * H;
+  assert.deepEqual(log.report(), ['[AC] last 24 hours: no connection losses.']);
+  assert.equal(log.snapshot().days[0].bridge, undefined);
+});

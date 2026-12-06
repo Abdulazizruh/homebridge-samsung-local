@@ -35,14 +35,14 @@ const helper = (devices) => () => new HelperClient({
 });
 
 /** One appliance from a fixture, on a bridge with or without Matter. */
-async function open(name, { via, extra = {}, withMatter = true, config = {}, storage = tmpDir(), cached = [], keptMatter = [], reachable = true } = {}) {
+async function open(name, { via, extra = {}, withMatter = true, config = {}, storage = tmpDir(), cached = [], keptMatter = [], reachable = true, log = quietLog } = {}) {
   const api = makeApi(storage);
   if (withMatter) {
     Object.defineProperty(api, 'matter', { value: real.matter, configurable: true });
     api.isMatterEnabled = () => true;
   }
   const id = idOf(name);
-  const platform = new SamsungLocalPlatform(quietLog,
+  const platform = new SamsungLocalPlatform(log,
     { platform: PLATFORM_NAME, ...(via ? { via } : {}), ...config, devices: [{ host: '10.0.0.5', id, name: 'Unit', ...extra }] }, api,
     { createHelper: helper([{ host: '10.0.0.5', fixture: fixturePath(name), reachable }]), startGapMs: 0, startSettleMs: 0, matterSweepMs: 20, matterRetryMs: 50 });
   cached.forEach((a) => platform.configureAccessory(a));
@@ -393,4 +393,28 @@ test('a state the Matter server does not take is written again, not counted as s
   await ac.platform.helper.request('sim', { key: AC, action: 'remote', path: ['temperature', 'desired', '0'], body: { temperature: 23 } });
   await waitFor(() => ac.state('climate', 'thermostat').occupiedCoolingSetpoint === 2300, 4000);
   assert.equal(failed, 1, 'the first write failed, and the same reading was written again');
+});
+
+test('Matter on for the bridge with nothing shown through it: said at the start, counted for the day, quiet otherwise', async () => {
+  const said = (lines) => lines.filter((l) => /runs for nothing/.test(l)).length;
+  const capture = () => { const lines = []; const put = (m) => lines.push(String(m)); return { lines, log: { info: put, warn: put, error: put, debug: () => {}, success: put } }; };
+  const idle = capture();
+  const a = await open('ac_windfree', { log: idle.log });
+  try {
+    assert.equal(said(idle.lines), 1, 'said once');
+    assert.deepEqual(a.platform.drops.snapshot().days.at(-1).bridge, { starts: 1, matterStarts: 1, matter: true, shown: 0 });
+    assert.equal(readJson(a.platform.paths.running).matterShown, 0);
+  } finally { await a.platform.stop?.(); }
+  const used = capture();
+  const b = await open('ac_windfree', { via: 'both', log: used.log });
+  try {
+    assert.equal(said(used.lines), 0, 'an appliance is shown through Matter');
+    assert.deepEqual(b.platform.drops.snapshot().days.at(-1).bridge, { starts: 1, matterStarts: 1, matter: true, shown: 1 });
+  } finally { await b.platform.stop?.(); }
+  const off = capture();
+  const c = await open('ac_windfree', { withMatter: false, log: off.log });
+  try {
+    assert.equal(said(off.lines), 0, 'Matter is off for the bridge');
+    assert.deepEqual(c.platform.drops.snapshot().days.at(-1).bridge, { starts: 1, matterStarts: 0, matter: false, shown: 0 });
+  } finally { await c.platform.stop?.(); }
 });
