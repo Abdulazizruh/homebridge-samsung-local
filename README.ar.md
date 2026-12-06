@@ -513,6 +513,10 @@ npm install --save homebridge-samsung-local
 يستطيع Homebridge 2 تشغيل خادم Matter بجانب HomeKit لكل جسر. وإذا فُعّل لجسر هذه الإضافة، أمكن عرض الأجهزة نفسها عبر Matter أيضًا، لتطبيق المنزل وGoogle Home وAlexa وSmartThings وHome Assistant وغيرها. **ويبقى HomeKit كما هو تمامًا حتى تختار غير ذلك**: ما دام الاختيار على HomeKit فلا يُضاف شيء ولا يُحذف ولا يتغير اسم.
 
 1. في Homebridge: **Plugins**، ثم هذه الإضافة، ثم **Settings**، ثم **Child Bridge Settings**، وفعّل **Enable Matter**، واحفظ وأعد تشغيل الجسر.
+   بعد تفعيله تصير علامة Matter بجانب هذا الجسر في صفحة الحالة في Homebridge خضراء:
+
+   <img src="assets/screenshots/matter-bridge-on.png" alt="بطاقة الجسور في صفحة الحالة في Homebridge: علامة Matter بجانب Samsung Local خضراء، ورمادية بجانب جسر بلا Matter" width="380">
+
 2. في إعدادات الإضافة، تحت **Matter (اختياري)**، اختر كيف تظهر كل الأجهزة: **HomeKit** (كما هو دائمًا)، أو **HomeKit و Matter**، أو **Matter فقط**. ولكل جهاز اختيار خاص تحت **العرض عبر Matter** في خياراته. ويُطبّق الاختيار فورًا دون إعادة تشغيل (واختيار التلفزيون عند إعادة التشغيل التالية، مثل بقية خياراته).
 3. اربط جسر Matter من التطبيق الآخر برمز الربط الذي يعرضه Homebridge تحت **Bridge Settings** لهذه الإضافة. ويمكن ربط جسر Matter الواحد بأكثر من نظام.
 

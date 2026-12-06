@@ -507,6 +507,10 @@ Give each TV a fixed address in your router (a DHCP reservation). An air conditi
 Homebridge 2 can run a Matter server beside HomeKit for each bridge. Where it is switched on for this plugin's bridge, the same appliances can be shown over Matter too, for Apple Home, Google Home, Alexa, SmartThings, Home Assistant and other Matter controllers. **HomeKit stays exactly as it is until you choose otherwise**: with the choice left on HomeKit, nothing is added, removed or renamed.
 
 1. In Homebridge: **Plugins**, this plugin, **Settings**, **Child Bridge Settings**, tick **Enable Matter**, save and restart the bridge.
+   Once it is on, the Matter mark beside this bridge on the Homebridge status page turns green:
+
+   <img src="assets/screenshots/matter-bridge-on.png" alt="The Bridges card on the Homebridge status page: the Matter mark beside Samsung Local is green, and grey beside a bridge without Matter" width="380">
+
 2. In this plugin's settings, under **Matter (optional)**, choose how all appliances are shown: **HomeKit** (as always), **HomeKit and Matter**, or **Matter alone**. Any appliance can have a choice of its own, under **Shown over Matter** in its Options. The choice is applied at once, with no restart (a TV's at the next restart, like its other options).
 3. Link the Matter bridge from the other app with the pairing code Homebridge shows under this plugin's **Bridge Settings**. One Matter bridge can be linked to several systems.
 
