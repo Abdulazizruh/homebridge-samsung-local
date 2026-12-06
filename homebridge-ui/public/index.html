@@ -282,6 +282,7 @@
       <table class="sl-mt mt-3"><thead><tr><th data-t="viaYours"></th><th data-t="viaPick"></th></tr></thead>
         <tbody id="sl-via-guide"></tbody></table>
       <div class="sl-info mt-3" data-t="matterPair" data-full></div>
+      <div class="sl-muted mt-2" data-t="matterName" data-full></div>
       <div class="mt-3"><strong data-t="matterMoreTitle"></strong>
         <ol class="mb-0 mt-1" id="sl-matter-more" style="padding-inline-start:1.3em"></ol>
         <div class="sl-muted mt-1" data-t="matterMoreNote" data-full></div></div>
@@ -370,6 +371,7 @@
       foldMatterOff: 'not switched on for this bridge',
       matterMoreTitle: 'Linking the Matter bridge to a second system (Google Home, Alexa, SmartThings)',
       matterMore: ['The code in Homebridge links the first system only: it is used once.', ['In the first system\'s app, open this bridge and turn on its pairing mode:', ['Apple Home: Home Settings, Home Hubs & Bridges, this bridge, "Turn On Pairing Mode"', 'Google Home: the bridge\'s settings, "Linked Matter apps & services"', 'Alexa: the bridge\'s settings, "Other assistants and apps"', 'SmartThings: the bridge, "Share with other services"']], 'The app shows a new code. Add a Matter device in the second system\'s app and enter that code.'],
+      matterName: 'The bridge\'s name: Homebridge gives the Matter bridge the same name as the HomeKit bridge. To tell them apart, rename it in the app after adding it, for example "Samsung Local Matter": nothing changes in HomeKit.',
       matterMoreNote: 'The appliances then show in both, with one state. The systems stay independent: removing the bridge from one leaves the other as it is.',
       viaGroupTitle: 'Shown over Matter', viaGroupSub: 'offered because Matter is on for this bridge', viaOwn: 'Shown through', viaAsAll: (v) => `As all appliances (${v})`,
       groupTitle: 'Over Matter, hold its parts in one accessory', groupNote: 'As in HomeKit, and the other app can still show them as separate tiles. Unticked, each part is its own accessory, with its own room. Changing this adds the appliance again over Matter, so its room is set once more. HomeKit is not affected.',
@@ -578,6 +580,7 @@
       foldMatterOff: 'غير مفعّل لهذا الجسر',
       matterMoreTitle: 'ربط جسر Matter بمنصة ثانية (Google Home أو Alexa أو SmartThings)',
       matterMore: ['الرمز الموجود في Homebridge يربط المنصة الأولى فقط، ويُستعمل مرة واحدة.', ['في تطبيق المنصة الأولى افتح هذا الجسر وفعّل وضع الاقتران:', ['تطبيق المنزل: إعدادات المنزل، ثم «المحاور والجسور»، ثم هذا الجسر، ثم «تشغيل نمط الاقتران»', 'Google Home: إعدادات الجسر، ثم «Linked Matter apps & services»', 'Alexa: إعدادات الجسر، ثم «Other assistants and apps»', 'SmartThings: الجسر، ثم «Share with other services»']], 'يعرض التطبيق رمزًا جديدًا. أضف جهاز Matter في تطبيق المنصة الثانية وأدخل ذلك الرمز.'],
+      matterName: 'اسم الجسر: يعطي Homebridge جسر Matter اسم جسر HomeKit نفسه. للتمييز بينهما غيّر اسمه من التطبيق بعد إضافته، مثلًا «Samsung Local Matter»: ولا يتغير شيء في HomeKit.',
       matterMoreNote: 'بعدها تظهر الأجهزة في المنصتين بحالة واحدة. وتبقى كل منصة مستقلة: حذف الجسر من إحداهما يُبقي الأخرى كما هي.',
       viaGroupTitle: 'العرض عبر Matter', viaGroupSub: 'يظهر لأن Matter مفعّل لهذا الجسر', viaOwn: 'يظهر عبر', viaAsAll: (v) => `كما في كل الأجهزة (${v})`,
       groupTitle: 'عبر Matter، اجمع أجزاءه في ملحق واحد', groupNote: 'كما في HomeKit، ويستطيع التطبيق الآخر عرضها بطاقات منفصلة. عند الإلغاء يكون كل جزء ملحقًا مستقلًا له غرفته. تغيير هذا الخيار يضيف الجهاز من جديد عبر Matter، فتُضبط غرفته مرة أخرى. ويبقى HomeKit دون تأثر.',

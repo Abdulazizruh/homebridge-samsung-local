@@ -2,6 +2,14 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 2.0.2
+
+- **The Matter card of the settings page says how the Matter bridge is named.** Homebridge gives it the same name as the HomeKit bridge, so the two look alike where both are linked to one home; the card now says to rename it in the app after adding it, for example "Samsung Local Matter". Nothing changes for HomeKit, and nothing needs setting again. The same note is in the README.
+
+**بالعربية**
+
+- **بطاقة Matter في صفحة الإعدادات تشرح اسم جسر Matter.** يعطيه Homebridge اسم جسر HomeKit نفسه، فيتشابه الجسران إذا رُبطا بمنزل واحد؛ وصارت البطاقة تقول: غيّر اسمه من التطبيق بعد إضافته، مثلًا «Samsung Local Matter». لا يتغير شيء في HomeKit، ولا تحتاج إعادة ضبط شيء. والملاحظة نفسها في الملف التعريفي.
+
 ## 2.0.1
 
 Fixes for appliances shown over Matter, and the word "trial" taken off what has been tried. Nothing changes for HomeKit, and nothing needs setting again.
