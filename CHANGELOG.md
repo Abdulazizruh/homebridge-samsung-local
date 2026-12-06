@@ -2,6 +2,14 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 2.0.3
+
+- **Where Matter is on for the bridge, the appliances are connected 20 seconds after the bridge has started** (5 seconds before, and still 5 where Matter is off). In those first seconds Homebridge brings the bridge's Matter side up, and the first connection to an appliance was seen to fail then and to come back only after one to four minutes. The log says so in one line at start. Until an appliance is connected, Apple Home can show it as not responding, as before; that now lasts 15 seconds longer after a start. Nothing needs setting again.
+
+**بالعربية**
+
+- **إذا كان Matter مفعّلًا للجسر، تتصل الإضافة بالأجهزة بعد 20 ثانية من بدء الجسر** (كانت 5 ثوانٍ، وتبقى 5 إذا كان Matter غير مفعّل). في تلك الثواني الأولى يشغّل Homebridge جانب Matter للجسر، وقد رُصد أن الاتصال الأول بالجهاز يفشل حينها ثم يعود بعد دقيقة إلى أربع دقائق. ويقول السجل ذلك في سطر واحد عند البدء. وإلى أن يتصل الجهاز قد يعرضه تطبيق المنزل «لا يستجيب» كما كان؛ وتطول هذه المدة 15 ثانية بعد كل بدء. لا تحتاج إعادة ضبط شيء.
+
 ## 2.0.2
 
 - **The Matter card of the settings page says how the Matter bridge is named.** Homebridge gives it the same name as the HomeKit bridge, so the two look alike where both are linked to one home; the card now says to rename it in the app after adding it, for example "Samsung Local Matter". Nothing changes for HomeKit, and nothing needs setting again. The same note is in the README.

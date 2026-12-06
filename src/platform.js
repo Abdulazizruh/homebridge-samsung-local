@@ -21,6 +21,15 @@ import { HEARTBEAT_MS, diskWrites, ensureDir, pluginPaths, readJson, snapshotFil
 const RETRY_STEPS_MS = [15_000, 30_000, 60_000, 120_000, 300_000];
 const START_GAP_MS = 1000;
 const START_SETTLE_MS = 5000;
+// Where Matter is on for this bridge, Homebridge brings its Matter node online in the first
+// seconds after the plugin starts, and the controllers take their sessions up again. Secure
+// sessions to the appliances asked for in those seconds were seen to time out, so they wait.
+const START_SETTLE_MATTER_MS = 20_000;
+
+/** How long after the bridge has started the first appliance is asked for a session. */
+export function startSettleMs(matterOn) {
+  return matterOn ? START_SETTLE_MATTER_MS : START_SETTLE_MS;
+}
 const HELPER_RETRY_MS = [30_000, 60_000, 120_000, 300_000, 600_000];
 // Measured in 1.12.0: nearly every reading differs from the one before (room temperature, power use,
 // counters), which wrote about 3,000 files an hour, 54.6 MB in 2.7 h, on what is often a memory card.
@@ -627,7 +636,10 @@ export class SamsungLocalPlatform {
     // And not straight away: an appliance whose previous session was closed a
     // second ago (a restart) may still be letting go of it.
     const gap = this.overrides.startGapMs ?? START_GAP_MS;
-    const settle = this.overrides.startSettleMs ?? START_SETTLE_MS;
+    const settle = this.overrides.startSettleMs ?? startSettleMs(Boolean(this.matterSide));
+    if (this.matterSide && settle >= 10_000) {
+      this.log.info(`Matter is on for this bridge: the appliances are connected ${Math.round(settle / 1000)}s after the bridge has started, once its Matter side is up.`);
+    }
     entries.forEach((entry, i) => {
       const wait = settle + i * gap;
       if (!wait) {
