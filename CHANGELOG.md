@@ -2,6 +2,14 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 2.0.6
+
+- **An air conditioner kept from before the air-conditioner style is drawn as an air conditioner again, not as a fan.** On such an accessory the climate part had been added after the fan, and the Home app was seen to draw the accessory by its first part: a fan on the tile and in the list shown when the bridge is added, where an air conditioner added later showed its temperature. The climate part is now the first part of every air conditioner, as on a new one. Only the order changes: the parts, their names, rooms and automations stay as they are, and the log says once which accessories were put in order. If a tile still shows the fan afterwards, close the Home app and open it again.
+
+**بالعربية**
+
+- **المكيف المحفوظ من قبل «شكل المكيف» يعود يُرسم مكيفًا لا مروحة.** في هذا الملحق أُضيف جزء التكييف بعد المروحة، وقد رُصد أن تطبيق المنزل يرسم الملحق بجزئه الأول: مروحة على البطاقة وفي القائمة التي تظهر عند إضافة الجسر، بينما يعرض المكيف المضاف لاحقًا حرارته. صار جزء التكييف أول جزء في كل مكيف، كما في الملحق الجديد. يتغير الترتيب فقط: الأجزاء وأسماؤها وغرفها وأتمتتها تبقى كما هي، ويذكر السجل مرة واحدة الملحقات التي رُتّبت. وإن بقيت بطاقة تعرض المروحة بعدها، فأغلق تطبيق المنزل وافتحه من جديد.
+
 ## 2.0.5
 
 Matter switched on for a bridge has a cost in Homebridge itself, at every start and on the network. These three changes make that cost visible; none changes how an appliance is reached or shown, and nothing needs setting again.

@@ -533,6 +533,9 @@ export class SamsungLocalPlatform {
     // What each saved accessory holds before it is built: a part gone after the build was turned off.
     const partsOf = (accessory) => new Set(accessory.services.map((s) => `${s.UUID}:${s.subtype ?? ''}`));
     const before = new Map([...this.cached].map(([uuid, accessory]) => [uuid, partsOf(accessory)]));
+    // The part each saved accessory starts with: an air conditioner whose climate part is put first is saved again.
+    const faceOf = (accessory) => { const f = accessory.services[1]; return f ? `${f.UUID}:${f.subtype ?? ''}` : ''; };
+    const faces = new Map([...this.cached].map(([uuid, accessory]) => [uuid, faceOf(accessory)]));
     const tvs = all.filter((e) => e.type === 'tv');
     entries = all.filter((e) => e.type !== 'tv');
     for (const entry of entries) {
@@ -545,6 +548,12 @@ export class SamsungLocalPlatform {
         const usable = known && (known.kind === 'airConditioner' || known.support === 'experimental');
         this.#attach(entry, entry.id, usable ? { identity: last.identity, resources: last.resources, port: entry.port ?? null, restored: true } : null);
       }
+    }
+    const refaced = [...faces].map(([uuid, face]) => [this.cached.get(uuid), face])
+      .filter(([accessory, face]) => accessory && this.registered.has(accessory.UUID) && faceOf(accessory) !== face).map(([accessory]) => accessory);
+    if (refaced.length) {
+      this.log.info(`${refaced.map((a) => `[${a.displayName}]`).join(' ')} the climate part is now the first part of the accessory, so the Home app draws it as an air conditioner.`);
+      this.#homeKit(refaced);
     }
     this.#sweepMatter(); // also when nothing is shown over Matter any more
     for (const entry of tvs) {

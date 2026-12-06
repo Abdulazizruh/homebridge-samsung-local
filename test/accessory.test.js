@@ -826,3 +826,32 @@ test('temperature step: what is sent is a value the unit takes', async () => {
   const sent = fahrenheit.link.sent.at(-1).body.temperature;
   assert.ok(Number.isInteger(sent) && sent >= 60 && sent <= 86, `a whole degree Fahrenheit in range, not ${sent}`);
 });
+
+test('the climate part is the first part of the accessory, also on one kept from the thermostat style', () => {
+  const S = (x) => x.api.hap.Service;
+  const order = (accessory) => accessory.services.map((s) => s.subtype ?? 'info');
+  // A new accessory: built with the climate part first.
+  const fresh = cooler();
+  assert.equal(fresh.accessory.services[0].UUID, S(fresh).AccessoryInformation.UUID);
+  assert.equal(order(fresh.accessory)[1], 'sl-heaterCooler');
+
+  // One from before the air-conditioner style: its thermostat goes and the new part came last, after the fan.
+  const old = cooler({ style: 'thermostat' });
+  assert.equal(order(old.accessory)[1], 'sl-thermostat');
+  const fan = old.accessory.getServiceById(S(old).Fanv2, 'sl-fan');
+  const values = { name: fan.getCharacteristic(old.C.Name).value };
+  const before = order(old.accessory).filter((k) => k !== 'sl-thermostat');
+  const again = old.make('heaterCooler');
+  const after = order(old.accessory);
+  assert.equal(after[1], 'sl-heaterCooler', 'first after the information');
+  assert.equal(old.accessory.getService(S(old).Thermostat), undefined);
+  assert.ok(again.services.get('heaterCooler').isPrimaryService);
+  // Nothing else moved, and the parts are the same objects with their values.
+  assert.deepEqual(after.filter((k) => k !== 'sl-heaterCooler'), before);
+  assert.equal(old.accessory.getServiceById(S(old).Fanv2, 'sl-fan'), fan);
+  assert.equal(fan.getCharacteristic(old.C.Name).value, values.name);
+
+  // Built again with nothing to move: the order stays exactly as it is.
+  old.make('heaterCooler');
+  assert.deepEqual(order(old.accessory), after);
+});

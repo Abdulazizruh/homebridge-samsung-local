@@ -1,6 +1,7 @@
 import { awayText, failureText } from '../deviceLink.js';
 import { acCommand, buildAcModel, expectedAfter, intendedState } from '../capabilities/ac.js';
 import { eveCharacteristics } from './eve.js';
+import { mainFirst } from './primary.js';
 
 /** Which optional services appear by default. Each can be changed per device. */
 export const DEFAULT_FEATURES = Object.freeze({
@@ -583,6 +584,8 @@ export class AcAccessory {
       .setCharacteristic(Characteristic.FirmwareRevision, /^\d+(\.\d+){0,2}$/.test(this.model.firmware ?? '') ? this.model.firmware : '0.0.0');
 
     this.#buildMain();
+    // The climate part is the face of the accessory: first among its parts, as on a new accessory.
+    mainFirst(this.accessory, this.services.get('heaterCooler') ?? this.services.get('thermostat'));
     this.#buildFan(Boolean(s.fan) && f.fan);
 
     // Dry and Fan Only have no HomeKit thermostat state, so they are switches.
