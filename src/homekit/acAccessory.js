@@ -168,6 +168,58 @@ export class AcAccessory {
     };
   }
 
+  /**
+   * Whether the Home app draws this accessory by another part. It was seen to take the part with
+   * the lowest number, not the one marked primary; the numbers are given by Homebridge when a part
+   * is first made and kept from then on. An air conditioner whose climate part was made after its
+   * fan (the air-conditioner style chosen later) shows as a fan, or as a switch without the fan.
+   * Known only once the bridge has numbered the parts.
+   */
+  get drawnByAnotherPart() {
+    const main = this.services.get('heaterCooler') ?? this.services.get('thermostat');
+    return Boolean(main?.iid) && this.accessory.services.some((s) => s !== main && s.subtype && s.iid && s.iid < main.iid);
+  }
+
+  /**
+   * Puts that right, as taking every part away and back in the options does: the other parts are
+   * taken out, the bridge forgets their numbers (it does so a second after a change), and they are
+   * made again with new numbers, all after the climate part's. The Home app then has the same
+   * parts as new ones: a name typed there for one of them, and an automation using one, are gone.
+   * The climate part, with the accessory's room and name, is not touched.
+   */
+  async climateFirst(waitMs = 2500) {
+    const main = this.services.get('heaterCooler') ?? this.services.get('thermostat');
+    if (!main || !this.model || this.renumbering || !this.drawnByAnotherPart) {
+      return [];
+    }
+    this.renumbering = true;
+    try {
+      const { Service } = this.hap;
+      const others = this.accessory.services.filter((s) => s !== main && s.UUID !== Service.AccessoryInformation.UUID);
+      const names = others.map((s) => s.displayName);
+      for (const service of others) {
+        this.accessory.removeService(service);
+      }
+      for (const [key, service] of [...this.services]) {
+        if (service !== main) {
+          this.services.delete(key);
+        }
+      }
+      // The names this plugin gave are given again; a part made anew has no typed name to keep.
+      for (const key of Object.keys(this.context.appliedNames ?? {})) {
+        if (this.services.get(key) !== main) {
+          delete this.context.appliedNames[key];
+        }
+      }
+      await new Promise((resolve) => { setTimeout(resolve, waitMs); });
+      this.#buildServices();
+      this.#push();
+      return names;
+    } finally {
+      this.renumbering = false;
+    }
+  }
+
   // ----------------------------------------------------------------- state
 
   get online() {

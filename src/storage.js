@@ -37,6 +37,8 @@ export function pluginPaths(homebridgeStoragePath) {
     applied: path.join(root, 'applied.json'),
     // Written by the settings page's "Refresh the Home app" button; the running bridge watches it.
     homeRefresh: path.join(root, 'home-refresh.json'),
+    // Written by the settings page: put the climate part of the air conditioners first again.
+    climateFirst: path.join(root, 'climate-first.json'),
   };
 }
 

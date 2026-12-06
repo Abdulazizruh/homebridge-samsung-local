@@ -243,6 +243,11 @@
     <div class="sl-home-refresh">
       <strong class="d-block" data-t="homeRefreshTitle"></strong>
       <div class="sl-muted mt-1" data-t="homeRefreshNote" data-full></div>
+      <div class="sl-info mt-2" id="sl-climate-first" hidden>
+        <strong class="d-block" data-t="climateFirstTitle"></strong>
+        <div class="mt-1" id="sl-climate-first-who"></div>
+        <ul class="mt-1 mb-0" id="sl-climate-first-note"></ul>
+      </div>
       <button type="button" class="btn btn-sm btn-outline-primary mt-2" id="sl-home-refresh" data-t="homeRefresh"></button>
       <div class="sl-muted mt-1" id="sl-home-refresh-msg" role="status" hidden></div>
     </div>
@@ -371,6 +376,9 @@
       viaNote_matter: 'Every appliance leaves HomeKit and is shown over Matter alone. In Apple Home it comes back as a new accessory once the Matter bridge is linked: its room, scenes and automations are set again. A TV\'s own tile stays in HomeKit.',
       viaGuide: [['Apple Home only', '<b>HomeKit</b>, as now'], ['Apple Home with Google or Alexa', '<b>HomeKit and Matter</b>: Apple Home stays on HomeKit, and the Matter bridge is linked to the other system'], ['Google, Alexa or SmartThings only', '<b>Matter alone</b>'], ['Several systems over Matter, Apple Home among them', '<b>Matter alone</b>, then the bridge is shared from one system to the next']],
       foldMatterOff: 'not switched on for this bridge',
+      climateFirstTitle: 'Air conditioners shown as a fan or a switch', climateFirstWho: (names) => `Apple Home draws these by another of their parts: ${names}.`,
+      climateFirstNote: ['Why: Apple Home draws an accessory by its lowest-numbered part, and on these the air conditioner part was made after the others.', 'The button below then also makes their other parts (fan, switches, sensors) anew, so the air conditioner part is the first.', 'What stays: the air conditioner itself, its room and its name.', 'What goes, for these air conditioners only: a name you typed in Apple Home for one of those other parts, and automations that use one. They are set again in Apple Home.'],
+      climateFirstDone: 'Done in a few seconds. Close Apple Home and open it again to see the air conditioners.',
       matterIdle: 'Matter is on for this bridge, but no appliance is shown through it, so its Matter side runs for nothing and adds load at every start. Either choose "HomeKit and Matter" or "Matter" below, or switch Matter off for this bridge in Homebridge (Child Bridge Settings).',
       matterBind: 'Homebridge is not told which network interface to use, so the Matter side of every bridge announces itself on all of them, the internal ones included. In Homebridge: Settings, Network, "Network Interfaces": choose the one your home network is on, save and restart. This is a Homebridge setting, for all plugins.',
       stabBridge: 'The bridge', stabStarts: 'starts', stabMatterNow: 'Matter now', stabMatterStarts: 'starts with Matter on', stabOn: 'on', stabOff: 'off', stabShown: 'appliances shown through Matter',
@@ -583,6 +591,9 @@
       viaNote_matter: 'كل جهاز يخرج من HomeKit ويُعرض عبر Matter فقط. في تطبيق المنزل يعود كجهاز جديد بعد ربط جسر Matter، فتُضبط غرفته ومشاهده وأتمتته من جديد. وبطاقة التلفزيون الخاصة تبقى في HomeKit.',
       viaGuide: [['تطبيق المنزل فقط', '<b>HomeKit</b>، كما الآن'], ['تطبيق المنزل مع Google أو Alexa', '<b>HomeKit و Matter</b>: يبقى تطبيق المنزل على HomeKit، ويُربط جسر Matter بالنظام الآخر'], ['Google أو Alexa أو SmartThings فقط', '<b>Matter فقط</b>'], ['أكثر من نظام عبر Matter، ومنها تطبيق المنزل', '<b>Matter فقط</b>، ثم يُشارَك الجسر من نظام إلى آخر']],
       foldMatterOff: 'غير مفعّل لهذا الجسر',
+      climateFirstTitle: 'مكيفات تظهر على شكل مروحة أو مفتاح', climateFirstWho: (names) => `يرسم Apple Home هذه المكيفات بجزء آخر من أجزائها: ${names}.`,
+      climateFirstNote: ['السبب: يرسم Apple Home الملحق بجزئه صاحب أصغر رقم، وفي هذه المكيفات أُنشئ جزء المكيف بعد بقية الأجزاء.', 'الزر أدناه ينشئ معها أجزاءها الأخرى (المروحة والمفاتيح والحساسات) من جديد، فيصير جزء المكيف أولها.', 'ما يبقى: المكيف نفسه وغرفته واسمه.', 'ما يذهب، لهذه المكيفات فقط: اسم كتبته في Apple Home لأحد تلك الأجزاء، والأتمتة التي تستعمل أحدها. تُضبط من جديد في Apple Home.'],
+      climateFirstDone: 'يتم خلال ثوانٍ. أغلق Apple Home وافتحه من جديد لترى المكيفات.',
       matterIdle: 'Matter مفعّل لهذا الجسر، لكن لا يوجد جهاز معروض عبره، فجانب Matter يعمل بلا فائدة ويزيد الحمل عند كل بدء. اختر «HomeKit و Matter» أو «Matter» أدناه، أو أغلق Matter عن هذا الجسر في Homebridge ‏(Child Bridge Settings).',
       matterBind: 'لم تُحدَّد في Homebridge واجهة الشبكة المستعملة، فيعلن جانب Matter لكل جسر عن نفسه على كل الواجهات ومنها الداخلية. في Homebridge: Settings، ثم Network، ثم «Network Interfaces»: اختر واجهة شبكة منزلك، واحفظ وأعد التشغيل. هذا إعداد في Homebridge لكل الإضافات.',
       stabBridge: 'الجسر', stabStarts: 'مرات البدء', stabMatterNow: 'Matter الآن', stabMatterStarts: 'مرات البدء و Matter مفعّل', stabOn: 'مفعّل', stabOff: 'غير مفعّل', stabShown: 'الأجهزة المعروضة عبر Matter',
@@ -2374,14 +2385,27 @@
       '| TV | Model | Days | Openings | At the first choice | After a short wait | After the phone left and came back | Did not open | First connection to ready, average | Slowest | Plugin\'s part | First press reached the TV, average | Slowest | First presses that did not reach it |',
       '|---|---|---|---|---|---|---|---|---|---|---|---|---|---|', ...rows, ''];
   }
+  /** Shown only while the running bridge reports air conditioners Apple Home draws by another part. */
+  function climateFirstCard() {
+    const names = Array.isArray(status.drawnWrong) ? status.drawnWrong : [];
+    $('sl-climate-first').hidden = !names.length;
+    if (names.length) {
+      $('sl-climate-first-who').textContent = t('climateFirstWho')(names.join(' · '));
+      $('sl-climate-first-note').innerHTML = t('climateFirstNote').map((line) => `<li>${esc(line)}</li>`).join('');
+    }
+  }
   // The running bridge watches the file this writes and has the Home app read every accessory again.
   $('sl-home-refresh').addEventListener('click', async () => {
     const btn = $('sl-home-refresh');
     const msg = $('sl-home-refresh-msg');
     btn.disabled = true;
     try {
+      // The same button puts right the air conditioners listed above it, when there are any.
+      const fix = Array.isArray(status.drawnWrong) && status.drawnWrong.length > 0;
       const r = await homebridge.request('/refresh-home');
-      msg.textContent = t(r?.running ? 'homeRefreshDone' : 'homeRefreshOff');
+      if (fix && r?.running) { await homebridge.request('/climate-first'); }
+      msg.textContent = t(!r?.running ? 'homeRefreshOff' : fix ? 'climateFirstDone' : 'homeRefreshDone');
+      if (fix && r?.running) { status.drawnWrong = []; climateFirstCard(); }
     } catch (err) {
       msg.textContent = errorText(err);
     } finally {
@@ -2473,6 +2497,7 @@
     $('sl-matter-off').hidden = Boolean(status.matter);
     $('sl-matter-on').hidden = !status.matter;
     matterNotices();
+    climateFirstCard();
     $('sl-via').innerHTML = ['homekit', 'both', 'matter'].map((v) => `<option value="${v}" ${v === viaNow ? 'selected' : ''}>${t(`via_${v}`)}</option>`).join('');
     $('sl-via-note').textContent = t(`viaNote_${viaNow}`);
     $('sl-matter-more').innerHTML = t('matterMore').map((step) => (Array.isArray(step)

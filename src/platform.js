@@ -305,6 +305,46 @@ export class SamsungLocalPlatform {
     this.unwatchHomeRefresh = () => fs.unwatchFile(file, onChange);
   }
 
+  /** The air conditioners the Home app draws by another part than their climate part, by name. */
+  #drawnWrong() {
+    return [...this.devices].filter(([, d]) => d.handler instanceof AcAccessory && this.registered.has(d.accessory.UUID) && d.handler.drawnByAnotherPart);
+  }
+
+  /** "Refresh the Home app" on the settings page also writes this file when such air conditioners are listed. */
+  #watchClimateFirst() {
+    const file = this.paths.climateFirst;
+    const onChange = (now, before) => {
+      if (now.mtimeMs && now.mtimeMs !== before.mtimeMs) {
+        this.climateFirst().catch((err) => this.log.warn(`Putting the climate part first failed: ${err.message}`));
+      }
+    };
+    fs.watchFile(file, { interval: SamsungLocalPlatform.configWatchMs, persistent: false }, onChange);
+    this.unwatchClimateFirst = () => fs.unwatchFile(file, onChange);
+  }
+
+  /**
+   * For every air conditioner the Home app draws as a fan or a switch: its other parts are made
+   * anew, so the climate part is the lowest-numbered one. Asked for by the owner, never by itself:
+   * what the Home app holds about those other parts (a typed name, an automation) goes with it.
+   */
+  async climateFirst() {
+    const wrong = this.#drawnWrong();
+    if (!wrong.length || this.stopping) {
+      return 0;
+    }
+    await Promise.all(wrong.map(async ([deviceId, device]) => {
+      const parts = await device.handler.climateFirst(this.overrides.climateFirstMs);
+      if (this.stopping) {
+        return;
+      }
+      this.#homeKit([device.accessory], this.#via(device.entry) !== 'matter');
+      this.#showMatter(deviceId); // the same parts over Matter
+      this.log.info(`[${device.entry.name ?? deviceId}] its ${parts.length} other parts were made anew, so the Home app draws it as an air conditioner. Close the Home app and open it again if the tile still shows the old picture.`);
+    }));
+    setTimeout(() => this.beatNow?.(), 1500).unref?.(); // the page stops listing them once the bridge has numbered the new parts
+    return wrong.length;
+  }
+
   /**
    * Gives a kept accessory the appliance's present name, also in its information, which is what
    * the Home app lists when the bridge is added. Homebridge's own rename leaves that as it was
@@ -542,13 +582,27 @@ export class SamsungLocalPlatform {
     if (this.matterSide && this.matterShown === 0) {
       this.log.warn('Matter is on for this bridge, but no appliance is shown through it, so its Matter side runs for nothing. Either choose Matter for the appliances (plugin settings, Matter), or switch Matter off for this bridge in Homebridge (Child Bridge Settings).');
     }
-    const beat = () => { if (!this.stopping) { try { writeJson(this.paths.running, { at: Date.now(), pid: process.pid, liveOptions: true, matter: Boolean(this.matterSide), matterShown: shownNow() }); } catch { /* best effort */ } } };
+    // Said once in a run, when the bridge has numbered the parts: which air conditioners the Home app draws by another part.
+    const sayDrawn = () => {
+      const wrong = this.saidDrawn ? [] : this.#drawnWrong();
+      if (wrong.length) {
+        this.saidDrawn = true;
+        this.log.warn(`${wrong.map(([id, d]) => `[${d.entry.name ?? id}]`).join(' ')} Apple Home draws ${wrong.length === 1 ? 'this air conditioner' : 'these air conditioners'} as a fan or a switch: the climate part was made after the other parts. "Refresh the Home app" in the plugin settings (under Stability) puts it right, and says what that changes.`);
+      }
+    };
+    const beat = () => { if (!this.stopping) { try { writeJson(this.paths.running, { at: Date.now(), pid: process.pid, liveOptions: true, matter: Boolean(this.matterSide), matterShown: shownNow(), drawnWrong: this.#drawnWrong().map(([id, d]) => d.entry.name ?? id) }); } catch { /* best effort */ } sayDrawn(); } };
     beat();
+    this.beatNow = beat;
     const heart = setInterval(beat, HEARTBEAT_MS);
+    // Once more shortly after the start: by then the bridge has numbered the parts, which is what the page shows from.
+    const early = setTimeout(() => { this.retryTimers.delete(early); beat(); }, this.overrides.earlyBeatMs ?? 20_000);
+    early.unref?.();
+    this.retryTimers.add(early);
     heart.unref?.();
     this.retryTimers.add(heart);
     this.#watchConfig();
     this.#watchHomeRefresh();
+    this.#watchClimateFirst();
     let entries = this.entries();
     try {
       rememberNames(this.paths.names, entries); // so an appliance removed later comes back with its name
@@ -1191,6 +1245,7 @@ export class SamsungLocalPlatform {
     this.stopping = true;
     this.unwatchConfig?.();
     this.unwatchHomeRefresh?.();
+    this.unwatchClimateFirst?.();
     for (const timer of this.retryTimers) {
       clearTimeout(timer);
     }

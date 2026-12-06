@@ -48,6 +48,14 @@ class UiServer extends HomebridgePluginUiServer {
       writeJson(this.paths.homeRefresh, { at: Date.now() });
       return { running: true };
     });
+    this.onRequest('/climate-first', () => {
+      // The running bridge watches this file and makes the other parts of those air conditioners anew.
+      if (!bridgeRunning(this.paths)) {
+        return { running: false };
+      }
+      writeJson(this.paths.climateFirst, { at: Date.now() });
+      return { running: true };
+    });
     // Optional, one time: names and rooms from SmartThings, read with a token that is never stored.
     this.onRequest('/smartthings-import', async (payload) => {
       try {
@@ -184,6 +192,8 @@ class UiServer extends HomebridgePluginUiServer {
       // Whether Homebridge is told which network interface to use (bridge.bind): without it the Matter
       // side of every bridge announces itself on all of them. null: the config file could not be read.
       matterBind: this.bindSet(),
+      // Air conditioners the Home app draws by another part than their climate part (from the running bridge).
+      drawnWrong: bridgeRunning(this.paths) ? (readJson(this.paths.running)?.drawnWrong ?? []) : [],
       // What the bridge did with the last settings saved: { at, devices: { id: { added, removed } }, later }.
       applied: readJson(this.paths.applied),
       // Whether each TV allows this plugin: what it last answered, else whether a key from it is kept.

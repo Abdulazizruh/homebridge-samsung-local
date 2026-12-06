@@ -855,3 +855,51 @@ test('the climate part is the first part of the accessory, also on one kept from
   old.make('heaterCooler');
   assert.deepEqual(order(old.accessory), after);
 });
+
+test('an air conditioner drawn by another part: known from the numbers the bridge gives, and put right by making the other parts anew', async () => {
+  const { IdentifierCache } = await import('../node_modules/@homebridge/hap-nodejs/dist/lib/model/IdentifierCache.js');
+  // The bridge as Homebridge runs it: it numbers every part, keeps the numbers, and forgets those of parts that are gone.
+  const old = cooler({ style: 'thermostat' });
+  const bridge = new old.api.hap.Bridge('Bridge', old.api.hap.uuid.generate('bridge'));
+  bridge._identifierCache = new IdentifierCache('0E:00:00:00:00:01');
+  bridge._identifierCache.save = () => {};
+  bridge.addBridgedAccessory(old.accessory._associatedHAPAccessory);
+  const number = () => bridge._assignIDs(bridge._identifierCache);
+  const S = old.api.hap.Service;
+  const lowest = () => old.accessory.services.filter((s) => s.subtype).sort((a, b) => a.iid - b.iid)[0].subtype;
+
+  assert.equal(old.handler.drawnByAnotherPart, false, 'not known before the bridge has numbered the parts');
+  number();
+  assert.equal(lowest(), 'sl-thermostat');
+  assert.equal(old.handler.drawnByAnotherPart, false);
+
+  // The air-conditioner style chosen later: the climate part is new, numbered after every other part.
+  const now = old.make('heaterCooler');
+  number();
+  assert.equal(old.accessory.services[1].subtype, 'sl-heaterCooler', 'first in order (2.0.6)');
+  assert.notEqual(lowest(), 'sl-heaterCooler', 'and still not the lowest-numbered: what the Home app goes by');
+  assert.equal(now.drawnByAnotherPart, true);
+
+  // Put right. The bridge renumbers a second after the parts are taken out: here, in the middle of the wait.
+  const climate = old.accessory.getServiceById(S.HeaterCooler, 'sl-heaterCooler');
+  const climateNumber = climate.iid;
+  const before = old.accessory.services.filter((s) => s.subtype).map((s) => s.subtype).sort();
+  const fanNumber = old.accessory.getServiceById(S.Fanv2, 'sl-fan').iid;
+  const run = now.climateFirst(60);
+  await new Promise((r) => { setTimeout(r, 20); });
+  assert.deepEqual(old.accessory.services.filter((s) => s.subtype).map((s) => s.subtype), ['sl-heaterCooler'], 'only the climate part meanwhile');
+  number();
+  const made = await run;
+  number();
+  assert.ok(made.length >= 5);
+  assert.deepEqual(old.accessory.services.filter((s) => s.subtype).map((s) => s.subtype).sort(), before, 'the same parts as before');
+  assert.equal(old.accessory.getServiceById(S.HeaterCooler, 'sl-heaterCooler'), climate, 'the climate part is the same one');
+  assert.equal(climate.iid, climateNumber, 'with its number');
+  assert.ok(old.accessory.getServiceById(S.Fanv2, 'sl-fan').iid > climateNumber, 'the fan is numbered after it now');
+  assert.notEqual(old.accessory.getServiceById(S.Fanv2, 'sl-fan').iid, fanNumber);
+  assert.equal(lowest(), 'sl-heaterCooler');
+  assert.equal(now.drawnByAnotherPart, false);
+  assert.ok(climate.isPrimaryService);
+  // Nothing to do a second time.
+  assert.deepEqual(await now.climateFirst(10), []);
+});

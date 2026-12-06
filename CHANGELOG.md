@@ -2,6 +2,20 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 2.0.8
+
+- **An air conditioner that Apple Home shows as a fan or a switch can be put right from the settings.** Apple Home was found to draw an accessory by its lowest-numbered part, not by the one marked as the main one, and Homebridge numbers a part once, when it is first made. An air conditioner whose climate part was made after its fan (the air-conditioner style chosen later) therefore showed as a fan, or as a switch or a humidity sensor with the fan switched off in the options; putting that part first in order (2.0.6) did not change its number. The plugin now notices such air conditioners, says so once in the log, and lists them in the settings above "Refresh the Home app" (under Stability). That button then also makes their other parts anew, numbered after the climate part.
+  - It happens only when the button is pressed, never by itself, and needs no restart.
+  - What stays: the air conditioner itself, its room and its name.
+  - What goes: a name typed in Apple Home for one of the other parts (fan, switches, sensors), and automations that use one of them.
+
+**بالعربية**
+
+- **المكيف الذي يعرضه Apple Home على شكل مروحة أو مفتاح يُصلَح من الإعدادات.** تبيّن أن Apple Home يرسم الملحق بجزئه صاحب أصغر رقم، لا بالجزء المعلَّم رئيسًا، وأن Homebridge يرقّم الجزء مرة واحدة عند إنشائه. فالمكيف الذي أُنشئ جزء تكييفه بعد مروحته (عند اختيار «شكل المكيف» لاحقًا) كان يظهر مروحة، أو مفتاحًا أو حساس رطوبة إذا أُطفئت المروحة من الخيارات؛ ووضع ذلك الجزء أولًا في الترتيب (2.0.6) لم يغيّر رقمه. صارت الإضافة تلاحظ هذه المكيفات، وتذكرها مرة واحدة في السجل، وتعرضها في الإعدادات فوق زر «تحديث تطبيق المنزل» (تحت «الاستقرار»). وذلك الزر ينشئ معها أجزاءها الأخرى من جديد بأرقام بعد جزء التكييف.
+  - يحدث ذلك عند ضغط الزر فقط، لا تلقائيًا، وبلا إعادة تشغيل.
+  - ما يبقى: المكيف نفسه وغرفته واسمه.
+  - ما يذهب: اسم كُتب في Apple Home لأحد الأجزاء الأخرى (المروحة والمفاتيح والحساسات)، والأتمتة التي تستعمل أحدها.
+
 ## 2.0.7
 
 - **An appliance named after its accessory was made is listed under its name when the bridge is added.** The Home app lists each accessory by the name in its information, and that stayed as it was when the accessory was made: an air conditioner added before a name was typed was listed by its model ("TP1X_DA-AC-RAC-…"), and a renamed appliance by its old name. The accessory now carries the appliance's present name there too. Names of tiles, and names typed in the Home app, are not touched; in a home where the bridge is already added, the Home app keeps the names it has.
