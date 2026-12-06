@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { describeDevice } from '../src/capabilities/index.js';
-import { SamsungLocalPlatform, startSettleMs } from '../src/platform.js';
+import { SamsungLocalPlatform } from '../src/platform.js';
 import { HelperClient } from '../src/runtime/helperClient.js';
 import { PLATFORM_NAME, PLUGIN_NAME, STORAGE_DIR_NAME, UUID_NAMESPACE } from '../src/settings.js';
 import { listSnapshots, pluginPaths, wipePluginData } from '../src/storage.js';
@@ -1565,9 +1565,4 @@ test('the settings page button: the file it writes has the running bridge ask th
   await new Promise((r) => setTimeout(r, 50));
   fs.writeFileSync(pluginPaths(storage).homeRefresh, JSON.stringify({ at: Date.now() }));
   await waitFor(() => asked('asked from the settings page'), 3000);
-});
-
-test('with Matter on for the bridge, the appliances are connected later after the start', () => {
-  assert.equal(startSettleMs(false), 5000, 'HomeKit alone: as before');
-  assert.equal(startSettleMs(true), 20_000, 'Matter on: after its side is up');
 });

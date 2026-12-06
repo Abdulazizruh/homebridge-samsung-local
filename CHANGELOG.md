@@ -2,6 +2,14 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 2.0.4
+
+- **The appliances are connected 5 seconds after the bridge has started again, with Matter on or off.** The 20-second wait of 2.0.3 was tried on a full restart and did not help: one air conditioner still missed its first connection, and the breaks seen go on while the bridge runs, so their cause is not the timing of the start. Nothing needs setting again.
+
+**بالعربية**
+
+- **عادت الإضافة تتصل بالأجهزة بعد 5 ثوانٍ من بدء الجسر، سواء كان Matter مفعّلًا أم لا.** جُرّب انتظار العشرين ثانية الذي أتى به 2.0.3 في إعادة تشغيل كاملة ولم ينفع: بقي مكيف يفوّت اتصاله الأول، والانقطاعات المرصودة تستمر والجسر يعمل، فسببها ليس توقيت البدء. لا تحتاج إعادة ضبط شيء.
+
 ## 2.0.3
 
 - **Where Matter is on for the bridge, the appliances are connected 20 seconds after the bridge has started** (5 seconds before, and still 5 where Matter is off). In those first seconds Homebridge brings the bridge's Matter side up, and the first connection to an appliance was seen to fail then and to come back only after one to four minutes. The log says so in one line at start. Until an appliance is connected, Apple Home can show it as not responding, as before; that now lasts 15 seconds longer after a start. Nothing needs setting again.
