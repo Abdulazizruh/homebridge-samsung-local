@@ -2525,7 +2525,9 @@
   /** In the Matter card: Matter on with nothing shown through it, and Homebridge left to use every network interface. */
   function matterNotices() {
     const pick = (v) => (['homekit', 'both', 'matter'].includes(v) ? v : null);
-    const shown = (config.devices ?? []).filter((d) => (pick(d?.via) ?? pick(config.via) ?? 'homekit') !== 'homekit').length;
+    // Counted as the bridge counts them: the appliances that are configured and not switched off.
+    const shown = (config.devices ?? []).filter((d) => d && typeof d.host === 'string' && d.host.trim() && d.enabled !== false
+      && (pick(d.via) ?? pick(config.via) ?? 'homekit') !== 'homekit').length;
     $('sl-matter-idle').hidden = !(status.matter && shown === 0);
     $('sl-matter-bind').hidden = !(status.matter && status.matterBind === false);
   }

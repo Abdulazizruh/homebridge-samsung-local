@@ -305,6 +305,27 @@ export class SamsungLocalPlatform {
     this.unwatchHomeRefresh = () => fs.unwatchFile(file, onChange);
   }
 
+  /**
+   * Gives a kept accessory the appliance's present name, also in its information, which is what
+   * the Home app lists when the bridge is added. Homebridge's own rename leaves that as it was
+   * when the accessory was made: an appliance named later kept its model as its name there. The
+   * names of the tiles, and any name typed in the Home app, are not touched.
+   */
+  #rename(accessory, name) {
+    if (!accessory || !name) {
+      return;
+    }
+    if (accessory.displayName !== name) {
+      accessory.updateDisplayName?.(name);
+      accessory.displayName = name;
+    }
+    const { Service, Characteristic } = this.api.hap;
+    const info = accessory.getService(Service.AccessoryInformation);
+    if (info && info.getCharacteristic(Characteristic.Name).value !== name) {
+      info.setCharacteristic(Characteristic.Name, name);
+    }
+  }
+
   /** Homebridge hands back accessories from its cache before launch. */
   configureAccessory(accessory) {
     this.cached.set(accessory.UUID, accessory);
@@ -440,11 +461,17 @@ export class SamsungLocalPlatform {
    * The choice of an appliance changed while the bridge runs: its accessories enter or leave
    * HomeKit, and it is shown over Matter or taken off, without a restart.
    */
+  /** How many configured appliances are shown through Matter now, by their present choice. */
+  #matterShown() {
+    return this.matterSide ? this.entries().filter((e) => this.#via(this.devices.get(e.id)?.entry ?? e) !== 'homekit').length : 0;
+  }
+
   #applyVia(deviceId, before) {
     const device = this.devices.get(deviceId);
     const now = this.#via(device.entry);
     const moved = this.#homeKit(this.#accessoriesOf(deviceId), now !== 'matter');
     this.#showMatter(deviceId);
+    this.drops.shown(this.#matterShown()); // the day's figures follow a choice made while the bridge runs
     const text = { homekit: 'HomeKit', both: 'HomeKit and Matter', matter: 'Matter alone' };
     this.log.info(`[${device.accessory.displayName}] now shown through ${text[now]}${before && before !== now ? ` (was ${text[before]})` : ''}.`);
     if (moved.removed) {
@@ -509,7 +536,7 @@ export class SamsungLocalPlatform {
     // liveOptions: this bridge applies air conditioner options saved in the settings without a restart.
     // Matter switched on for the bridge with nothing shown through it only costs: Homebridge runs
     // the bridge's Matter side all the same. Said once at each start, and counted for the day.
-    const shownNow = () => (this.matterSide ? this.entries().filter((e) => this.#via(e) !== 'homekit').length : 0);
+    const shownNow = () => this.#matterShown();
     this.matterShown = shownNow();
     this.drops.started({ matter: Boolean(this.matterSide), shown: this.matterShown });
     if (this.matterSide && this.matterShown === 0) {
@@ -550,7 +577,9 @@ export class SamsungLocalPlatform {
       }
     }
     const refaced = [...faces].map(([uuid, face]) => [this.cached.get(uuid), face])
-      .filter(([accessory, face]) => accessory && this.registered.has(accessory.UUID) && faceOf(accessory) !== face).map(([accessory]) => accessory);
+      // Only an air conditioner whose climate part moved up: a first part gone with its option is not this.
+      .filter(([accessory, face]) => accessory && this.registered.has(accessory.UUID) && faceOf(accessory) !== face
+        && /:sl-(heaterCooler|thermostat)$/.test(faceOf(accessory)) && !/:sl-(heaterCooler|thermostat)$/.test(face)).map(([accessory]) => accessory);
     if (refaced.length) {
       this.log.info(`${refaced.map((a) => `[${a.displayName}]`).join(' ')} the climate part is now the first part of the accessory, so the Home app draws it as an air conditioner.`);
       this.#homeKit(refaced);
@@ -852,9 +881,8 @@ export class SamsungLocalPlatform {
       fresh = !switchAccessory;
       if (fresh) {
         switchAccessory = new this.api.platformAccessory(name, uuid, this.api.hap.Categories.SWITCH);
-      } else if (switchAccessory.displayName !== name) {
-        switchAccessory.updateDisplayName?.(name);
-        switchAccessory.displayName = name;
+      } else {
+        this.#rename(switchAccessory, name);
       }
       mark(switchAccessory);
     }
@@ -1004,9 +1032,8 @@ export class SamsungLocalPlatform {
       accessory = new this.api.platformAccessory(name, uuid, category);
       fresh = true;
     }
-    if (!fresh && accessory.displayName !== name) {
-      accessory.updateDisplayName?.(name);
-      accessory.displayName = name;
+    if (!fresh) {
+      this.#rename(accessory, name);
     }
     accessory.context.deviceId = deviceId;
     accessory.context.kind = kind;

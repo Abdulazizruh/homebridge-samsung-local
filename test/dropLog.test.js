@@ -153,3 +153,18 @@ test('figures from before the bridge was counted give no bridge line', () => {
   assert.deepEqual(log.report(), ['[AC] last 24 hours: no connection losses.']);
   assert.equal(log.snapshot().days[0].bridge, undefined);
 });
+
+test('a choice made while the bridge runs changes how many appliances the day says are shown through Matter', () => {
+  let now = 0;
+  const log = new DropLog({ now: () => now });
+  log.started({ matter: true, shown: 0 });
+  log.shown(2);
+  assert.equal(log.snapshot().days.at(-1).bridge.shown, 2);
+  now = 24 * H;
+  assert.deepEqual(log.report(), ['bridge: last 24 hours: started 1 time; Matter for this bridge: on, 2 appliances shown through it.']);
+  // With Matter off for the bridge there is nothing to count.
+  const off = new DropLog({ now: () => now });
+  off.started({ matter: false });
+  off.shown(3);
+  assert.equal(off.snapshot().days.at(-1).bridge.shown, 0);
+});

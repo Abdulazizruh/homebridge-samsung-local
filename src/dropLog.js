@@ -248,6 +248,15 @@ export class DropLog {
     this.#save(this.#state);
   }
 
+  /** How many appliances are shown through Matter changed while the bridge runs. */
+  shown(count) {
+    const b = this.#state.bridge;
+    if (b?.matter && b.shown !== count) {
+      b.shown = count;
+      this.#save(this.#state);
+    }
+  }
+
   /** Forget appliances that are no longer configured. */
   keepOnly(names) {
     for (const name of Object.keys(this.#state.devices)) {

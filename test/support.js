@@ -25,7 +25,8 @@ export function makeApi(storagePath = tmpDir()) {
   api.unregistered = [];
   api.registerPlatformAccessories = (plugin, platform, list) => api.registered.push(...list.map((a) => ({ plugin, platform, accessory: a })));
   api.unregisterPlatformAccessories = (plugin, platform, list) => api.unregistered.push(...list);
-  api.updatePlatformAccessories = () => {};
+  api.updated = [];
+  api.updatePlatformAccessories = (list) => { api.updated.push(list); };
   api.external = [];
   api.publishExternalAccessories = (plugin, list) => api.external.push(...list);
   return api;

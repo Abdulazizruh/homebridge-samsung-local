@@ -2,6 +2,20 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 2.0.7
+
+- **An appliance named after its accessory was made is listed under its name when the bridge is added.** The Home app lists each accessory by the name in its information, and that stayed as it was when the accessory was made: an air conditioner added before a name was typed was listed by its model ("TP1X_DA-AC-RAC-…"), and a renamed appliance by its old name. The accessory now carries the appliance's present name there too. Names of tiles, and names typed in the Home app, are not touched; in a home where the bridge is already added, the Home app keeps the names it has.
+- **No false warning when the bridge is restarted a moment after it started.** An appliance still being shown over Matter at that moment was reported as "could not be shown over Matter". Nothing had failed, and nothing is said now.
+- **The day's figures follow a Matter choice made while the bridge runs:** the number of appliances shown through Matter is the present one, not the one at the start.
+- The line saying an air conditioner's climate part was put first (2.0.6) is written for that case only.
+
+**بالعربية**
+
+- **الجهاز الذي سُمّي بعد إنشاء ملحقه يظهر باسمه عند إضافة الجسر.** يعرض تطبيق المنزل كل ملحق بالاسم المسجّل في معلوماته، وكان ذلك الاسم يبقى كما كان عند إنشاء الملحق: مكيف أُضيف قبل كتابة اسمه كان يظهر باسم موديله («TP1X_DA-AC-RAC-…»)، والجهاز الذي غُيّر اسمه يظهر باسمه القديم. صار الملحق يحمل اسم الجهاز الحالي هناك أيضًا. أسماء البطاقات والأسماء المكتوبة في تطبيق المنزل لا تُمسّ؛ وفي المنزل الذي أُضيف إليه الجسر من قبل يحتفظ تطبيق المنزل بالأسماء التي عنده.
+- **لا يُكتب تحذير كاذب عند إعادة تشغيل الجسر لحظة بدئه.** الجهاز الذي كان يُعرض عبر Matter في تلك اللحظة كان يُذكر أنه «لم يُعرض عبر Matter». لم يفشل شيء، ولا يُكتب شيء الآن.
+- **أرقام اليوم تتبع اختيار Matter أثناء عمل الجسر:** عدد الأجهزة المعروضة عبر Matter هو العدد الحالي، لا عدد لحظة البدء.
+- السطر الذي يذكر أن جزء التكييف وُضع أولًا (2.0.6) يُكتب لتلك الحالة وحدها.
+
 ## 2.0.6
 
 - **An air conditioner kept from before the air-conditioner style is drawn as an air conditioner again, not as a fan.** On such an accessory the climate part had been added after the fan, and the Home app was seen to draw the accessory by its first part: a fan on the tile and in the list shown when the bridge is added, where an air conditioner added later showed its temperature. The climate part is now the first part of every air conditioner, as on a new one. Only the order changes: the parts, their names, rooms and automations stay as they are, and the log says once which accessories were put in order. If a tile still shows the fan afterwards, close the Home app and open it again.

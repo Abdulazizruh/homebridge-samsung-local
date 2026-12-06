@@ -1566,3 +1566,48 @@ test('the settings page button: the file it writes has the running bridge ask th
   fs.writeFileSync(pluginPaths(storage).homeRefresh, JSON.stringify({ at: Date.now() }));
   await waitFor(() => asked('asked from the settings page'), 3000);
 });
+
+test('an appliance named after its accessory was made: the accessory carries the name, also where the Home app lists it', async (t) => {
+  // Made before a name was typed: the accessory took the model as its name.
+  const first = await boot({ devices: [ac('10.0.0.5')], config: { devices: [{ host: '10.0.0.5' }] } });
+  await waitFor(() => first.api.registered.length === 1);
+  const kept = first.api.registered[0].accessory;
+  const { Service, Characteristic } = first.api.hap;
+  const listed = () => kept.getService(Service.AccessoryInformation).getCharacteristic(Characteristic.Name).value;
+  const model = listed();
+  assert.notEqual(model, 'Guest AC');
+  // A name typed on a tile in the Home app is the owner's and stays.
+  const tile = kept.getServiceById(Service.Thermostat, 'sl-thermostat');
+  tile.getCharacteristic(Characteristic.ConfiguredName).updateValue('AC');
+  await first.platform.stop();
+
+  const second = await boot({ storage: first.storage, devices: [ac('10.0.0.5')], config: { devices: [{ host: '10.0.0.5', id: DI, name: 'Guest AC' }] }, cached: [kept] });
+  t.after(() => second.platform.stop());
+  assert.equal(kept.displayName, 'Guest AC');
+  assert.equal(listed(), 'Guest AC', 'the name the Home app lists when the bridge is added');
+  assert.equal(tile.getCharacteristic(Characteristic.ConfiguredName).value, 'AC', 'the name typed in the Home app');
+});
+
+test('an air conditioner kept with its fan first is put in order at the start, said once, and not again', async (t) => {
+  const made = await boot({ devices: [ac('10.0.0.5')], config: { acStyle: 'heaterCooler', devices: [{ host: '10.0.0.5', name: 'Guest AC' }] } });
+  await waitFor(() => made.api.registered.length === 1);
+  const kept = made.api.registered[0].accessory;
+  await made.platform.stop();
+  // As Homebridge kept it from before the air-conditioner style: the climate part last.
+  const climate = kept.services.find((s) => s.subtype === 'sl-heaterCooler');
+  kept.services.splice(kept.services.indexOf(climate), 1);
+  kept.services.push(climate);
+  const said = () => quietLog.lines.filter(([, m]) => /climate part is now the first part/.test(m)).length;
+  const before = said();
+  const second = await boot({ storage: made.storage, devices: [ac('10.0.0.5')], config: { acStyle: 'heaterCooler', devices: [{ host: '10.0.0.5', id: DI, name: 'Guest AC' }] }, cached: [kept] });
+  try {
+    assert.equal(kept.services[1], climate);
+    assert.equal(said(), before + 1);
+    assert.ok(second.api.updated.some((list) => list.includes(kept)), 'saved again by Homebridge');
+  } finally {
+    await second.platform.stop();
+  }
+  const third = await boot({ storage: made.storage, devices: [ac('10.0.0.5')], config: { acStyle: 'heaterCooler', devices: [{ host: '10.0.0.5', id: DI, name: 'Guest AC' }] }, cached: [kept] });
+  t.after(() => third.platform.stop());
+  assert.equal(said(), before + 1, 'already in order: nothing said');
+});
