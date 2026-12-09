@@ -34,7 +34,7 @@ import ipaddress
 import re
 from concurrent.futures import ThreadPoolExecutor
 
-HELPER_VERSION = "0.1.10"
+HELPER_VERSION = "0.1.11"
 
 # The identity Samsung appliances of this generation grant local access to.
 # Published constant from SmartThings-Local's setup_cert.py (MIT).
@@ -50,6 +50,13 @@ READ_TIMEOUT_S = 10.0
 WRITE_TIMEOUT_S = 8.0
 CONNECT_TIMEOUT_S = 12.0
 BACKOFF_STEPS_S = (5, 10, 20, 40, 60)
+# An appliance that was answering and dropped usually comes back within a few
+# minutes. Seen on real units: outages of about three and a half minutes whose
+# last half minute was only the wait before the next try. For this long after
+# a drop the wait between tries is capped; after that the steps above apply.
+# An appliance that never answered since the start keeps the steps above.
+AFTER_DROP_WINDOW_S = 300.0
+AFTER_DROP_STEP_S = 10.0
 QUIET_RECONNECT_DELAY_S = 2.0
 # A short gap (a few lost packets) must not cost the session: a read that
 # times out is retried on the same session before any reconnect.
@@ -519,6 +526,15 @@ def probe(host, cred_dir, port=None):
     }
 
 
+def retry_step(failures, since_drop=None):
+    """Seconds to wait before the next reconnect. `since_drop` is how long ago a
+    working session dropped, or None if there was none (or the wrong appliance answered)."""
+    step = BACKOFF_STEPS_S[min(failures, len(BACKOFF_STEPS_S) - 1)]
+    if since_drop is not None and since_drop < AFTER_DROP_WINDOW_S:
+        step = min(step, AFTER_DROP_STEP_S)
+    return step
+
+
 # --------------------------------------------------------------------------
 # Finding an appliance again after its address changed
 # --------------------------------------------------------------------------
@@ -738,11 +754,13 @@ class DeviceWorker(threading.Thread):
         offline_rounds = 0
         was_online = False
         grace_until = None  # while set and in the future, reconnects are silent
+        dropped_at = None   # when a working session last dropped; None once it is back
         while not self._stopping.is_set():
             link = None
             quiet = False
             if was_online:
                 grace_until = time.monotonic() + OFFLINE_GRACE_S
+                dropped_at = time.monotonic()
             was_online = False
             started = time.monotonic()
             stage = "session"  # how far this attempt got, for the log
@@ -769,6 +787,7 @@ class DeviceWorker(threading.Thread):
                 self._reconnecting = False
                 was_online = True
                 grace_until = None
+                dropped_at = None
                 failures = 0
                 offline_rounds = 0
                 self.mac = arp_table().get(self.host) or self.mac
@@ -793,6 +812,7 @@ class DeviceWorker(threading.Thread):
                     info["why"] = why
                 if was_online:
                     grace_until = time.monotonic() + OFFLINE_GRACE_S
+                    dropped_at = time.monotonic()
                     was_online = False
                 quiet = (grace_until is not None and time.monotonic() < grace_until
                          and not info.get("fatal") and not self._stopping.is_set())
@@ -805,6 +825,7 @@ class DeviceWorker(threading.Thread):
                 if info.get("fatal"):
                     # Wrong appliance at this address: retry slowly, never spam it.
                     failures = len(BACKOFF_STEPS_S)
+                    dropped_at = None
                     offline_rounds = max(offline_rounds, RELOCATE_AFTER_ROUNDS)
             else:
                 quiet = False
@@ -825,7 +846,7 @@ class DeviceWorker(threading.Thread):
                 if self._sleep(QUIET_RECONNECT_DELAY_S):
                     break
                 continue
-            step = BACKOFF_STEPS_S[min(failures, len(BACKOFF_STEPS_S) - 1)]
+            step = retry_step(failures, None if dropped_at is None else time.monotonic() - dropped_at)
             failures += 1
             if self._sleep(step + random.uniform(0, step * 0.2)):
                 break

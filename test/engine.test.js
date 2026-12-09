@@ -97,6 +97,14 @@ test('engine choice: stable versions default to Python, the setting switches to 
   assert.deepEqual([spawn.engine, spawn.command, spawn.args], ['javascript', process.execPath, [JS_HELPER_SCRIPT]]);
 });
 
+test('after a drop the wait between tries is capped for five minutes; an appliance never seen keeps the long steps', async () => {
+  const { retryStep } = await import('../engine/bridge.mjs');
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map((n) => retryStep(n)), [5, 10, 20, 40, 60, 60]);
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map((n) => retryStep(n, 60)), [5, 10, 10, 10, 10, 10]);
+  assert.equal(retryStep(4, 299), 10);
+  assert.equal(retryStep(4, 300), 60);
+});
+
 test('appliances starting together take turns for the handshake, two at a time', async () => {
   const { oneOfFewHandshakes } = await import('../engine/bridge.mjs');
   let running = 0; let most = 0;

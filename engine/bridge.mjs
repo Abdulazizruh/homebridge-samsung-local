@@ -26,7 +26,7 @@ const { CoapSession } = require('./vendor/coap/session.js');
 const { decodeCbor, encodeCbor } = require('./vendor/ocf/cbor.js');
 const { mintClientCertificate, DEFAULT_CLIENT_UUID } = require('./vendor/auth/cert.js');
 
-export const HELPER_VERSION = 'js-0.1.6';
+export const HELPER_VERSION = 'js-0.1.7';
 const SUBSCRIBE_CONFIRM_MS = 3000;
 const SEND_RATE_PER_S = 25;
 const KNOWN_PORT_TIMEOUT_MS = 6000;
@@ -39,6 +39,18 @@ const READ_TIMEOUT_MS = 10_000;
 const WRITE_TIMEOUT_MS = 8000;
 const CONNECT_TIMEOUT_MS = 12_000;
 const BACKOFF_STEPS_S = [5, 10, 20, 40, 60];
+// An appliance that was answering and dropped usually comes back within a few minutes. Seen on
+// real units: outages of about three and a half minutes whose last half minute was only the wait
+// before the next try. For this long after a drop the wait between tries is capped; after that
+// the steps above apply. An appliance that never answered since the start keeps the steps above.
+const AFTER_DROP_WINDOW_S = 300;
+const AFTER_DROP_STEP_S = 10;
+
+/** Seconds to wait before the next reconnect; `sinceDropS` is null when no working session dropped. */
+export function retryStep(failures, sinceDropS = null) {
+  const step = BACKOFF_STEPS_S[Math.min(failures, BACKOFF_STEPS_S.length - 1)];
+  return sinceDropS !== null && sinceDropS < AFTER_DROP_WINDOW_S ? Math.min(step, AFTER_DROP_STEP_S) : step;
+}
 const QUIET_RECONNECT_DELAY_MS = 2000;
 const QUIET_RECONNECT_WAIT_MS = 12_000;
 // No reading right after a command. smartthings-local and LocalThings both
@@ -576,11 +588,13 @@ class DeviceWorker {
     let offlineRounds = 0;
     let wasOnline = false;
     let graceUntil = null;
+    let droppedAt = null; // when a working session last dropped; null once it is back
     while (!this.stopping) {
       let link = null;
       let quiet = false;
       if (wasOnline) {
         graceUntil = Date.now() + OFFLINE_GRACE_MS;
+        droppedAt = Date.now();
       }
       wasOnline = false;
       const started = Date.now();
@@ -607,6 +621,7 @@ class DeviceWorker {
         this.linkedWaiters.splice(0).forEach((r) => r());
         wasOnline = true;
         graceUntil = null;
+        droppedAt = null;
         failures = 0;
         offlineRounds = 0;
         this.mac = arpTable()[this.host] ?? this.mac;
@@ -633,6 +648,7 @@ class DeviceWorker {
         const info = { ...classify(err), stage, afterMs: Date.now() - started };
         if (wasOnline) {
           graceUntil = Date.now() + OFFLINE_GRACE_MS;
+          droppedAt = Date.now();
           wasOnline = false;
         }
         quiet = graceUntil !== null && Date.now() < graceUntil && !info.fatal && !this.stopping;
@@ -646,6 +662,7 @@ class DeviceWorker {
         }
         if (info.fatal) {
           failures = BACKOFF_STEPS_S.length;
+          droppedAt = null;
           offlineRounds = Math.max(offlineRounds, RELOCATE_AFTER_ROUNDS);
         }
       } finally {
@@ -665,7 +682,7 @@ class DeviceWorker {
         await this.#pause(QUIET_RECONNECT_DELAY_MS);
         continue;
       }
-      const step = BACKOFF_STEPS_S[Math.min(failures, BACKOFF_STEPS_S.length - 1)] * 1000;
+      const step = retryStep(failures, droppedAt === null ? null : (Date.now() - droppedAt) / 1000) * 1000;
       failures += 1;
       await this.#pause(step + Math.random() * step * 0.2);
     }

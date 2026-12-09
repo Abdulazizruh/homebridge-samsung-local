@@ -159,6 +159,53 @@ class Reconnect(unittest.TestCase):
         self.assertTrue(status[1]["error"]["stalled"])
         self.assertEqual(status[-1]["error"]["code"], "timeout")
 
+    def test_after_a_drop_the_wait_between_tries_is_capped_for_a_while(self):
+        # The steps as they are: 5, 10, 20, 40, 60.
+        self.assertEqual([bridge.retry_step(n) for n in range(6)], [5, 10, 20, 40, 60, 60])
+        # Within five minutes of a drop no wait is longer than ten seconds; after that the steps again.
+        self.assertEqual([bridge.retry_step(n, 60.0) for n in range(6)], [5, 10, 10, 10, 10, 10])
+        self.assertEqual(bridge.retry_step(4, 299.0), 10)
+        self.assertEqual(bridge.retry_step(4, 300.0), 60)
+
+    def test_a_dropped_appliance_is_tried_often_and_one_never_seen_is_not(self):
+        # Later steps are long, as in real use; only the cap after a drop is made short.
+        saved = (bridge.open_link, bridge.emit, bridge.ensure_credentials, bridge.QUIET_RECONNECT_DELAY_S,
+                 bridge.BACKOFF_STEPS_S, bridge.READ_RETRY_PAUSE_S, bridge.OFFLINE_GRACE_S, bridge.AFTER_DROP_STEP_S,
+                 bridge.locate)
+
+        def tries(links):
+            count = [0]
+
+            def open_link(host, port, cert, key, on_notification=None):
+                count[0] += 1
+                if not links:
+                    raise TimeoutError("session operation timed out")
+                return links.pop(0), []
+
+            worker = bridge.DeviceWorker("k", "10.0.0.5", None, "/nonexistent", "device-1", 2, False)
+            worker.poll_interval = 0.02
+            bridge.open_link, bridge.emit = open_link, lambda msg: None
+            worker.start()
+            time.sleep(0.8)
+            worker.stop()
+            worker.join(timeout=10)
+            self.assertFalse(worker.is_alive())
+            return count[0]
+
+        bridge.ensure_credentials = lambda cred_dir: ("cert", "key")
+        bridge.locate = lambda *args, **kwargs: None  # it has not moved: nothing to find elsewhere
+        bridge.QUIET_RECONNECT_DELAY_S, bridge.BACKOFF_STEPS_S = 0.01, (0.01, 0.01, 30.0)
+        bridge.READ_RETRY_PAUSE_S, bridge.OFFLINE_GRACE_S, bridge.AFTER_DROP_STEP_S = 0.01, 0.05, 0.01
+        try:
+            dropped = tries([FakeLink(reads=2)])   # answered, then dropped
+            never = tries([])                      # never answered since the start
+        finally:
+            (bridge.open_link, bridge.emit, bridge.ensure_credentials, bridge.QUIET_RECONNECT_DELAY_S,
+             bridge.BACKOFF_STEPS_S, bridge.READ_RETRY_PAUSE_S, bridge.OFFLINE_GRACE_S, bridge.AFTER_DROP_STEP_S,
+             bridge.locate) = saved
+        self.assertGreaterEqual(dropped, 12, "tried again and again after a drop: %d" % dropped)
+        self.assertLessEqual(never, 3, "the long steps still apply to an appliance never seen: %d" % never)
+
 
 class FollowAddress(unittest.TestCase):
     ARP = (

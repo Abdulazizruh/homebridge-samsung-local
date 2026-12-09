@@ -2,6 +2,22 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 2.0.9
+
+- **An appliance that drops comes back sooner.** After a drop, the waits between tries to reach the appliance grew to 40 and then 60 seconds. On real units, outages of about three and a half minutes were seen again and again, and the last half minute of each was only that wait. For five minutes after an appliance that was answering drops, no wait is now longer than 10 seconds; after that the earlier steps apply. Both engines.
+  - Nothing changes while an appliance answers: commands go on the open session as before.
+  - The 30 seconds before Apple Home shows "not responding" stay as they are.
+  - An appliance that has not answered since the bridge started (switched off at the wall) is tried at the earlier, slower pace.
+- **A power command that worked on its second try is logged and counted once.** When a reading showed the change before the appliance's slow acknowledgement arrived, "carried out on the second try" was written twice and the day's line counted two.
+
+**بالعربية**
+
+- **الجهاز الذي ينقطع يعود أسرع.** بعد الانقطاع كانت الفواصل بين محاولات الوصول إلى الجهاز تكبر إلى 40 ثم 60 ثانية. وقد رُصدت على أجهزة حقيقية انقطاعات متكررة مدتها نحو ثلاث دقائق ونصف، وكان آخر نصف دقيقة من كل واحد منها ذلك الانتظار وحده. في الدقائق الخمس التي تلي انقطاع جهاز كان يجيب صار أطول انتظار 10 ثوانٍ؛ وبعدها تعود الفواصل السابقة. في المحركين كليهما.
+  - لا يتغير شيء ما دام الجهاز يجيب: الأوامر تذهب على الاتصال المفتوح كما كانت.
+  - الثلاثون ثانية قبل أن يعرض Apple Home «لا يستجيب» تبقى كما هي.
+  - الجهاز الذي لم يُجب منذ بدء الجسر (مفصول من الكهرباء) يُحاوَل معه بالوتيرة السابقة الأبطأ.
+- **أمر التشغيل الذي نجح من المحاولة الثانية يُكتب ويُحسب مرة واحدة.** إذا أظهرت قراءةٌ التغيير قبل وصول تأكيد الجهاز المتأخر، كان سطر «نُفذ من المحاولة الثانية» يُكتب مرتين وسطر اليوم يحسب اثنين.
+
 ## 2.0.8
 
 - **An air conditioner that Apple Home shows as a fan or a switch can be put right from the settings.** Apple Home was found to draw an accessory by its lowest-numbered part, not by the one marked as the main one, and Homebridge numbers a part once, when it is first made. An air conditioner whose climate part was made after its fan (the air-conditioner style chosen later) therefore showed as a fan, or as a switch or a humidity sensor with the fan switched off in the options; putting that part first in order (2.0.6) did not change its number. The plugin now notices such air conditioners, says so once in the log, and lists them in the settings above "Refresh the Home app" (under Stability). That button then also makes their other parts anew, numbered after the climate part.

@@ -128,6 +128,13 @@ function handle(req) {
         setTimeout(() => out({ ev: 'state', key: req.key, resources: dev.resources }), 30);
         return { code: '2.04', accepted: true, detail: null };
       };
+      if (dev.slowAck) {
+        // Carries the command out at once and acknowledges late, so a reading shows the change first.
+        record({ path: req.path, body: req.body });
+        dev.writes = (dev.writes ?? 0) + 1;
+        applyWrite(dev, req.path, req.body);
+        return new Promise((resolve) => { setTimeout(() => resolve({ code: '2.04', accepted: true, detail: null }), dev.slowAck); });
+      }
       // A slow appliance: the acknowledgement arrives late.
       return dev.delay ? new Promise((resolve) => { setTimeout(() => resolve(answer()), dev.delay); }) : answer();
     }
@@ -140,6 +147,7 @@ function handle(req) {
       if (req.action === 'refuse') { dev.refuse = ['once', 'once-done', 'ignore-once', 'timeout-once'].includes(req.value) ? req.value : Boolean(req.value); }
       if (req.action === 'ignore') { dev.ignore = Boolean(req.value); }
       if (req.action === 'delay') { dev.delay = Number(req.value) || 0; }
+      if (req.action === 'slowAck') { dev.slowAck = Number(req.value) || 0; }
       if (req.action === 'remote') { applyWrite(dev, req.path, req.body); }
       if (req.action === 'move') { devices.set(req.to, dev); devices.delete(host); }
       for (const [key, session] of open) {

@@ -353,13 +353,19 @@ export class AcAccessory {
     // What the unit was before a switch-on or switch-off: if it is anything else when the second
     // try is due, someone used the remote meanwhile, and the plugin does not overrule them.
     const before = kind === 'power' && !retry ? remoteView(this.model.state) : null;
+    let held = null;
     const hold = () => {
       if (!newest()) { return; } // a later value of this kind is already on its way and held
+      // Held twice for a slow answer: once when Apple Home is answered early, once when the
+      // appliance acknowledges. If a reading confirmed the command in between, it is done: holding
+      // it again would confirm it a second time, and a second try would be logged and counted twice.
+      if (held && this.pending.get(key) !== held && held.check(this.model.state)) { return; }
       const now = Date.now();
-      this.pending.set(key, {
+      held = {
         check: expectedAfter(kind, value), settleUntil: now + AcAccessory.settleMs, confirmUntil: now + AcAccessory.confirmMs, label, value: same,
         kind, raw: value, retry, before,
-      });
+      };
+      this.pending.set(key, held);
       if (kind === 'power') {
         this.#showRequestedPower(Boolean(value));
       }

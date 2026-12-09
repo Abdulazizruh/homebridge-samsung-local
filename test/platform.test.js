@@ -1252,6 +1252,41 @@ test('power: accepted but not carried out is sent once more by itself, and the d
   assert.match(report, /power command that did not go through the first time: 1 \(1 worked when sent again\)/);
 });
 
+test('power: a second try confirmed by a reading before its slow answer is logged and counted once', async (t) => {
+  const { AcAccessory } = await import('../src/homekit/acAccessory.js');
+  const saved = [AcAccessory.confirmMs, AcAccessory.settleMs, AcAccessory.retryWaitMs];
+  AcAccessory.confirmMs = 1500; AcAccessory.settleMs = 1000; AcAccessory.retryWaitMs = 100;
+  t.after(() => { [AcAccessory.confirmMs, AcAccessory.settleMs, AcAccessory.retryWaitMs] = saved; });
+  const { platform } = await boot({ devices: [ac('10.0.0.5')], config: { devices: [{ host: '10.0.0.5' }] },
+    overrides: { createHelper: helperFactory([ac('10.0.0.5')], { FAKE_POLL_MS: '100' }) } });
+  t.after(() => platform.stop());
+  await online(platform);
+  const { handler, link } = platform.devices.get(DI);
+  const C = platform.api.hap.Characteristic;
+  const outcomes = [];
+  link.on('commandOutcome', (o) => outcomes.push(o));
+  const lines = [];
+  const info = handler.log.info;
+  handler.log.info = (m) => { lines.push(m); return info.call(handler.log, m); };
+  const sim = (action, value) => platform.helper.request('sim', { key: DI, action, value });
+  const wasOn = handler.model.state.power;
+  const before = (await sim('writes')).writes;
+  await sim('refuse', 'ignore-once');
+  const fan = handler.services.get('fan').getCharacteristic(C.Active);
+  const target = handler.services.get('thermostat').getCharacteristic(C.TargetHeatingCoolingState);
+  await (wasOn ? target.handleSetRequest(C.TargetHeatingCoolingState.OFF) : fan.handleSetRequest(1));
+  await waitFor(async () => (await sim('writes')).writes === before + 1, 4000);
+  // The second try is carried out at once, a reading shows it, and only then is it acknowledged.
+  await sim('slowAck', 900);
+  await waitFor(() => handler.model.state.power === !wasOn, 8000);
+  await new Promise((r) => setTimeout(r, 2500));
+  assert.equal((await sim('writes')).writes - before, 2);
+  assert.deepEqual(outcomes, ['retried-ok']);
+  assert.equal(lines.filter((m) => /carried out on the second try/.test(m)).length, 1);
+  const report = platform.drops.report().join('\n');
+  assert.match(report, /power command that did not go through the first time: 1 \(1 worked when sent again\)/);
+});
+
 test('power: changed at the remote while the second try waits, the plugin does not overrule it', async (t) => {
   const { AcAccessory } = await import('../src/homekit/acAccessory.js');
   const saved = [AcAccessory.confirmMs, AcAccessory.settleMs, AcAccessory.retryWaitMs];
