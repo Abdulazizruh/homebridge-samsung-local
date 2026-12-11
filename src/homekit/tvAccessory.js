@@ -29,6 +29,31 @@ function remoteKeys(Characteristic) {
   ]);
 }
 
+const MAX_INPUTS = 12;
+
+/**
+ * The inputs of one TV's tile: [{ id, name, steps }]. Without any written in the settings they are
+ * the four every TV takes (TV, HDMI, Sources, Home). Written ones replace them, in their order:
+ * each a name and the keys it presses, so a TV whose ports answer to other keys than these, or
+ * only through its Sources menu, can be given inputs that match. Names are kept unique; one with
+ * no valid key is left out.
+ */
+export function inputsOf(entry) {
+  const list = Array.isArray(entry?.tvInputs) ? entry.tvInputs : [];
+  const seen = new Set();
+  const own = [];
+  for (const x of list) {
+    const name = String(x?.name ?? '').trim().slice(0, 40);
+    const steps = parseSequence(Array.isArray(x?.keys) ? x.keys.join(',') : x?.keys);
+    if (!name || seen.has(name.toLowerCase()) || !steps.some((st) => st.key) || own.length >= MAX_INPUTS) {
+      continue;
+    }
+    seen.add(name.toLowerCase());
+    own.push({ id: own.length + 1, name, steps });
+  }
+  return own.length ? own : INPUTS.map((i) => ({ id: i.id, name: i.name, steps: [{ key: i.key }] }));
+}
+
 /** The switches a TV can show in Apple Home, for automations. `key` is kept in the settings; `code` is what a momentary one sends. */
 export const TV_SWITCHES = [
   { key: 'power', suffix: '' },
@@ -93,6 +118,7 @@ export class TvAccessory {
     this.switches = switches;
     this.volumeSlider = Boolean(volumeSlider); // a slider for the volume level, for scenes and automations
     this.sequences = sequences; // switches that press several keys in turn
+    this.inputs = inputsOf(entry);
     this.volume = null; // 0–100, read from the TV while its screen is on
     this.volumeOptions = volumeOptions; // test seam: how the renderer is reached
     this.entry = entry;
@@ -495,8 +521,16 @@ export class TvAccessory {
       .setCharacteristic(Characteristic.ActiveIdentifier, 1);
     tv.getCharacteristic(Characteristic.Active).onGet(() => (this.on ? 1 : 0)).onSet((v) => this.#setPower(v === 1));
     tv.getCharacteristic(Characteristic.ActiveIdentifier).onSet((id) => {
-      const input = INPUTS.find((i) => i.id === id);
-      return input ? this.#press(input.key, `input ${input.name}`).then(() => undefined) : undefined;
+      const input = this.inputs.find((i) => i.id === id);
+      if (!input) {
+        return undefined;
+      }
+      if (input.steps.length === 1) {
+        return this.#press(input.steps[0].key, `input ${input.name}`).then(() => undefined);
+      }
+      // Several keys take seconds: Apple Home gets its answer at once and the keys go on behind it.
+      this.#sequence(`input ${input.name}`, input.steps).catch(() => {});
+      return undefined;
     });
     const keys = remoteKeys(Characteristic);
     tv.getCharacteristic(Characteristic.RemoteKey).onSet((k) => (keys.has(k) ? this.#press(keys.get(k), 'remote key').then(() => undefined) : undefined));
@@ -517,13 +551,19 @@ export class TvAccessory {
     tv.addLinkedService(speaker);
     this.services.set('speaker', speaker);
 
-    for (const input of INPUTS) {
+    // Inputs of an earlier list that the settings no longer have are taken out.
+    const keep = new Set(this.inputs.map((i) => `input-${i.id}`));
+    for (const old of this.accessory.services.filter((x) => x.UUID === Service.InputSource.UUID && !keep.has(x.subtype))) {
+      tv.removeLinkedService?.(old);
+      this.accessory.removeService(old);
+    }
+    for (const input of this.inputs) {
       const src = this.accessory.getServiceById(Service.InputSource, `input-${input.id}`)
         ?? this.accessory.addService(Service.InputSource, input.name, `input-${input.id}`);
       src.setCharacteristic(Characteristic.Identifier, input.id)
         .setCharacteristic(Characteristic.ConfiguredName, input.name)
         .setCharacteristic(Characteristic.IsConfigured, Characteristic.IsConfigured.CONFIGURED)
-        .setCharacteristic(Characteristic.InputSourceType, input.id === 2 ? Characteristic.InputSourceType.HDMI : Characteristic.InputSourceType.OTHER)
+        .setCharacteristic(Characteristic.InputSourceType, /hdmi/i.test(input.name) ? Characteristic.InputSourceType.HDMI : Characteristic.InputSourceType.OTHER)
         .setCharacteristic(Characteristic.CurrentVisibilityState, Characteristic.CurrentVisibilityState.SHOWN);
       tv.addLinkedService(src);
     }

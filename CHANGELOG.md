@@ -2,6 +2,20 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 2.0.10
+
+- **The inputs of a TV tile can be written to match the TV.** The tile lists four inputs that every TV takes: TV, HDMI (steps through the HDMI ports), Sources and Home. They are not the TV's four HDMI ports, which a report on a 2024 model rightly found confusing: a TV does not say over the local network which ports it has, and on many newer models a key for one port does nothing. In the TV's options you can now write your own inputs, each a name and the keys it presses (`HDMI1`, or `SOURCE, wait 800, RIGHT, ENTER` through the Sources menu). Trial.
+  - Written inputs replace the four, in their order, up to 12.
+  - With none written, the four stay exactly as they were.
+- **A TV from 2014 or 2015 is told apart at once.** These models (H and J series) are found by a scan, but take a remote only over an older channel with a PIN that the plugin does not support, so pairing waited for a question that never came up on the TV's screen. The settings now say so when such a TV is found, and do not offer to pair it.
+
+**بالعربية**
+
+- **مداخل بطاقة التلفزيون تُكتب لتطابق التلفزيون.** تعرض البطاقة أربعة مداخل يقبلها كل تلفزيون: TV و HDMI (ينتقل بين منافذ HDMI) و Sources و Home. وهي ليست منافذ HDMI الأربعة، وقد وجدها بلاغ عن موديل 2024 محيّرة وهو محق: التلفزيون لا يذكر عبر الشبكة المحلية منافذه، وفي كثير من الموديلات الحديثة زر المنفذ الواحد لا يفعل شيئًا. ومن خيارات التلفزيون تكتب الآن مداخلك، لكل مدخل اسم والأزرار التي يضغطها (`HDMI1`، أو `SOURCE, wait 800, RIGHT, ENTER` عبر قائمة المصادر). تجريبي.
+  - المداخل المكتوبة تحل محل الأربعة بترتيبها، حتى 12.
+  - وإن لم يُكتب شيء بقيت الأربعة كما كانت تمامًا.
+- **تلفزيون 2014 أو 2015 يُعرَف فورًا.** هذه الموديلات (فئة H و J) يجدها البحث، لكنها تقبل الريموت عبر قناة قديمة برمز PIN لم تدعمها الإضافة، فكان الاقتران ينتظر سؤالًا لا يظهر على شاشة التلفزيون أبدًا. والإعدادات تذكر ذلك الآن عند العثور على تلفزيون منها، ولا تعرض اقترانه.
+
 ## 2.0.9
 
 - **An appliance that drops comes back sooner.** After a drop, the waits between tries to reach the appliance grew to 40 and then 60 seconds. On real units, outages of about three and a half minutes were seen again and again, and the last half minute of each was only that wait. For five minutes after an appliance that was answering drops, no wait is now longer than 10 seconds; after that the earlier steps apply. Both engines.

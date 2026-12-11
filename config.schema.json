@@ -340,6 +340,18 @@
               "type": "boolean",
               "description": "A slider for the volume level (0–100), shown as a light so scenes and automations can set it. Read from the TV while its screen is on."
             },
+            "tvInputs": {
+              "title": "Inputs of the TV tile",
+              "type": "array",
+              "description": "Leave empty for the usual four (TV, HDMI, Sources, Home). Written inputs replace them: each a name and the keys it presses, separated by commas; \"wait 1000\" pauses one second.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": { "title": "Name", "type": "string", "maxLength": 40 },
+                  "keys": { "title": "Keys", "type": "string", "placeholder": "HDMI1" }
+                }
+              }
+            },
             "tvSequences": {
               "title": "Key sequences",
               "type": "array",

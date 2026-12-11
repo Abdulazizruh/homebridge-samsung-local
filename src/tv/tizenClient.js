@@ -45,6 +45,7 @@ export async function tvInfo(host, { httpPort = 8001, timeoutMs = INFO_TIMEOUT_M
       powerState: d.PowerState ? String(d.PowerState) : null,
       pointer: pointerSupport(body),
       year: modelYear(body),
+      oldRemote: oldRemoteModel(d.modelName ?? d.model, modelYear(body)),
     };
   } catch {
     return null;
@@ -65,6 +66,18 @@ export async function tvInfoPage(host, { httpPort = 8001, timeoutMs = INFO_TIMEO
 export function modelYear(body) {
   const m = /^(\d{2})_/.exec(String(body?.device?.model ?? ''));
   return m ? 2000 + Number(m[1]) : null;
+}
+
+/**
+ * Whether this is a 2014 or 2015 model (H and J series, "UN40H6350", "UE55JU6400"). Those answer
+ * on the info page, so a scan finds them, yet take a remote only over an older, encrypted channel
+ * with a PIN, which this plugin does not speak: the "Allow" question never comes up on them.
+ */
+export function oldRemoteModel(model, year = null) {
+  if (year !== null && year <= 2015) {
+    return true;
+  }
+  return /^[A-Z]{2}\d{2,3}[HJ][A-Z]?\d{3,4}/i.test(String(model ?? '').trim());
 }
 
 /** The info page without anything that identifies the TV or the home: for a diagnostics file. */

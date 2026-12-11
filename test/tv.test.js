@@ -640,3 +640,59 @@ test('a TV with the volume slider and no switch keeps its accessory at the next 
   await two.start();
   assert.equal(second.unregistered.length, 0, 'before 2.0.0 it was removed here, and came back at the start after');
 });
+
+test('TV inputs: the usual four without any written; written ones replace them, unique and with valid keys only', async () => {
+  const { inputsOf } = await import('../src/homekit/tvAccessory.js');
+  assert.deepEqual(inputsOf({}).map((i) => [i.id, i.name, i.steps[0].key]),
+    [[1, 'TV', 'KEY_TV'], [2, 'HDMI', 'KEY_HDMI'], [3, 'Sources', 'KEY_SOURCE'], [4, 'Home', 'KEY_HOME']]);
+  const own = inputsOf({ tvInputs: [{ name: 'Apple TV', keys: 'HDMI1' }, { name: 'apple tv', keys: 'HDMI2' }, { name: '', keys: 'HDMI3' },
+    { name: 'Nothing', keys: 'wait 500' }, { name: 'Console', keys: 'SOURCE, wait 800, RIGHT, ENTER' }] });
+  assert.deepEqual(own.map((i) => [i.id, i.name]), [[1, 'Apple TV'], [2, 'Console']]);
+  assert.deepEqual(own[1].steps, [{ key: 'KEY_SOURCE' }, { wait: 800 }, { key: 'KEY_RIGHT' }, { key: 'KEY_ENTER' }]);
+  assert.equal(inputsOf({ tvInputs: [{ name: 'Nothing', keys: '' }] }).length, 4, 'a list with nothing valid leaves the usual four');
+});
+
+test('TV tile with written inputs: the tile lists them, one key goes at once and several go in turn', async (t) => {
+  const tv = await fakeTv();
+  const { api, platform } = await bootTv(tv, 'tile', tmpDir(), { tvInputs: [{ name: 'HDMI 1', keys: 'HDMI1' }, { name: 'Console', keys: 'SOURCE, wait 200, RIGHT, ENTER' }] });
+  t.after(() => { platform.stop(); tv.close(); });
+  const handler = platform.tvs[0];
+  const { Service, Characteristic: C } = api.hap;
+  const tile = handler.services.get('tv');
+  await waitFor(() => tile.getCharacteristic(C.Active).value === 1);
+  const sources = handler.accessory.services.filter((x) => x.UUID === Service.InputSource.UUID);
+  assert.deepEqual(sources.map((x) => x.getCharacteristic(C.ConfiguredName).value), ['HDMI 1', 'Console']);
+  assert.equal(sources[0].getCharacteristic(C.InputSourceType).value, C.InputSourceType.HDMI);
+  await tile.getCharacteristic(C.ActiveIdentifier).handleSetRequest(1);
+  await waitFor(() => tv.keys.length === 1);
+  await tile.getCharacteristic(C.ActiveIdentifier).handleSetRequest(2);
+  await waitFor(() => tv.keys.length === 4, 4000);
+  assert.deepEqual(tv.keys, ['KEY_HDMI1', 'KEY_SOURCE', 'KEY_RIGHT', 'KEY_ENTER']);
+});
+
+test('TV tile without written inputs keeps its four inputs and their keys', async (t) => {
+  const tv = await fakeTv();
+  const { api, platform } = await bootTv(tv, 'tile');
+  t.after(() => { platform.stop(); tv.close(); });
+  const handler = platform.tvs[0];
+  const { Service, Characteristic: C } = api.hap;
+  const tile = handler.services.get('tv');
+  await waitFor(() => tile.getCharacteristic(C.Active).value === 1);
+  assert.deepEqual(handler.accessory.services.filter((x) => x.UUID === Service.InputSource.UUID).map((x) => x.getCharacteristic(C.ConfiguredName).value),
+    ['TV', 'HDMI', 'Sources', 'Home']);
+  await tile.getCharacteristic(C.ActiveIdentifier).handleSetRequest(3);
+  await waitFor(() => tv.keys.length === 1);
+  assert.deepEqual(tv.keys, ['KEY_SOURCE']);
+});
+
+test('2014 and 2015 TV models are told apart: found by a scan, not offered a link', async () => {
+  const { oldRemoteModel } = await import('../src/tv/tizenClient.js');
+  for (const m of ['UN40H6350', 'UE55HU7500', 'UN55JS8500', 'UA48J5200', 'un40h6350']) {
+    assert.equal(oldRemoteModel(m), true, m);
+  }
+  for (const m of ['UA55KU7000', 'QA50Q60D', 'QA65QN70F', 'QA75QN85D', 'QN77S95DAFXZA', 'QA65TEST', null, '']) {
+    assert.equal(oldRemoteModel(m), false, String(m));
+  }
+  assert.equal(oldRemoteModel('ANY', 2015), true);
+  assert.equal(oldRemoteModel('ANY', 2016), false);
+});

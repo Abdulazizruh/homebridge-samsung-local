@@ -365,7 +365,7 @@
       confirmTitle: 'Change the tiles of this appliance?', applying: 'Saved. Applying in Apple Home…',
       tvVolTitle: 'Volume slider', tvVolNote: 'The volume as a level from 0 to 100, shown as a light named "… Volume" so a scene or automation can set it. It follows the TV\'s own remote while the screen is on. Off on the slider is mute.',
       tvSeqTitle: 'Key sequences', tvSeqNote: 'Each one a switch that presses remote keys in turn, for a scene or an automation. Separate the keys with commas; "wait 1000" pauses one second. Nothing is sent while the TV is off.',
-      tvSeqAdd: 'Add a sequence', tvSeqName: 'Name',
+      tvSeqAdd: 'Add a sequence', tvSeqName: 'Name', tvInTitle: 'Inputs of the TV tile', tvInNote: 'Leave empty for the usual four: TV, HDMI (steps through the HDMI ports), Sources and Home. To have inputs that match your TV, write your own: a name and the keys it presses, for example "HDMI1", or "SOURCE, wait 800, RIGHT, ENTER" on a TV that only changes port through its Sources menu. Written inputs replace the four, in this order.', tvInAdd: 'Add an input',
       stabTitle: 'Stability, last 7 days', stabSub: 'Connection losses and answer times of each appliance',
       stabNote: 'Measured by the bridge on each appliance: losses shown in Apple Home, short pauses that were not, and how long each command took to answer. For a TV with the iPhone remote: how each opening went and how fast the first press reached the TV.',
       matterTitle: 'Matter (optional)', matterNote: 'Shows your appliances over Matter as well, for Apple Home, Google Home, Alexa, SmartThings and Home Assistant. HomeKit stays as it is until you choose otherwise.',
@@ -469,6 +469,8 @@
       err_tv_denied: 'The TV refused. On the TV open Settings → General → External Device Manager → Device Connection Manager → Device List, remove the old entry, then pair again.',
       err_tv_unreachable: 'The TV did not accept the connection. Check that it is on and on the same network.',
       reason_tv: 'Samsung TVs need an OCF credential that owners cannot obtain yet. Keep the TV on your current plugin.',
+      'reason_tv-old-model': 'This TV is a 2014 or 2015 model (H or J series). It is found on the network, but it takes a remote only over an older channel with a PIN that this plugin does not support, so no question appears on its screen. TVs from 2016 on work.',
+      err_tv_old_model: 'This TV is a 2014 or 2015 model: this plugin cannot link to it, so no question appears on its screen.',
       'reason_not-mapped-yet': 'The appliance answered locally, but this version has no HomeKit mapping for this type yet. Send the diagnostics file to get it supported.',
       'reason_unknown-type': 'The appliance answered, but its type is not recognized.',
       wipeTitle: 'Delete this plugin\'s data',
@@ -580,7 +582,7 @@
       confirmTitle: 'هل تغيّر مربعات هذا الجهاز؟', applying: 'حُفظ. جارٍ التطبيق في Apple Home…',
       tvVolTitle: 'شريط مستوى الصوت', tvVolNote: 'الصوت مستوى من 0 إلى 100، يظهر مصباحًا باسم «… Volume» حتى يضبطه مشهد أو أتمتة. يتبع ريموت التلفزيون نفسه ما دامت الشاشة تعمل. وإطفاء الشريط كتم للصوت.',
       tvSeqTitle: 'تسلسل أزرار', tvSeqNote: 'كل تسلسل مفتاح يضغط أزرار الريموت بالترتيب، لمشهد أو أتمتة. افصل الأزرار بفواصل، و«wait 1000» تنتظر ثانية. ولا يُرسل شيء والتلفزيون مطفأ.',
-      tvSeqAdd: 'أضف تسلسلًا', tvSeqName: 'الاسم',
+      tvSeqAdd: 'أضف تسلسلًا', tvSeqName: 'الاسم', tvInTitle: 'مداخل بطاقة التلفزيون', tvInNote: 'اتركها فارغة لتبقى الأربعة المعتادة: <bdi dir="ltr">TV</bdi> و <bdi dir="ltr">HDMI</bdi> (ينتقل بين منافذ HDMI) و <bdi dir="ltr">Sources</bdi> و <bdi dir="ltr">Home</bdi>. ولمداخل تطابق تلفزيونك اكتب مداخلك: اسم والأزرار التي يضغطها، مثل <bdi dir="ltr">HDMI1</bdi>، أو <bdi dir="ltr">SOURCE, wait 800, RIGHT, ENTER</bdi> لتلفزيون يغيّر المنفذ من قائمة المصادر فقط. والمداخل المكتوبة تحل محل الأربعة بهذا الترتيب.', tvInAdd: 'أضف مدخلًا',
       stabTitle: 'الثبات في آخر 7 أيام', stabSub: 'انقطاعات كل جهاز وزمن رده على الأوامر',
       stabNote: 'يقيسها الجسر على كل جهاز: الانقطاعات التي ظهرت في Apple Home، والتوقفات القصيرة التي لم تظهر، وزمن رد الجهاز على كل أمر. وللتلفزيون الذي فيه ريموت الآيفون: كيف جرى كل فتح، وسرعة وصول أول زر للتلفزيون.',
       matterTitle: 'Matter (اختياري)', matterNote: 'يعرض أجهزتك عبر Matter أيضًا، لتطبيق المنزل وGoogle Home وAlexa وSmartThings وHome Assistant. ويبقى HomeKit كما هو حتى تختار غير ذلك.',
@@ -684,6 +686,8 @@
       err_tv_denied: 'رفض التلفزيون الاتصال. افتح في التلفزيون: الإعدادات ← عام ← إدارة الأجهزة الخارجية ← إدارة اتصال الأجهزة ← قائمة الأجهزة، واحذف الإدخال القديم، ثم اقترن من جديد.',
       err_tv_unreachable: 'لم يقبل التلفزيون الاتصال. تأكد أنه يعمل وعلى الشبكة نفسها.',
       reason_tv: 'تلفزيونات Samsung تحتاج بيانات اعتماد OCF يتعذر على المالك الحصول عليها حاليًا. أبقِ التلفزيون على الإضافة الحالية.',
+      'reason_tv-old-model': 'هذا التلفزيون من موديلات 2014 أو 2015 (فئة H أو J). يظهر في الشبكة، لكنه يقبل الريموت عبر قناة قديمة برمز PIN لم تدعمها هذه الإضافة، ولذلك لا يظهر أي سؤال على شاشته. التلفزيونات من 2016 فما بعد تعمل.',
+      err_tv_old_model: 'هذا التلفزيون من موديلات 2014 أو 2015: يتعذر على هذه الإضافة الارتباط به، ولذلك لا يظهر أي سؤال على شاشته.',
       'reason_not-mapped-yet': 'استجاب الجهاز محليًا، لكن هذه النسخة لم تُضف له خدمات HomeKit بعد. أرسل ملف التشخيص لدعمه.',
       'reason_unknown-type': 'استجاب الجهاز، لكن نوعه غير معروف.',
       wipeTitle: 'حذف بيانات هذه الإضافة',
@@ -1125,7 +1129,7 @@
         ${tempStepBox(d.temperatureStep, existing)}
         <button class="btn btn-success mt-2" id="sl-add">${existing ? t('update') : t('add')}</button>`;
     }
-    if (d.kind === 'tv' && p.tv) {
+    if (d.kind === 'tv' && p.tv && d.support !== 'unsupported') {
       // Models without token support need one approval on screen and nothing stored.
       const ready = p.tv.paired || tvPaired.has(p.deviceId);
       // Three choices that do not exclude one another: tick all of them, some or none.
@@ -1191,6 +1195,9 @@
           <div class="sl-opt"><div><strong>${t('tvSeqTitle')}</strong> <span class="sl-pill sl-warn">${T[lang].n.trial}</span><div class="sl-muted">${t('tvSeqNote')}</div></div>
             <div id="sl-tv-seqs" class="mt-1">${(existing?.tvSequences ?? []).map((q) => seqRow(q)).join('')}</div>
             <button type="button" class="btn btn-sm btn-outline-secondary mt-1" id="sl-tv-seq-add">${t('tvSeqAdd')}</button></div>
+          <div class="sl-opt"><div><strong>${t('tvInTitle')}</strong> <span class="sl-pill sl-warn">${T[lang].n.trial}</span><div class="sl-muted">${t('tvInNote')}</div></div>
+            <div id="sl-tv-inputs" class="mt-1">${(existing?.tvInputs ?? []).map((q) => seqRow(q, 'HDMI1')).join('')}</div>
+            <button type="button" class="btn btn-sm btn-outline-secondary mt-1" id="sl-tv-in-add">${t('tvInAdd')}</button></div>
         </div>
         <div class="sl-muted mt-2">${t('tvNothing')}</div>
         <details class="mt-2"><summary>${t('phTitle')}</summary>
@@ -1262,6 +1269,7 @@
       } finally { button.disabled = false; }
     });
     $('sl-tv-seq-add')?.addEventListener('click', () => { $('sl-tv-seqs').insertAdjacentHTML('beforeend', seqRow({})); wireSeqs(); });
+    $('sl-tv-in-add')?.addEventListener('click', () => { $('sl-tv-inputs').insertAdjacentHTML('beforeend', seqRow({}, 'HDMI1')); wireSeqs(); });
     wireSeqs();
     $('sl-add-tv')?.addEventListener('click', async () => {
       const entry = { host: p.host, id: p.deviceId, type: 'tv', enabled: true,
@@ -1269,7 +1277,9 @@
         tvSwitches: $('sl-tv-switches-on')?.checked ? [...box.querySelectorAll('[name="sl-tv-switch"]:checked')].map((x) => x.value) : [],
         tvVolumeSlider: Boolean($('sl-tv-volume')?.checked),
         // Rows left empty are dropped; the keys are kept as typed and checked by the bridge.
-        tvSequences: [...box.querySelectorAll('.sl-seq')].map((r) => ({ name: r.querySelector('[data-seq="name"]').value.trim(), keys: r.querySelector('[data-seq="keys"]').value.trim() }))
+        tvInputs: [...box.querySelectorAll('#sl-tv-inputs .sl-seq')].map((r) => ({ name: r.querySelector('[data-seq="name"]').value.trim(), keys: r.querySelector('[data-seq="keys"]').value.trim() }))
+          .filter((q) => q.name && q.keys),
+        tvSequences: [...box.querySelectorAll('#sl-tv-seqs .sl-seq')].map((r) => ({ name: r.querySelector('[data-seq="name"]').value.trim(), keys: r.querySelector('[data-seq="keys"]').value.trim() }))
           .filter((q) => q.name && q.keys) };
       if (p.mac) { entry.mac = p.mac; }
       if (d.model) { entry.model = d.model; }
@@ -1413,6 +1423,8 @@
         await change(() => { const dev = config.devices.find((x) => x.id === p.deviceId); if (dev) { dev.host = p.host; } }, false);
         item.state = 'moved';
       } else { item.state = 'added'; }
+    } else if (d.kind === 'tv' && d.reason === 'tv-old-model') {
+      item.state = 'unsupported'; item.error = t('reason_tv-old-model');
     } else if (d.kind === 'tv') {
       const ready = p.tv?.paired || tvPaired.has(p.deviceId);
       item.state = ready ? 'ready' : 'pair'; item.checked = Boolean(ready);
@@ -1814,7 +1826,7 @@
       const act2 = item.older && item.state === 'failed' ? `<button class="btn btn-sm btn-primary" data-rac="${item.uid}">${t('rac_pairShort')}</button>`
         : item.state === 'pair' ? `<button class="btn btn-sm btn-primary" data-pair="${item.uid}">${t('tvPair')}</button>`
         : (item.state === 'failed' || (item.state === 'wait' && !busy)) ? `<button class="btn btn-sm btn-outline-secondary" data-read="${item.uid}" ${busy ? 'disabled' : ''}>${t('scanRetry')}</button>`
-        : item.state === 'unsupported' ? `<button class="btn btn-sm btn-outline-secondary" data-diag="${item.uid}">${t('diagFile')}</button>` : '';
+        : item.state === 'unsupported' && d?.kind !== 'tv' ? `<button class="btn btn-sm btn-outline-secondary" data-diag="${item.uid}">${t('diagFile')}</button>` : '';
       const off = item.state === 'pair' && item.probe?.tv && !item.probe.tv.power ? `<div class="sl-muted">${t('tvOff')}</div>` : '';
       return `<div class="sl-found ${item.fresh ? 'sl-found-fresh' : ''}">${tick}
         <div class="sl-grow"><strong>${kind}</strong>${fresh}${naming}${where}
@@ -2425,13 +2437,13 @@
   });
 
   /** One key sequence of a TV: its name, its keys, and a way to take it out. */
-  function seqRow(q) {
+  function seqRow(q, example = 'HOME, RIGHT, RIGHT, ENTER') {
     return `<div class="sl-row sl-seq mt-1"><input type="text" class="form-control" data-seq="name" maxlength="40" placeholder="${t('tvSeqName')}" value="${esc(q.name ?? '')}" style="max-width:9em">
-      <input type="text" class="form-control" data-seq="keys" dir="ltr" placeholder="HOME, RIGHT, RIGHT, ENTER" value="${esc(q.keys ?? '')}">
+      <input type="text" class="form-control" data-seq="keys" dir="ltr" placeholder="${example}" value="${esc(q.keys ?? '')}">
       <button type="button" class="btn btn-sm btn-outline-danger sl-mini" data-seq="rm" aria-label="${t('remove')}" title="${t('remove')}">${ICON.close}</button></div>`;
   }
   function wireSeqs() {
-    document.querySelectorAll('#sl-tv-seqs [data-seq="rm"]').forEach((b) => { b.onclick = () => b.closest('.sl-seq').remove(); });
+    document.querySelectorAll('#sl-tv-seqs [data-seq="rm"], #sl-tv-inputs [data-seq="rm"]').forEach((b) => { b.onclick = () => b.closest('.sl-seq').remove(); });
   }
 
   /** A long note shows its first sentence; the rest is one tap away. */

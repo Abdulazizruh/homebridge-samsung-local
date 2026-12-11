@@ -465,7 +465,8 @@ class UiServer extends HomebridgePluginUiServer {
     const tokens = readJson(this.paths.tvTokens) ?? {};
     return {
       host, deviceId, mac: tv.mac, source: 'probe',
-      described: { kind: 'tv', deviceId, model: tv.model, support: 'experimental', reason: null, features: [], unknownResources: [] },
+      // A 2014 or 2015 model is found by a scan but takes no remote from this plugin: said at once.
+      described: { kind: 'tv', deviceId, model: tv.model, support: tv.oldRemote ? 'unsupported' : 'experimental', reason: tv.oldRemote ? 'tv-old-model' : null, features: [], unknownResources: [] },
       // Models without token support connect after one approval and hand out no token.
       tv: { name: tv.name, power: tv.power, tokenAuth: tv.tokenAuth, paired: Boolean(deviceId && tokens[deviceId]), pointer: typeof tv.pointer === 'boolean' ? tv.pointer : null },
     };
@@ -509,6 +510,9 @@ class UiServer extends HomebridgePluginUiServer {
     const tv = await tvInfo(host);
     if (!tv) {
       throw new RequestError('The TV does not answer. Switch it on and try again.', { code: 'tv_off' });
+    }
+    if (tv.oldRemote) {
+      throw new RequestError('This TV is a 2014 or 2015 model. It takes a remote only over an older channel that this plugin does not support, so no question appears on its screen.', { code: 'tv_old_model' });
     }
     const { deviceId } = this.presentTv(host, tv);
     if (!deviceId) {

@@ -36,7 +36,7 @@ Local, cloud-free control of Samsung appliances from Apple Home: air conditioner
 
 [العربية](README.ar.md)
 
-> **Status: 2.0.9.** Running daily in one home on five air conditioners from two model families (`ARTIK051_PRAC_20K` and `TP1X_DA-AC-RAC-01001`), one washer (`WA80F16B9CYL`) and four TVs (`UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D`), with Homebridge in Docker on a Raspberry Pi. The plugin shows the features your own appliance reports, so the result depends on the target appliance. See [What has been tested](#what-has-been-tested).
+> **Status: 2.0.10.** Running daily in one home on five air conditioners from two model families (`ARTIK051_PRAC_20K` and `TP1X_DA-AC-RAC-01001`), one washer (`WA80F16B9CYL`) and four TVs (`UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D`), with Homebridge in Docker on a Raspberry Pi. The plugin shows the features your own appliance reports, so the result depends on the target appliance. See [What has been tested](#what-has-been-tested).
 > Unofficial project. Not affiliated with, endorsed by or supported by Samsung.
 
 ## What it does
@@ -497,6 +497,10 @@ The remote is in Control Centre: open the remote and choose the TV at the top. V
 **Volume slider (trial, optional).** The volume as a level from 0 to 100, shown in the bridge as a light named "… Volume": a light's brightness is the one slider a scene or automation in Apple Home can set. It is read from the TV every few seconds while the screen is on, so it follows the TV's own remote; switching the light off mutes, on brings the sound back. It uses the TV's media renderer (UPnP on port 9197), local like the rest.
 
 **Key sequences (trial, optional).** A switch that presses several remote keys in turn, for a scene or an automation: give it a name and the keys, separated by commas (for example `HOME, RIGHT, RIGHT, ENTER`); `wait 1000` pauses one second. Keys are pressed 0.4 s apart. Nothing is sent while the TV is off, and the log names each key sent.
+
+**Inputs of the TV tile (trial, optional).** The tile lists four inputs that every TV takes: TV, HDMI (steps through the HDMI ports), Sources (opens the TV's own list) and Home. A TV does not say over the local network which ports it has, and on many newer models a key for one port (`HDMI1` to `HDMI4`) does nothing. To have inputs that match your TV, write your own in the TV's options: a name and the keys it presses, for example `HDMI1` where that key works, or `SOURCE, wait 800, RIGHT, ENTER` where the port is reached through the Sources menu. Written inputs replace the four, in their order (up to 12); with none written the four stay.
+
+**TVs from 2014 and 2015 (H and J series) are not supported.** They are found on the network, but take a remote only over an older channel with a PIN, so no question appears on their screen. The settings say so when one is found.
 
 Apple wants every TV tile added on its own. After you add the TV in the plugin settings, its code appears beside it in the list of configured appliances (see [the TV options](#tv-options) above).
 
