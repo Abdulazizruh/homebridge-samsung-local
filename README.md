@@ -510,6 +510,8 @@ npm install --prefix "<your Homebridge storage folder>" samsung-remote-pin-paire
 
 Then, under **Add an appliance**, type the TV's address and press **Test & discover**: the TV is offered with **Show the PIN on the TV**, you type the PIN from its screen, and it is added like any other TV. What to expect: remote keys, and power as far as the TV allows it. No pointer, no typed text. It has been tried on very few models; without the library nothing changes for anyone.
 
+**Switching these TVs on.** When a TV of these years is switched off, it leaves the network as well: its network link goes down with the screen, so nothing sent over the network reaches it, and it cannot be switched on from Apple Home. The first switch-on is from the TV's own remote or the button on the TV; from then on keys, and switching it off, work from Apple Home. This is how these models behave, as their owners widely report, and not a fault of the link. Apple Home shows the TV as off for as long as it is off the network.
+
 Apple wants every TV tile added on its own. After you add the TV in the plugin settings, its code appears beside it in the list of configured appliances (see [the TV options](#tv-options) above).
 
 Give each TV a fixed address in your router (a DHCP reservation). An air conditioner or washer whose address changes is found again by the plugin; a TV is not, because a TV that is switched off does not answer at all and cannot be told apart from one that moved. If a TV's address does change, press **Change IP** beside it.
