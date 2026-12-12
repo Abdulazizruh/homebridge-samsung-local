@@ -45,7 +45,7 @@ jobs:
         run: npm publish --provenance --access public --tag ${{ steps.tag.outputs.tag }}
       # A green run must mean the version can be installed. Ask the registry itself: the version is
       # there and the channel points at it. The registry can take a moment, so it is asked for up
-      # to two minutes. A failure here does not undo the publish; it says to look before telling anyone.
+      # to ten minutes. A failure here does not undo the publish; it says to look before telling anyone.
       - name: Check the version is on npm
         run: |
           name="$(node -p "require('./package.json').name")"
