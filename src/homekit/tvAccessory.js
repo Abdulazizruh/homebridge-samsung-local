@@ -409,7 +409,15 @@ export class TvAccessory {
     const mac = this.entry.mac ?? this.context.mac;
     try {
       if (want && !this.reachable) {
+        // A 2014 or 2015 TV leaves the network when it is off: nothing sent can switch it on. With
+        // no address to wake either, that is said as it is, not as a missing setting.
+        if (this.oldChannel && !mac) {
+          throw new Error('this TV leaves the network when it is off, so it can only be switched on with its own remote or the button on the TV');
+        }
         await wake(mac);
+      } else if (this.oldChannel) {
+        // The older channel has a key for "off" alone; its toggle key does nothing on these TVs.
+        await this.#key(want ? 'KEY_POWERON' : 'KEY_POWEROFF');
       } else {
         // Reachable: on, or in a standby that still listens.
         await this.#key('KEY_POWER');

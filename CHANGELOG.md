@@ -2,6 +2,20 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 2.0.12
+
+For the trial with TVs from 2014 and 2015, after the first report from a real one (a UN40H6350): pairing with the PIN and keys work on it.
+
+- **Switching such a TV off works.** The older channel has its own key for "off"; the plugin sent the toggle key of newer TVs, which did nothing.
+- **Switching it on says why it cannot.** These TVs leave the network when they are off, so nothing sent over it can switch them on. The log said "No MAC address is known", which read like a missing setting; it now says that the TV is switched on with its own remote or its button. The settings say the same where the TV is linked.
+
+**بالعربية**
+
+لتجربة تلفزيونات 2014 و 2015، بعد أول بلاغ من تلفزيون حقيقي (UN40H6350): الربط برمز PIN والأزرار يعملان عليه.
+
+- **إطفاء هذا التلفزيون يعمل.** القناة القديمة لها زر خاص للإطفاء، وكانت الإضافة ترسل زر التبديل الخاص بالتلفزيونات الأحدث فلا يحدث شيء.
+- **تشغيله يذكر سبب تعذّره.** هذه التلفزيونات تخرج من الشبكة عند إطفائها، فلا يصلها ما يُرسل لتشغيلها. وكان السجل يقول «No MAC address is known» فيُفهم أنه إعداد ناقص، وصار يذكر أن التلفزيون يُشغَّل من ريموته نفسه أو من زره. والإعدادات تذكر ذلك أيضًا عند ربط التلفزيون.
+
 ## 2.0.11
 
 - **Trial: TVs from 2014 and 2015 (H and J series) can be linked with a PIN.** These TVs take a remote only over an older, encrypted channel. The encryption it needs is not part of this plugin and is not shipped with it: it comes from the npm library `samsung-remote-pin-paired`, which you install yourself, once, next to Homebridge. The settings show the command when such a TV is found.

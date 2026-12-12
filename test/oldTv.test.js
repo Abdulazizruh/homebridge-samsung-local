@@ -161,5 +161,33 @@ test('older TV in Apple Home: a TV paired with a PIN gets its keys over the olde
   await waitFor(() => old.keys.length === 1);
   assert.deepEqual(old.keys, [['duid-9', 'KEY_UP']]);
   assert.equal(info.keys.length, 0, 'nothing went over the newer channel');
+  // Off has its own key on this channel: the toggle key of newer TVs does nothing here.
+  await tile.getCharacteristic(C.Active).handleSetRequest(0);
+  await waitFor(() => old.keys.length === 2);
+  assert.deepEqual(old.keys[1], ['duid-9', 'KEY_POWEROFF']);
   assert.deepEqual(readJson(paths.tvTokens)['tv-tv-test-1'], identity);
+});
+
+test('older TV in Apple Home: switching on a TV that is off the network says why, with no talk of a missing address', async (t) => {
+  const info = await fakeTv();
+  const storage = tmpDir();
+  const paths = pluginPaths(storage);
+  ensureDir(paths.root);
+  writeJson(paths.tvTokens, { 'tv-tv-test-1': { old: true, sessionId: '42', aesKey: 'aa'.repeat(16) } });
+  const api = makeApi(storage);
+  const warned = [];
+  const log = { ...quietLog, warn: (m) => warned.push(String(m)) };
+  const closedPorts = { ...info.ports, screenPort: 1 };
+  info.close(); // the TV is off: nothing answers
+  const platform = new SamsungLocalPlatform(log,
+    { platform: PLATFORM_NAME, devices: [{ host: '127.0.0.1', id: 'tv-tv-test-1', type: 'tv', tvMode: 'tile', name: 'Majlis TV' }] }, api,
+    { tv: { ports: closedPorts, pollMs: 60, oldOptions: { encryption: fakeEncryption(), socketPort: 1 } },
+      appleRemote: { advertise: false }, createHelper: () => { throw new Error('a TV must not need the Python helper'); } });
+  await platform.start();
+  t.after(() => platform.stop());
+  const C = api.hap.Characteristic;
+  const tile = platform.tvs[0].services.get('tv');
+  await assert.rejects(tile.getCharacteristic(C.Active).handleSetRequest(1));
+  assert.ok(warned.some((m) => /leaves the network when it is off/.test(m)), warned.join(' | '));
+  assert.ok(!warned.some((m) => /MAC/.test(m)));
 });
