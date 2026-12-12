@@ -470,7 +470,16 @@
       err_tv_unreachable: 'The TV did not accept the connection. Check that it is on and on the same network.',
       reason_tv: 'Samsung TVs need an OCF credential that owners cannot obtain yet. Keep the TV on your current plugin.',
       'reason_tv-old-model': 'This TV is a 2014 or 2015 model (H or J series). It is found on the network, but it takes a remote only over an older channel with a PIN that this plugin does not support, so no question appears on its screen. TVs from 2016 on work.',
-      err_tv_old_model: 'This TV is a 2014 or 2015 model: this plugin cannot link to it, so no question appears on its screen.',
+      err_tv_old_model: 'This TV is a 2014 or 2015 model: this plugin cannot link to it by itself, so no question appears on its screen.',
+      'reason_tv-old-trial': 'This TV is a 2014 or 2015 model (H or J series). It is linked with a PIN shown on its screen, as a trial: keys and power only, tried on few models.',
+      tvOldScan: 'A 2014 or 2015 model, linked with a PIN as a trial. Type its address under "Add an appliance" and press "Test & discover" to link it.',
+      tvOldTrialTitle: 'Trial for 2014 and 2015 models', tvOldTrialNote: 'To try this TV with a PIN, install the library its older channel needs. It is not part of this plugin. Run this once in the Homebridge terminal, then press "Test & discover" again:',
+      tvOldTitle: 'Link this TV with a PIN', tvOldSteps: 'This TV shows a PIN in place of the "Allow" question.',
+      tvOldStep1: 'Switch the TV on.', tvOldStep2: 'Press "Show the PIN on the TV".', tvOldStep3: 'Type the PIN from the TV\'s screen here and press "Link".',
+      tvOldPair: 'Show the PIN on the TV', tvOldPinShown: 'Look at the TV: type its PIN below', tvOldPinLabel: 'PIN shown on the TV', tvOldPinGo: 'Link',
+      tvOldAskNote: 'Linked with a PIN.', tvOldAskAgain: 'Link again with a new PIN',
+      err_tv_pin_wrong: 'The TV did not accept this PIN. Press "Show the PIN on the TV" for a new one.',
+      err_tv_old_no_text: 'This TV takes no typed text over its remote channel.', err_tv_old_library: 'The library this TV needs is not installed.',
       'reason_not-mapped-yet': 'The appliance answered locally, but this version has no HomeKit mapping for this type yet. Send the diagnostics file to get it supported.',
       'reason_unknown-type': 'The appliance answered, but its type is not recognized.',
       wipeTitle: 'Delete this plugin\'s data',
@@ -687,7 +696,16 @@
       err_tv_unreachable: 'لم يقبل التلفزيون الاتصال. تأكد أنه يعمل وعلى الشبكة نفسها.',
       reason_tv: 'تلفزيونات Samsung تحتاج بيانات اعتماد OCF يتعذر على المالك الحصول عليها حاليًا. أبقِ التلفزيون على الإضافة الحالية.',
       'reason_tv-old-model': 'هذا التلفزيون من موديلات 2014 أو 2015 (فئة H أو J). يظهر في الشبكة، لكنه يقبل الريموت عبر قناة قديمة برمز PIN لم تدعمها هذه الإضافة، ولذلك لا يظهر أي سؤال على شاشته. التلفزيونات من 2016 فما بعد تعمل.',
-      err_tv_old_model: 'هذا التلفزيون من موديلات 2014 أو 2015: يتعذر على هذه الإضافة الارتباط به، ولذلك لا يظهر أي سؤال على شاشته.',
+      err_tv_old_model: 'هذا التلفزيون من موديلات 2014 أو 2015: يتعذر على هذه الإضافة الارتباط به وحدها، ولذلك لا يظهر أي سؤال على شاشته.',
+      'reason_tv-old-trial': 'هذا التلفزيون من موديلات 2014 أو 2015 (فئة H أو J). يُربط برمز PIN يظهر على شاشته، بصفة تجريبية: الأزرار والتشغيل فقط، وجُرّب على موديلات قليلة.',
+      tvOldScan: 'موديل 2014 أو 2015، يُربط برمز PIN بصفة تجريبية. اكتب عنوانه في «إضافة جهاز» واضغط «اختبار واكتشاف» لربطه.',
+      tvOldTrialTitle: 'تجربة لموديلات 2014 و 2015', tvOldTrialNote: 'لتجربة هذا التلفزيون برمز PIN ثبّت المكتبة التي تحتاجها قناته القديمة، وهي ليست جزءًا من هذه الإضافة. نفّذ هذا الأمر مرة واحدة في طرفية Homebridge ثم اضغط «اختبار واكتشاف» من جديد:',
+      tvOldTitle: 'اربط هذا التلفزيون برمز PIN', tvOldSteps: 'هذا التلفزيون يعرض رمز PIN بدل سؤال «سماح».',
+      tvOldStep1: 'شغّل التلفزيون.', tvOldStep2: 'اضغط «أظهر الرمز على التلفزيون».', tvOldStep3: 'اكتب هنا الرمز الظاهر على شاشة التلفزيون واضغط «اربط».',
+      tvOldPair: 'أظهر الرمز على التلفزيون', tvOldPinShown: 'انظر إلى التلفزيون: اكتب رمزه في الأسفل', tvOldPinLabel: 'الرمز الظاهر على التلفزيون', tvOldPinGo: 'اربط',
+      tvOldAskNote: 'مربوط برمز PIN.', tvOldAskAgain: 'اربط من جديد برمز جديد',
+      err_tv_pin_wrong: 'لم يقبل التلفزيون هذا الرمز. اضغط «أظهر الرمز على التلفزيون» لرمز جديد.',
+      err_tv_old_no_text: 'هذا التلفزيون لا يقبل نصًا مكتوبًا عبر قناة الريموت.', err_tv_old_library: 'المكتبة التي يحتاجها هذا التلفزيون غير مثبتة.',
       'reason_not-mapped-yet': 'استجاب الجهاز محليًا، لكن هذه النسخة لم تُضف له خدمات HomeKit بعد. أرسل ملف التشخيص لدعمه.',
       'reason_unknown-type': 'استجاب الجهاز، لكن نوعه غير معروف.',
       wipeTitle: 'حذف بيانات هذه الإضافة',
@@ -1129,6 +1147,10 @@
         ${tempStepBox(d.temperatureStep, existing)}
         <button class="btn btn-success mt-2" id="sl-add">${existing ? t('update') : t('add')}</button>`;
     }
+    if (d.kind === 'tv' && p.tv?.old && d.support === 'unsupported') {
+      html += `<div class="alert alert-secondary mt-2"><strong>${t('tvOldTrialTitle')}</strong> <span class="sl-pill sl-warn">${T[lang].n.trial}</span>
+        <div>${t('tvOldTrialNote')}</div><code dir="ltr" style="display:block;overflow-wrap:anywhere" class="mt-1">${esc(p.tv.oldCommand)}</code></div>`;
+    }
     if (d.kind === 'tv' && p.tv && d.support !== 'unsupported') {
       // Models without token support need one approval on screen and nothing stored.
       const ready = p.tv.paired || tvPaired.has(p.deviceId);
@@ -1148,14 +1170,23 @@
         : setup.paired ? `<span class="sl-pill sl-link sl-ok">${ICON.homeLink}${t('tvCodePaired')}</span>` : `<span class="sl-pill sl-link sl-warn">${ICON.homeLink}${t('homeNotYet')}</span>`;
       const sw = (key, once) => `<label class="sl-sw"><input type="checkbox" name="sl-tv-switch" value="${key}" ${chosen.includes(key) ? 'checked' : ''}>
           <span>${t('sw_' + key)}</span>${once ? `<span class="sl-muted">${t('swOnce')}</span>` : ''}</label>`;
-      const pairing = p.tv.configured
-        ? `<div class="sl-paired"><span class="sl-muted">${t('tvAskNote')}</span> <span id="sl-tv-state"></span>
-            <button type="button" class="sl-linkbtn" id="sl-tv-pair">${t('tvAskAgain')}</button></div>`
+      // Trial, 2014 and 2015 models: the TV shows a PIN, typed here, in place of its "Allow" question.
+      const pinRow = `<div id="sl-tv-oldpin" class="mt-2" hidden><label class="form-label mb-1" for="sl-tv-oldpin-in">${t('tvOldPinLabel')}</label>
+          <div class="d-flex gap-2"><input type="text" inputmode="numeric" maxlength="8" autocomplete="off" dir="ltr" class="form-control" style="max-width:9em" id="sl-tv-oldpin-in">
+          <button type="button" class="btn btn-primary" id="sl-tv-oldpin-go">${t('tvOldPinGo')}</button></div></div>`;
+      const pairing = (p.tv.configured
+        ? `<div class="sl-paired"><span class="sl-muted">${t(p.tv.old ? 'tvOldAskNote' : 'tvAskNote')}</span> <span id="sl-tv-state"></span>
+            <button type="button" class="sl-linkbtn" id="sl-tv-pair">${t(p.tv.old ? 'tvOldAskAgain' : 'tvAskAgain')}</button></div>`
+        : p.tv.old ? `<div class="alert alert-info mt-2 mb-2"><strong>${t('tvOldTitle')}</strong> <span class="sl-pill sl-warn">${T[lang].n.trial}</span><div>${t('tvOldSteps')}</div>
+            <ol class="mb-1">${[1, 2, 3].map((n) => `<li>${t('tvOldStep' + n)}</li>`).join('')}</ol>
+            ${p.tv.power ? '' : `<div class="sl-pill sl-warn">${t('tvOff')}</div>`}</div>
+          <button class="btn btn-primary" id="sl-tv-pair">${t('tvOldPair')}</button>
+          <span class="sl-pill ${ready ? 'sl-ok' : ''}" id="sl-tv-state">${ready ? t('tvPaired') : t('tvNotPaired')}</span>`
         : `<div class="alert alert-info mt-2 mb-2"><strong>${t('tvTitle')}</strong><div>${t('tvSteps')}</div>
             <ol class="mb-1">${[1, 2, 3, 4].map((n) => `<li>${t('tvStep' + n)}</li>`).join('')}</ol>
             ${p.tv.power ? '' : `<div class="sl-pill sl-warn">${t('tvOff')}</div>`}</div>
           <button class="btn btn-primary" id="sl-tv-pair">${t('tvPair')}</button>
-          <span class="sl-pill ${ready ? 'sl-ok' : ''}" id="sl-tv-state">${ready ? t('tvPaired') : t('tvNotPaired')}</span>`;
+          <span class="sl-pill ${ready ? 'sl-ok' : ''}" id="sl-tv-state">${ready ? t('tvPaired') : t('tvNotPaired')}</span>`) + pinRow;
       // The TV's own permission for this plugin, at the top: it is not the Apple Home pairing, which
       // sits with the TV tile below.
       html += `${pairing}
@@ -1260,10 +1291,29 @@
       const state = $('sl-tv-state'); const button = $('sl-tv-pair');
       button.disabled = true; state.className = 'sl-pill sl-warn'; state.textContent = t('tvPairing');
       try {
-        await homebridge.request('/tv-pair', { host: p.host });
+        const answer = await homebridge.request('/tv-pair', { host: p.host });
+        if (answer?.pin) {
+          // An older TV now shows its PIN: the field for it appears, and pairing ends there.
+          state.className = 'sl-pill sl-warn'; state.textContent = t('tvOldPinShown');
+          $('sl-tv-oldpin').hidden = false; $('sl-tv-oldpin-in').focus();
+          return;
+        }
         tvPaired.add(p.deviceId);
         state.className = 'sl-pill sl-ok'; state.textContent = t('tvPaired');
-        $('sl-add-tv').disabled = false;
+        if ($('sl-add-tv')) { $('sl-add-tv').disabled = false; }
+      } catch (err) {
+        state.className = 'sl-pill sl-bad'; state.textContent = errorText(err);
+      } finally { button.disabled = false; }
+    });
+    $('sl-tv-oldpin-go')?.addEventListener('click', async () => {
+      const state = $('sl-tv-state'); const button = $('sl-tv-oldpin-go');
+      button.disabled = true; state.className = 'sl-pill sl-warn'; state.textContent = t('tvPairing');
+      try {
+        await homebridge.request('/tv-pin', { host: p.host, pin: $('sl-tv-oldpin-in').value.trim() });
+        tvPaired.add(p.deviceId);
+        state.className = 'sl-pill sl-ok'; state.textContent = t('tvPaired');
+        $('sl-tv-oldpin').hidden = true; $('sl-tv-oldpin-in').value = '';
+        if ($('sl-add-tv')) { $('sl-add-tv').disabled = false; }
       } catch (err) {
         state.className = 'sl-pill sl-bad'; state.textContent = errorText(err);
       } finally { button.disabled = false; }
@@ -1423,8 +1473,8 @@
         await change(() => { const dev = config.devices.find((x) => x.id === p.deviceId); if (dev) { dev.host = p.host; } }, false);
         item.state = 'moved';
       } else { item.state = 'added'; }
-    } else if (d.kind === 'tv' && d.reason === 'tv-old-model') {
-      item.state = 'unsupported'; item.error = t('reason_tv-old-model');
+    } else if (d.kind === 'tv' && p.tv?.old && !(p.tv.paired || tvPaired.has(p.deviceId))) {
+      item.state = 'unsupported'; item.error = d.reason === 'tv-old-trial' ? t('tvOldScan') : t('reason_tv-old-model');
     } else if (d.kind === 'tv') {
       const ready = p.tv?.paired || tvPaired.has(p.deviceId);
       item.state = ready ? 'ready' : 'pair'; item.checked = Boolean(ready);

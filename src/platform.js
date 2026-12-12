@@ -950,6 +950,7 @@ export class SamsungLocalPlatform {
           this.log.debug(`could not save the TV token: ${err.message}`);
         }
       },
+      libraryRoots: [this.api.user.storagePath()],
       reportsPower: Boolean((readJson(this.paths.tvFacts) ?? {})[entry.id]?.reportsPower),
       screenPortSeen: Boolean((readJson(this.paths.tvFacts) ?? {})[entry.id]?.screenPortSeen),
       pointer: (readJson(this.paths.tvFacts) ?? {})[entry.id]?.pointer ?? null,

@@ -7,6 +7,7 @@ import { chosenEngine, DEFAULT_ENGINE, helperSpawn, VERSION as PLUGIN_VERSION } 
 import { PLATFORM_NAME } from '../src/settings.js';
 import { ensureRuntime, findPython, runtimeStatus } from '../src/runtime/pythonRuntime.js';
 import { ensureDir, folderSize, listSnapshots, pluginPaths, readJson, removePythonRuntime, wipePluginData, writeJson, bridgeRunning } from '../src/storage.js';
+import { isOldIdentity, oldConfirmPin, oldEncryption, oldInstallCommand, oldRequestPin } from '../src/tv/oldRemote.js';
 import { modelYear, pointerSupport, TizenRemote, tvInfo, tvInfoForDiagnostics, tvInfoPage } from '../src/tv/tizenClient.js';
 import QRCode from 'qrcode-svg';
 import { scanNetwork, tidyName } from '../src/scan.js';
@@ -29,6 +30,7 @@ class UiServer extends HomebridgePluginUiServer {
     this.onRequest('/wipe', (payload) => Promise.resolve(this.wipe(payload)).finally(() => this.forgetRuntime()));
     this.onRequest('/saved-devices', () => this.savedDevices());
     this.onRequest('/tv-pair', (payload) => this.tvPair(payload));
+    this.onRequest('/tv-pin', (payload) => this.tvPin(payload));
     this.onRequest('/rac-pair', (payload) => this.racPair(payload));
     // What an earlier plugin for these units already holds; the tokens stay on this side.
     this.onRequest('/rac-importable', () => olderPluginEntries(this.homebridgeConfigPath, { ownPlatform: PLATFORM_NAME })
@@ -465,10 +467,14 @@ class UiServer extends HomebridgePluginUiServer {
     const tokens = readJson(this.paths.tvTokens) ?? {};
     return {
       host, deviceId, mac: tv.mac, source: 'probe',
-      // A 2014 or 2015 model is found by a scan but takes no remote from this plugin: said at once.
-      described: { kind: 'tv', deviceId, model: tv.model, support: tv.oldRemote ? 'unsupported' : 'experimental', reason: tv.oldRemote ? 'tv-old-model' : null, features: [], unknownResources: [] },
+      // A 2014 or 2015 model is found by a scan but speaks an older channel. Without the library
+      // its encryption needs it is not supported, and said so at once; with it, it is a trial.
+      described: { kind: 'tv', deviceId, model: tv.model, support: tv.oldRemote && !this.oldLibrary() ? 'unsupported' : 'experimental',
+        reason: !tv.oldRemote ? null : this.oldLibrary() ? 'tv-old-trial' : 'tv-old-model', features: [], unknownResources: [] },
       // Models without token support connect after one approval and hand out no token.
-      tv: { name: tv.name, power: tv.power, tokenAuth: tv.tokenAuth, paired: Boolean(deviceId && tokens[deviceId]), pointer: typeof tv.pointer === 'boolean' ? tv.pointer : null },
+      tv: { name: tv.name, power: tv.power, tokenAuth: tv.tokenAuth, paired: Boolean(deviceId && tokens[deviceId]),
+        pointer: tv.oldRemote ? false : typeof tv.pointer === 'boolean' ? tv.pointer : null,
+        ...(tv.oldRemote ? { old: true, oldCommand: oldInstallCommand(this.homebridgeStoragePath) } : {}) },
     };
   }
 
@@ -486,6 +492,9 @@ class UiServer extends HomebridgePluginUiServer {
     }
     const token = (readJson(this.paths.tvTokens) ?? {})[id] ?? null;
     let keyboard = null;
+    if (isOldIdentity(token)) {
+      throw new RequestError('This TV takes no typed text over its remote channel.', { code: 'tv_old_no_text' });
+    }
     const remote = new TizenRemote({ host: host.trim(), token, onKeyboard: (open) => { keyboard = open; } });
     try {
       await remote.open();
@@ -511,10 +520,22 @@ class UiServer extends HomebridgePluginUiServer {
     if (!tv) {
       throw new RequestError('The TV does not answer. Switch it on and try again.', { code: 'tv_off' });
     }
-    if (tv.oldRemote) {
-      throw new RequestError('This TV is a 2014 or 2015 model. It takes a remote only over an older channel that this plugin does not support, so no question appears on its screen.', { code: 'tv_old_model' });
-    }
     const { deviceId } = this.presentTv(host, tv);
+    if (tv.oldRemote) {
+      // Trial: these models pair with a PIN on their screen, and only where the library is installed.
+      if (!this.oldLibrary()) {
+        throw new RequestError('This TV is a 2014 or 2015 model. It takes a remote only over an older channel that this plugin does not support by itself, so no question appears on its screen.', { code: 'tv_old_model' });
+      }
+      if (!deviceId) {
+        throw new RequestError('The TV did not report an identity.', { code: 'no_identity' });
+      }
+      try {
+        await oldRequestPin(host);
+      } catch (err) {
+        throw new RequestError(err.message, { code: err.code ?? 'tv_error' });
+      }
+      return { pin: true, deviceId };
+    }
     if (!deviceId) {
       throw new RequestError('The TV did not report an identity.', { code: 'no_identity' });
     }
@@ -533,6 +554,42 @@ class UiServer extends HomebridgePluginUiServer {
       writeJson(this.paths.tvTokens, { ...(readJson(this.paths.tvTokens) ?? {}), [deviceId]: token });
     }
     // The TV said yes: remembered as its permission for this plugin, shown beside the TV's name.
+    const facts = readJson(this.paths.tvFacts) ?? {};
+    writeJson(this.paths.tvFacts, { ...facts, [deviceId]: { ...facts[deviceId], allowed: true } });
+    return { paired: true, deviceId };
+  }
+
+  /** The encryption library the 2014 and 2015 TVs need, where the owner installed it; else null. */
+  oldLibrary() {
+    return oldEncryption([this.homebridgeStoragePath]);
+  }
+
+  /** Trial: finish pairing a 2014 or 2015 TV with the PIN on its screen. The PIN is not kept or logged. */
+  async tvPin({ host, pin } = {}) {
+    if (typeof host !== 'string' || !/^\d{1,3}(\.\d{1,3}){3}$/.test(host.trim())) {
+      throw new RequestError('Enter a valid IP address.', { code: 'bad_host' });
+    }
+    if (typeof pin !== 'string' || !/^\d{4,8}$/.test(pin.trim())) {
+      throw new RequestError('Enter the PIN shown on the TV.', { code: 'tv_pin_wrong' });
+    }
+    host = host.trim();
+    const encryption = this.oldLibrary();
+    if (!encryption) {
+      throw new RequestError('The library this TV needs is not installed.', { code: 'tv_old_model' });
+    }
+    const tv = await tvInfo(host);
+    const deviceId = tv ? this.presentTv(host, tv).deviceId : null;
+    if (!deviceId) {
+      throw new RequestError('No Samsung TV answered at this address. Is it switched on?', { code: 'tv_off' });
+    }
+    let identity;
+    try {
+      identity = await oldConfirmPin(host, pin.trim(), encryption);
+    } catch (err) {
+      throw new RequestError(err.message, { code: err.code ?? 'tv_error' });
+    }
+    ensureDir(this.paths.root);
+    writeJson(this.paths.tvTokens, { ...(readJson(this.paths.tvTokens) ?? {}), [deviceId]: identity });
     const facts = readJson(this.paths.tvFacts) ?? {};
     writeJson(this.paths.tvFacts, { ...facts, [deviceId]: { ...facts[deviceId], allowed: true } });
     return { paired: true, deviceId };

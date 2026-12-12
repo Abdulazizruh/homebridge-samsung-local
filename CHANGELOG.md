@@ -2,6 +2,20 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 2.0.11
+
+- **Trial: TVs from 2014 and 2015 (H and J series) can be linked with a PIN.** These TVs take a remote only over an older, encrypted channel. The encryption it needs is not part of this plugin and is not shipped with it: it comes from the npm library `samsung-remote-pin-paired`, which you install yourself, once, next to Homebridge. The settings show the command when such a TV is found.
+  - With the library: the TV is offered with "Show the PIN on the TV"; you type the PIN from its screen and it is added like any other TV. Remote keys, and power as far as the TV allows; no pointer and no typed text.
+  - Without the library: nothing changes. The TV is still named as not supported, now with the way to try it.
+  - Tried on a stand-in TV only. Reports from a real one are welcome.
+
+**بالعربية**
+
+- **تجربة: تلفزيونات 2014 و 2015 (فئة H و J) تُربط برمز PIN.** هذه التلفزيونات تقبل الريموت عبر قناة قديمة مشفرة فقط. والتشفير الذي تحتاجه ليس جزءًا من هذه الإضافة ولا يُرفق بها: مصدره مكتبة npm باسم `samsung-remote-pin-paired` تثبّتها بنفسك مرة واحدة بجانب Homebridge. والإعدادات تعرض الأمر عند العثور على تلفزيون من هذه الفئة.
+  - مع المكتبة: يُعرض التلفزيون مع زر «أظهر الرمز على التلفزيون»، فتكتب الرمز الظاهر على شاشته ويُضاف كأي تلفزيون آخر. أزرار الريموت، والتشغيل بقدر ما يسمح التلفزيون، ولا يوجد مؤشر ولا نص مكتوب.
+  - بدون المكتبة: لا يتغير شيء. يبقى التلفزيون مذكورًا بأنه غير مدعوم، ومعه الآن طريقة تجربته.
+  - جُرّبت على تلفزيون بديل في الاختبارات فقط، والبلاغات من تلفزيون حقيقي مرحّب بها.
+
 ## 2.0.10
 
 - **The inputs of a TV tile can be written to match the TV.** The tile lists four inputs that every TV takes: TV, HDMI (steps through the HDMI ports), Sources and Home. They are not the TV's four HDMI ports, which a report on a 2024 model rightly found confusing: a TV does not say over the local network which ports it has, and on many newer models a key for one port does nothing. In the TV's options you can now write your own inputs, each a name and the keys it presses (`HDMI1`, or `SOURCE, wait 800, RIGHT, ENTER` through the Sources menu). Trial.

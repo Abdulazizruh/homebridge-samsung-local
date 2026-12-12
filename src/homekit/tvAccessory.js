@@ -1,3 +1,4 @@
+import { OldRemote, isOldIdentity } from '../tv/oldRemote.js';
 import { TizenRemote, parseSequence, portOpen, readVolume, tvInfo, wake, writeVolume } from '../tv/tizenClient.js';
 import { AppleRemote } from '../appleRemote/bridge.js';
 
@@ -109,7 +110,7 @@ export class TvAccessory {
    * remote alone it has nothing in Apple Home.
    */
   constructor({ api, log, accessory = null, switchAccessory = null, switches = [], volumeSlider = false, sequences = [], volumeOptions = {}, name = null, entry, token, saveToken, ports = {}, pollMs = POLL_MS,
-    reportsPower = false, onReportsPower = null, screenPortSeen = false, onScreenPortSeen = null, pointer = null, onPointer = null, onAllowed = null }) {
+    reportsPower = false, onReportsPower = null, screenPortSeen = false, onScreenPortSeen = null, pointer = null, onPointer = null, onAllowed = null, libraryRoots = [], oldOptions = {} }) {
     this.api = api;
     this.hap = api.hap;
     this.log = log;
@@ -139,11 +140,15 @@ export class TvAccessory {
     this.onAllowed = onAllowed; // told when the TV accepts this plugin again, or turns it away
     this.onReportsPower = onReportsPower;
     this.services = new Map();
-    this.remote = new TizenRemote({
-      host: entry.host, token, wsPort: ports.wsPort, secure: ports.secure ?? true, onToken: saveToken, idleMs: REMOTE_IDLE_MS,
-      onKeyboard: (open) => this.#keyboard(open),
-      onFieldText: (text) => this.#fieldText(text),
-    });
+    // Trial: a 2014 or 2015 TV was paired with a PIN and speaks its own, older channel.
+    this.oldChannel = isOldIdentity(token);
+    this.remote = this.oldChannel
+      ? new OldRemote({ host: entry.host, identity: token, roots: libraryRoots, idleMs: REMOTE_IDLE_MS, ...oldOptions })
+      : new TizenRemote({
+        host: entry.host, token, wsPort: ports.wsPort, secure: ports.secure ?? true, onToken: saveToken, idleMs: REMOTE_IDLE_MS,
+        onKeyboard: (open) => this.#keyboard(open),
+        onFieldText: (text) => this.#fieldText(text),
+      });
     this.keyboardOpen = false;
     this.phone = null; // the iPhone-remote stand-in, when the option is on
     if (accessory) {

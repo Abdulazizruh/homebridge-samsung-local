@@ -36,7 +36,7 @@ Local, cloud-free control of Samsung appliances from Apple Home: air conditioner
 
 [العربية](README.ar.md)
 
-> **Status: 2.0.10.** Running daily in one home on five air conditioners from two model families (`ARTIK051_PRAC_20K` and `TP1X_DA-AC-RAC-01001`), one washer (`WA80F16B9CYL`) and four TVs (`UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D`), with Homebridge in Docker on a Raspberry Pi. The plugin shows the features your own appliance reports, so the result depends on the target appliance. See [What has been tested](#what-has-been-tested).
+> **Status: 2.0.11.** Running daily in one home on five air conditioners from two model families (`ARTIK051_PRAC_20K` and `TP1X_DA-AC-RAC-01001`), one washer (`WA80F16B9CYL`) and four TVs (`UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D`), with Homebridge in Docker on a Raspberry Pi. The plugin shows the features your own appliance reports, so the result depends on the target appliance. See [What has been tested](#what-has-been-tested).
 > Unofficial project. Not affiliated with, endorsed by or supported by Samsung.
 
 ## What it does
@@ -500,7 +500,15 @@ The remote is in Control Centre: open the remote and choose the TV at the top. V
 
 **Inputs of the TV tile (trial, optional).** The tile lists four inputs that every TV takes: TV, HDMI (steps through the HDMI ports), Sources (opens the TV's own list) and Home. A TV does not say over the local network which ports it has, and on many newer models a key for one port (`HDMI1` to `HDMI4`) does nothing. To have inputs that match your TV, write your own in the TV's options: a name and the keys it presses, for example `HDMI1` where that key works, or `SOURCE, wait 800, RIGHT, ENTER` where the port is reached through the Sources menu. Written inputs replace the four, in their order (up to 12); with none written the four stay.
 
-**TVs from 2014 and 2015 (H and J series) are not supported.** They are found on the network, but take a remote only over an older channel with a PIN, so no question appears on their screen. The settings say so when one is found.
+**TVs from 2014 and 2015 (H and J series): a trial, with a library you install yourself.** These TVs are found on the network, but take a remote only over an older, encrypted channel that pairs with a PIN shown on the TV, so the usual "Allow" question never appears on their screen. By itself the plugin says so and does not link them.
+
+The trial: the encryption that channel needs is not part of this plugin and is not shipped with it. It comes from the npm library `samsung-remote-pin-paired`, which you install once next to Homebridge. The settings show the exact command for your system when such a TV is found; it has this form:
+
+```
+npm install --prefix "<your Homebridge storage folder>" samsung-remote-pin-paired
+```
+
+Then, under **Add an appliance**, type the TV's address and press **Test & discover**: the TV is offered with **Show the PIN on the TV**, you type the PIN from its screen, and it is added like any other TV. What to expect: remote keys, and power as far as the TV allows it. No pointer, no typed text. It has been tried on very few models; without the library nothing changes for anyone.
 
 Apple wants every TV tile added on its own. After you add the TV in the plugin settings, its code appears beside it in the list of configured appliances (see [the TV options](#tv-options) above).
 
