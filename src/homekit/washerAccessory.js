@@ -410,6 +410,105 @@ export class WasherAccessory {
     }
   }
 
+  /**
+   * For a desktop app that runs this plugin (src/easyBridge.js): the washer's readings and every
+   * control it has, ticked in the settings or not, read from what it last reported, and used through
+   * the same taps and choices as the switches (a tap counted once, the shields while it answers).
+   */
+  get control() {
+    return {
+      online: () => this.online,
+      features: () => this.#controlFeatures(),
+      set: (key, value) => this.#controlSet(key, value),
+    };
+  }
+
+  #controlFeatures() {
+    const res = this.link.resources ?? this.context.resources ?? null;
+    if (!this.model || !res) {
+      return [];
+    }
+    const s = this.model.supports;
+    const st = this.model.state;
+    const has = (key) => this.services.has(key);
+    const out = [];
+    const reading = (key, label, value, unit, inHome) => out.push({ key, label, type: 'reading', value: value ?? null, ...(unit ? { unit } : {}),
+      inHome, readOnly: true, group: 'reading' });
+    if (s.cycle) {
+      reading('cycle', 'Cycle', st.running ? 'running' : st.paused ? 'paused' : st.finished ? 'finished' : 'idle', null, has('cycle'));
+      reading('finished', LABELS.finished, Boolean(this.finished), null, has('finished'));
+    }
+    if (s.remainingTime) {
+      reading('remaining', 'Remaining', Math.round(st.remainingSeconds / 60), 'min', has('cycle') && this.cycleStyle !== 'sensor');
+    }
+    if (s.progress) {
+      reading('progress', LABELS.progress, st.percent, '%', has('progress'));
+    }
+    if (s.stages.length) {
+      reading('stage', 'Stage', st.stage, null, s.stages.some((x) => has(x)));
+    }
+    const controls = washerControls(res);
+    if (s.kidsLock && !controls.ctlKidsLock) {
+      reading('kidsLock', LABELS.kidsLock, st.kidsLock, null, has('kidsLock'));
+    }
+    if (s.powerWatts) {
+      reading('powerWatts', 'Power Now', st.powerWatts, 'W', this.features.energyEve);
+    }
+    if (s.energyKWh) {
+      reading('energyKWh', 'Energy Total', st.energyKWh, 'kWh', this.features.energyEve);
+    }
+    for (const id of WASHER_CONTROLS) {
+      const control = controls[id];
+      if (!control) {
+        continue;
+      }
+      const group = ['ctlPower', 'ctlRun', 'ctlStop'].includes(id) ? 'main' : id === 'ctlCourse' ? 'mode' : 'feature';
+      if (control.kind === 'choice') {
+        const label = id === 'ctlCourse' ? 'Course' : LABELS[id];
+        const options = control.values.map((v) => ({ value: String(v), label: id === 'ctlCourse' ? (courseName(res, v) ?? String(v)) : spaced(v) }));
+        out.push({ key: id, label, type: 'enum', value: this.#chosen(id) || null, options,
+          inHome: [...this.services.keys()].some((k) => String(k).startsWith(`${id}:`)), group });
+      } else if (control.kind === 'press') {
+        // A press springs back: it reads off, and setting it on presses it once.
+        out.push({ key: id, label: LABELS[id], type: 'bool', value: false, inHome: has(id), group });
+      } else {
+        const held = this.switchHold?.[id];
+        const now = held && held.until > Date.now() ? held.value : Boolean(control.current?.());
+        out.push({ key: id, label: id === 'ctlKidsLock' ? LABELS.kidsLock : LABELS[id], type: 'bool', value: Boolean(now),
+          inHome: id === 'ctlKidsLock' ? has('kidsLock') && Boolean(this.features.ctlKidsLock) : has(id), group });
+      }
+    }
+    return out;
+  }
+
+  async #controlSet(key, value) {
+    const feature = this.#controlFeatures().find((f) => f.key === key);
+    if (!feature) {
+      throw new Error(`"${key}" is not a control of ${this.displayName}.`);
+    }
+    if (feature.type === 'reading') {
+      throw new Error(`"${feature.label}" is a reading and cannot be set.`);
+    }
+    if (feature.type === 'bool' && typeof value !== 'boolean') {
+      throw new Error(`"${feature.label}" takes true or false.`);
+    }
+    if (feature.type === 'enum' && !feature.options.some((o) => o.value === String(value))) {
+      throw new Error(`"${feature.label}" takes one of: ${feature.options.map((o) => o.value).join(', ')}.`);
+    }
+    if (!this.online) {
+      throw new Error(`${this.displayName} is not reachable right now.`);
+    }
+    const kind = washerControls(this.link.resources ?? {})[key]?.kind;
+    if (kind === 'choice') {
+      this.#choose(key, String(value), true);
+    } else if (kind === 'press') {
+      this.#tap(key, value, 'press');
+    } else {
+      this.#tap(key, value, 'switch');
+    }
+    return this.#controlFeatures().find((f) => f.key === key)?.value ?? null;
+  }
+
   #onUpdate(resources) {
     const before = this.model;
     // An extra switched at the washer (super speed, bubble): its own name, so a panel button can be matched to it.

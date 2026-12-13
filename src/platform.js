@@ -15,6 +15,7 @@ import { HelperClient } from './runtime/helperClient.js';
 import { helperSpawn } from './runtime/engine.js';
 import { PLATFORM_NAME, PLUGIN_NAME, UUID_NAMESPACE } from './settings.js';
 import { MatterSide, acParts, tvParts } from './matter/side.js';
+import { registerEasyBridge } from './easyBridge.js';
 import fs from 'node:fs';
 import { HEARTBEAT_MS, diskWrites, ensureDir, pluginPaths, readJson, snapshotFile, writeJson } from './storage.js';
 
@@ -97,6 +98,12 @@ export class SamsungLocalPlatform {
     }
 
     api.on('didFinishLaunching', () => {
+      // Only inside the Easy Bridge desktop app; in plain Homebridge this does nothing at all.
+      try {
+        this.easyBridge = registerEasyBridge(this, PLUGIN_NAME);
+      } catch (err) {
+        this.log.warn(`Easy Bridge did not take the controls: ${err.message}`);
+      }
       this.start().catch((err) => this.log.error(`Startup failed: ${err.message}`));
     });
     api.on('shutdown', () => {
@@ -1023,6 +1030,7 @@ export class SamsungLocalPlatform {
     }
     this.tvs ??= [];
     this.tvs.push(handler);
+    this.easyBridge?.watch(entry.id);
   }
 
   /**
@@ -1198,6 +1206,7 @@ export class SamsungLocalPlatform {
     }
     const device = { link, handler, accessory, entry };
     this.devices.set(deviceId, device);
+    this.easyBridge?.watch(deviceId);
     if (via === 'matter') {
       // Groups of switches built with it follow it out of HomeKit.
       this.#homeKit(this.#accessoriesOf(deviceId), false);
@@ -1244,6 +1253,7 @@ export class SamsungLocalPlatform {
       return;
     }
     this.stopping = true;
+    this.easyBridge?.stop();
     this.unwatchConfig?.();
     this.unwatchHomeRefresh?.();
     this.unwatchClimateFirst?.();

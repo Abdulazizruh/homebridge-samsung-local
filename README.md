@@ -36,7 +36,7 @@ Local, cloud-free control of Samsung appliances from Apple Home: air conditioner
 
 [العربية](README.ar.md)
 
-> **Status: 2.0.14.** Running daily in one home on five air conditioners from two model families (`ARTIK051_PRAC_20K` and `TP1X_DA-AC-RAC-01001`), one washer (`WA80F16B9CYL`) and four TVs (`UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D`), with Homebridge in Docker on a Raspberry Pi. The plugin shows the features your own appliance reports, so the result depends on the target appliance. See [What has been tested](#what-has-been-tested).
+> **Status: 2.0.15.** Running daily in one home on five air conditioners from two model families (`ARTIK051_PRAC_20K` and `TP1X_DA-AC-RAC-01001`), one washer (`WA80F16B9CYL`) and four TVs (`UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D`), with Homebridge in Docker on a Raspberry Pi. The plugin shows the features your own appliance reports, so the result depends on the target appliance. See [What has been tested](#what-has-been-tested).
 > Unofficial project. Not affiliated with, endorsed by or supported by Samsung.
 
 ## What it does
@@ -576,6 +576,14 @@ When an appliance is unreachable its accessory shows **No Response** on every ti
 - Other networks (VLANs): the search covers the networks Homebridge itself is on, and the network of every appliance or TV already added. A device on another network is added by its IP address; after that the search covers that network too. Apple Home and the remote like Apple TV find a TV by announcements that do not cross networks unless your router repeats them (an mDNS reflector).
 - The everyday log is short: one line when an appliance connects or is lost, when a remote or the TV keyboard opens and closes, and for anything unexpected.
 - Enable Homebridge debug mode for the detail: connection timings, every step of the iPhone remote, typing (lengths only, never the text). Certificates, keys and typed text are never logged.
+
+## Easy Bridge (desktop app)
+
+When the plugin runs inside the Easy Bridge desktop app, the app can show and set every control and reading of each air conditioner, washer and TV, including those whose tiles are switched off in the settings. In plain Homebridge this part does nothing at all.
+
+- Values are read from the state the plugin already holds: listing asks nothing of the appliance.
+- Commands go the way Apple Home's do, over the same connection: the same batching, the same "not sent twice", the same protections.
+- Nothing about Apple Home, the tiles or the settings changes.
 
 ## Maintenance
 

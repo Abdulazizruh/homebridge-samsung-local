@@ -2,6 +2,22 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 2.0.15
+
+- **Easy Bridge: full control from the desktop app.** When the plugin runs inside the Easy Bridge desktop app, it hands the app every control and reading of each air conditioner, washer and TV, including those whose tiles are switched off in the settings. In plain Homebridge nothing of it runs.
+  - Air conditioners: power, target temperature, every mode and fan speed the unit has, WindFree, Fast, Quiet, Sleep, Eco, Comfort, 2-Step, Wind Follows, Wind Avoids, Light Display, Beep, Auto Clean, both swings; room and outdoor temperature, humidity, filter life, power now and energy total.
+  - Washers: the cycle, time remaining, progress and energy, and each control the washer has (power, start and pause, cancel, kids lock, sound, spin, rinse, water, wash time, course, the panel's extras), ticked in the settings or not.
+  - TVs: power, mute, volume, channel and the tile's inputs.
+  - Values are read from the state the plugin holds, and commands go the way Apple Home's do, over the same connection, with the same batching and protections. Both engines.
+
+**بالعربية**
+
+- **Easy Bridge: تحكم كامل من تطبيق سطح المكتب.** عند تشغيل الإضافة داخل تطبيق Easy Bridge على سطح المكتب، تسلّم التطبيق كل خصائص وقراءات كل مكيف وغسالة وتلفزيون، ومنها الخصائص التي أُطفئت مربعاتها في الإعدادات. وفي Homebridge العادي لا يعمل منها شيء.
+  - المكيفات: التشغيل، والحرارة المطلوبة، وكل وضع وسرعة مروحة يدعمها الجهاز، و WindFree و Fast و Quiet و Sleep و Eco و Comfort و 2-Step و Wind Follows و Wind Avoids و Light Display و Beep و Auto Clean والتأرجحان؛ وحرارة الغرفة والحرارة في الخارج والرطوبة وعمر الفلتر والاستهلاك الآن والمجموع.
+  - الغسالات: الدورة والوقت المتبقي والتقدم والاستهلاك، وكل أمر تملكه الغسالة (التشغيل، البدء والإيقاف المؤقت، الإلغاء، قفل الأطفال، الصوت، العصر، الشطف، الماء، مدة الغسيل، البرنامج، الخيارات الإضافية)، سواء فُعّل في الإعدادات أو لم يُفعّل.
+  - التلفزيونات: التشغيل وكتم الصوت والصوت والقناة ومداخل البطاقة.
+  - القيم تُقرأ من الحالة المحفوظة في الإضافة، والأوامر تمر بمسار تطبيق المنزل نفسه وعبر الاتصال نفسه، بالتجميع والحماية نفسيهما. مع المحركين.
+
 ## 2.0.14
 
 - **The plugin installs on Windows.** Its package named Linux and macOS as the only systems it runs on, so npm refused to install it on Windows (error "notsup"), and with it any other update in the same folder. The plugin runs on Windows with the JavaScript engine, so that limit is gone.
