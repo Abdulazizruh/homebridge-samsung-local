@@ -2,6 +2,14 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 2.0.14
+
+- **The plugin installs on Windows.** Its package named Linux and macOS as the only systems it runs on, so npm refused to install it on Windows (error "notsup"), and with it any other update in the same folder. The plugin runs on Windows with the JavaScript engine, so that limit is gone.
+
+**بالعربية**
+
+- **الإضافة تُثبَّت على Windows.** كانت حزمتها تسمّي Linux و macOS وحدهما أنظمةً تعمل عليها، فكان npm يرفض تثبيتها على Windows (خطأ «notsup»)، ويفشل معه أي تحديث آخر في المجلد نفسه. والإضافة تعمل على Windows بمحرك JavaScript، فأُزيل هذا القيد.
+
 ## 2.0.13
 
 - **The JavaScript engine starts on Windows, and from a folder with a space in its name.** The engine checked its own file through the path of a URL: on Windows that path begins with "/C:/", and a space in a folder name arrives as "%20", so the file was not found and the engine stopped at once. Appliances then showed "helper exited: code 1" in a search and were not read. TVs were not affected, and the Python engine never had this.
