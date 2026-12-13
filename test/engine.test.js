@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import path from 'node:path';
+import { spawn } from 'node:child_process';
 import test from 'node:test';
 import { createRequire } from 'node:module';
 import { HelperClient } from '../src/runtime/helperClient.js';
@@ -116,4 +118,35 @@ test('appliances starting together take turns for the handshake, two at a time',
   await Promise.all(Array.from({ length: 6 }, work));
   assert.equal(most, 2);
   assert.equal(running, 0);
+});
+
+test('JavaScript engine: it starts from a folder with a space in its name, and says it is ready', async (t) => {
+  // The engine compares its own file with the one Node was started on. Read from the URL's path,
+  // a space arrives as "%20" (and on Windows the path as "/C:/…"), the file is not found and the
+  // engine exits with code 1 before it is ready.
+  const home = path.join(tmpDir(), 'Home Bridge folder');
+  fs.cpSync(path.join(root, 'engine'), path.join(home, 'engine'), { recursive: true });
+  // The engine's packages are found from the copy the way they are from the plugin's own folder.
+  fs.symlinkSync(path.join(root, 'node_modules'), path.join(home, 'node_modules'), 'junction');
+  const lines = [];
+  const child = spawn(process.execPath, [path.join(home, 'engine', 'bridge.mjs')],
+    { env: { ...process.env, SAMSUNG_LOCAL_CRED_DIR: tmpDir(), SAMSUNG_LOCAL_NO_FIXED_PORT: '1' }, stdio: ['pipe', 'pipe', 'pipe'] });
+  t.after(() => child.kill());
+  let errors = '';
+  child.stderr.on('data', (c) => { errors += c; });
+  const exited = new Promise((resolve) => child.on('exit', (code) => resolve({ exited: code })));
+  const ready = new Promise((resolve) => {
+    let buffer = '';
+    child.stdout.on('data', (c) => {
+      buffer += c;
+      for (const line of buffer.split('\n').slice(0, -1)) {
+        lines.push(line);
+        try { if (JSON.parse(line).ev === 'ready') { resolve({ ready: JSON.parse(line) }); } } catch { /* not a message */ }
+      }
+      buffer = buffer.slice(buffer.lastIndexOf('\n') + 1);
+    });
+  });
+  const first = await Promise.race([ready, exited, new Promise((resolve) => setTimeout(() => resolve({ timeout: true }), 15_000))]);
+  assert.ok(first.ready, `the engine did not say it is ready: ${JSON.stringify(first)} ${errors.slice(0, 300)}`);
+  assert.match(first.ready.helper, /^js-/);
 });

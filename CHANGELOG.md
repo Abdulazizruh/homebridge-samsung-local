@@ -2,6 +2,14 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 2.0.13
+
+- **The JavaScript engine starts on Windows, and from a folder with a space in its name.** The engine checked its own file through the path of a URL: on Windows that path begins with "/C:/", and a space in a folder name arrives as "%20", so the file was not found and the engine stopped at once. Appliances then showed "helper exited: code 1" in a search and were not read. TVs were not affected, and the Python engine never had this.
+
+**بالعربية**
+
+- **محرك JavaScript يعمل على Windows، ومن مجلد في اسمه مسافة.** كان المحرك يتحقق من ملفه عبر مسار رابط: على Windows يبدأ هذا المسار بـ«/C:/»، والمسافة في اسم المجلد تصل «%20»، فلا يُعثر على الملف ويتوقف المحرك فورًا. فكانت الأجهزة تظهر في البحث «helper exited: code 1» ولا تُقرأ. التلفزيونات لم تتأثر، ومحرك Python لم تكن فيه هذه المشكلة.
+
 ## 2.0.12
 
 For the trial with TVs from 2014 and 2015, after the first report from a real one (a UN40H6350): pairing with the PIN and keys work on it.
