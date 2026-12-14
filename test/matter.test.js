@@ -552,8 +552,8 @@ test('the temperature from Matter goes on the step of the HomeKit dial in the di
   await waitFor(() => cooling(whole) === 2200 && heating(whole) === 2200, 10_000);
   await restart(whole);
 
-  // A unit that takes half degrees: the half degree is sent as it is.
-  const half = await open('ac_windfree', { via: 'both', file: stepFixture('ac_windfree', '0.5') });
+  // A unit that takes half degrees, with half a degree chosen: the half degree is sent as it is.
+  const half = await open('ac_windfree', { via: 'both', file: stepFixture('ac_windfree', '0.5'), extra: { tempStep: 0.5 } });
   t.after(() => half.platform.stop());
   assert.equal(half.device.handler.homeStep, 0.5);
   await waitFor(() => cooling(half) === 2600);
@@ -566,8 +566,8 @@ test('the temperature from Matter goes on the step of the HomeKit dial in the di
   await waitFor(() => cooling(half) === 2450, 10_000);
   await restart(half);
 
-  // The same unit with "Whole degree (1°)" chosen in the settings: as the HomeKit dial, whole degrees.
-  const chosen = await open('ac_windfree', { via: 'both', file: stepFixture('ac_windfree', '0.5'), extra: { tempStep: 1 } });
+  // The same unit with nothing chosen: the whole degree, the standard, as the HomeKit dial.
+  const chosen = await open('ac_windfree', { via: 'both', file: stepFixture('ac_windfree', '0.5') });
   t.after(() => chosen.platform.stop());
   assert.equal(chosen.device.handler.homeStep, 1);
   await waitFor(() => cooling(chosen) === 2600);

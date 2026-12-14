@@ -423,13 +423,19 @@
             },
             "tempStep": {
               "title": "Air conditioner: temperature step in Apple Home",
-              "description": "Only for a unit in Celsius that takes half degrees: 1 makes the dial move a whole degree. Left empty, the dial moves as the unit allows. Never finer than the unit takes; a unit in Fahrenheit moves one degree Fahrenheit at a time.",
+              "description": "The dial in Apple Home (HomeKit and Matter) moves a whole degree. For a unit in Celsius that takes half degrees, 0.5 makes it move half a degree. Never finer than the unit takes; a unit in Fahrenheit moves one degree Fahrenheit at a time.",
               "type": "number",
               "oneOf": [
                 {
                   "title": "Whole degree (1°)",
                   "enum": [
                     1
+                  ]
+                },
+                {
+                  "title": "Half degree (0.5°)",
+                  "enum": [
+                    0.5
                   ]
                 }
               ]

@@ -117,7 +117,7 @@ export class AcAccessory {
     // or a thermostat. Only the look differs: the same commands go to the unit either way.
     this.style = style === 'heaterCooler' ? 'heaterCooler' : 'thermostat';
     // 1: the dial moves a whole degree on a unit that takes half degrees (never finer than the unit).
-    this.tempStep = tempStep === 1 ? 1 : null;
+    this.tempStep = tempStep === 0.5 ? 0.5 : null; // 0.5: the half degree chosen; otherwise whole degrees
     this.model = null;
     this.pending = new Map(); // kind -> {check, settleUntil, confirmUntil, label}
     this.inflight = new Map(); // kind -> value being sent right now
@@ -154,7 +154,7 @@ export class AcAccessory {
     const before = new Map([...this.services].map(([k, s]) => [k, s.displayName]));
     this.features = { ...DEFAULT_FEATURES, ...features };
     if ('tempStep' in options) {
-      this.tempStep = options.tempStep === 1 ? 1 : null;
+      this.tempStep = options.tempStep === 0.5 ? 0.5 : null;
     }
     if (!this.model) {
       return { added: [], removed: [] };
@@ -819,15 +819,15 @@ export class AcAccessory {
   /**
    * How far the dial moves in Apple Home, in Celsius (HomeKit's own unit). A unit in Fahrenheit: 0.5,
    * about one degree Fahrenheit, so the dial moves a Fahrenheit degree at a time (a whole Celsius degree
-   * would skip about 2 °F). A unit in Celsius: the step it reports (a whole degree when it says none),
-   * or a whole degree when that is chosen for a unit that takes less. Never finer than the unit takes.
+   * would skip about 2 °F). A unit in Celsius: a whole degree, or the finer step it takes (half a
+   * degree) when that is chosen in its settings. Never finer than the unit takes.
    */
   #homeStep() {
     if (this.model?.state.temperatureUnit === 'F') {
       return 0.5;
     }
     const own = this.model?.supports.temperatureRange?.step > 0 ? this.model.supports.temperatureRange.step : 1;
-    return this.tempStep === 1 && own < 1 ? 1 : own;
+    return own >= 1 || this.tempStep === 0.5 ? own : 1;
   }
 
   /** The step in Apple Home, for the tests and the settings page. */

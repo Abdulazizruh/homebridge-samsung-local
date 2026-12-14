@@ -782,27 +782,29 @@ const steps = (svc, C) => [
   svc('thermostat').getCharacteristic(C.HeatingThresholdTemperature),
 ].map((c) => c.props.minStep);
 
-test('temperature step: a unit in Celsius that takes half degrees moves 0.5, or 1 when chosen', () => {
-  const half = setup({ resources: stepped({ increment: '0.5' }) });
+test('temperature step: a whole degree as standard; a unit in Celsius that takes half degrees moves 0.5 when chosen', () => {
+  const whole = setup({ resources: stepped({ increment: '0.5' }) });
+  assert.equal(whole.handler.homeStep, 1, 'nothing chosen: a whole degree');
+  assert.deepEqual(steps(whole.svc, whole.C), [1, 1, 1], 'every dial: target and both ends of the range');
+  const before = setup({ resources: stepped({ increment: '0.5' }), tempStep: 1 });
+  assert.equal(before.handler.homeStep, 1, 'the whole degree saved by an earlier version stays');
+  const half = setup({ resources: stepped({ increment: '0.5' }), tempStep: 0.5 });
   assert.equal(half.handler.homeStep, 0.5);
-  assert.deepEqual(steps(half.svc, half.C), [0.5, 0.5, 0.5], 'every dial: target and both ends of the range');
-  const whole = setup({ resources: stepped({ increment: '0.5' }), tempStep: 1 });
-  assert.equal(whole.handler.homeStep, 1);
-  assert.deepEqual(steps(whole.svc, whole.C), [1, 1, 1]);
-  const page = setup({ resources: stepped({ increment: '0.5' }), tempStep: 1, style: 'heaterCooler' });
-  assert.equal(page.svc('heaterCooler').getCharacteristic(page.C.CoolingThresholdTemperature).props.minStep, 1, 'the air conditioner page too');
+  assert.deepEqual(steps(half.svc, half.C), [0.5, 0.5, 0.5]);
+  const page = setup({ resources: stepped({ increment: '0.5' }), tempStep: 0.5, style: 'heaterCooler' });
+  assert.equal(page.svc('heaterCooler').getCharacteristic(page.C.CoolingThresholdTemperature).props.minStep, 0.5, 'the air conditioner page too');
 });
 
-test('temperature step: chosen while running, applied at once; back to the unit step the same way', () => {
+test('temperature step: chosen while running, applied at once; back to the whole degree the same way', () => {
   const { handler, svc, C } = setup({ resources: stepped({ increment: '0.5' }) });
-  handler.applyFeatures({}, { tempStep: 1 });
-  assert.deepEqual(steps(svc, C), [1, 1, 1]);
-  handler.applyFeatures({}, { tempStep: undefined });
+  handler.applyFeatures({}, { tempStep: 0.5 });
   assert.deepEqual(steps(svc, C), [0.5, 0.5, 0.5]);
+  handler.applyFeatures({}, { tempStep: undefined });
+  assert.deepEqual(steps(svc, C), [1, 1, 1]);
 });
 
 test('temperature step: a unit that takes whole degrees stays at 1 whatever is chosen', () => {
-  for (const tempStep of [null, 1]) {
+  for (const tempStep of [null, 1, 0.5]) {
     const { handler, svc, C } = setup({ resources: stepped({ increment: '1' }), tempStep });
     assert.equal(handler.homeStep, 1);
     assert.deepEqual(steps(svc, C), [1, 1, 1]);
@@ -810,7 +812,7 @@ test('temperature step: a unit that takes whole degrees stays at 1 whatever is c
 });
 
 test('temperature step: a unit in Fahrenheit moves 0.5 °C (about 1 °F) whatever is chosen', () => {
-  for (const tempStep of [null, 1]) {
+  for (const tempStep of [null, 1, 0.5]) {
     const { handler, svc, C } = setup({ resources: stepped({ increment: '1', unit: 'F' }), tempStep });
     assert.equal(handler.homeStep, 0.5);
     assert.deepEqual(steps(svc, C), [0.5, 0.5, 0.5]);
@@ -818,7 +820,7 @@ test('temperature step: a unit in Fahrenheit moves 0.5 °C (about 1 °F) whateve
 });
 
 test('temperature step: what is sent is a value the unit takes', async () => {
-  const half = setup({ resources: stepped({ increment: '0.5' }) });
+  const half = setup({ resources: stepped({ increment: '0.5' }), tempStep: 0.5 });
   await half.set('thermostat', half.C.TargetTemperature, 22.5);
   assert.equal(half.link.sent.at(-1).body.temperature, 22.5, 'half a degree, as the unit takes');
   const fahrenheit = setup({ resources: stepped({ increment: '1', unit: 'F' }) });

@@ -2,6 +2,20 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 2.0.19
+
+- **A whole degree is the standard, half a degree a choice.** On a unit in Celsius that takes half degrees, the dial moved half a degree unless a whole degree was chosen. It now moves a whole degree, in HomeKit and over Matter, and "Half degree (0.5°)" is the choice for whoever wants it, under the air conditioner's "Temperature step in Apple Home".
+  - A unit that takes whole degrees only, or works in Fahrenheit, moves as before.
+  - A whole degree chosen in an earlier version stays a whole degree; nothing needs saving again.
+  - Such a unit that showed half degrees now shows whole ones: choose "Half degree" to keep them.
+
+**بالعربية**
+
+- **الدرجة الكاملة هي الافتراضي، ونصف الدرجة خيار.** في المكيف الذي يعمل بالمئوية ويقبل نصف درجة، كان المؤشر يتحرك نصف درجة ما لم تُختر الدرجة الكاملة. صار يتحرك درجة كاملة في HomeKit وعبر Matter، و«نصف درجة (0.5°)» خيار لمن يريده، في «خطوة الحرارة في تطبيق المنزل» من خيارات المكيف.
+  - المكيف الذي يقبل الدرجة الكاملة فقط، أو يعمل بالفهرنهايت، يتحرك كما كان.
+  - الدرجة الكاملة المختارة في إصدار سابق تبقى درجة كاملة، ولا يلزم حفظ شيء من جديد.
+  - المكيف من هذا النوع الذي كان يعرض أنصاف الدرجات صار يعرض درجات كاملة: اختر «نصف درجة» لتبقيها.
+
 ## 2.0.18
 
 Over Matter only. HomeKit, the tiles and the settings are as they were.

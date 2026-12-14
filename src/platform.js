@@ -170,7 +170,7 @@ export class SamsungLocalPlatform {
         keptEntry.matterGroup = next.matterGroup;
       }
       const washer = device.handler instanceof WasherAccessory;
-      const look = (e) => JSON.stringify({ features: e.features ?? {}, ...(washer ? { cycleStyle: e.cycleStyle ?? 'valve' } : { tempStep: e.tempStep === 1 ? 1 : null }) });
+      const look = (e) => JSON.stringify({ features: e.features ?? {}, ...(washer ? { cycleStyle: e.cycleStyle ?? 'valve' } : { tempStep: e.tempStep === 0.5 ? 0.5 : null }) });
       if ((next.name ?? null) !== (device.entry.name ?? null) || next.enabled === false
         || (washer && (next.switchShape ?? 'rect') !== (device.entry.switchShape ?? 'rect'))) {
         later = true;
@@ -185,7 +185,7 @@ export class SamsungLocalPlatform {
       const { added, removed } = washer
         ? device.handler.applyOptions({ features: next.features ?? {}, cycleStyle: next.cycleStyle })
         : device.handler.applyFeatures(next.features ?? {}, { tempStep: next.tempStep });
-      const stepChanged = !washer && (next.tempStep === 1) !== (device.entry.tempStep === 1);
+      const stepChanged = !washer && (next.tempStep === 0.5) !== (device.entry.tempStep === 0.5);
       device.entry.features = next.features;
       if (washer) {
         device.entry.cycleStyle = next.cycleStyle;
