@@ -210,9 +210,32 @@ export function acParts(matter, ac, name) {
     [`absMin${side}SetpointLimit`]: hundredths(range.min), [`absMax${side}SetpointLimit`]: hundredths(range.max),
   });
   // The step of the HomeKit dial: the owner's choice in the settings, else the unit's own, 0.5 in Fahrenheit.
-  const onStep = (celsius) => {
+  // The Home app moves a Matter dial half a degree a press: the value goes on the HomeKit dial's
+  // step in the direction it moved, so each press up or down is one step of the unit, as in HomeKit
+  // (rounding 22.5 back up to 23 would leave a unit of whole degrees unable to go down).
+  // The other setpoint follows with the same value (Auto keeps the two together): it is the same
+  // press, and takes the same step, not a second one.
+  let last = null;
+  const onStep = (celsius, which) => {
+    if (last && last.which !== which && last.raw === celsius && Date.now() - last.at < 1500) {
+      const { out } = last;
+      last = null; // one follower per press: the next value is a press of its own
+      return out;
+    }
+    const out = stepped(celsius);
+    last = { which, raw: celsius, out, at: Date.now() };
+    return out;
+  };
+  const stepped = (celsius) => {
     const step = Number(ac.step?.()) > 0 ? Number(ac.step()) : 1;
-    return clamp(Math.round(Math.round(celsius / step) * step * 100) / 100, range.min, range.max);
+    const now = Number(ac.state?.()?.targetTemperature);
+    const units = celsius / step;
+    const near = Math.round(units);
+    let n = near;
+    if (Number.isFinite(now) && Math.abs(units - near) > 1e-6) {
+      n = celsius > now ? Math.ceil(units) : celsius < now ? Math.floor(units) : near;
+    }
+    return clamp(Math.round(n * step * 100) / 100, range.min, range.max);
   };
   // A room air conditioner, as Matter has one (and as homebridge-sensibo-easy shows its units): the
   // Home app draws it as an air conditioner with its temperature. Its fan speed is part of it.
@@ -285,8 +308,8 @@ export function acParts(matter, ac, name) {
         // Both setpoints are the unit's one temperature: whichever moved is taken, once, on the
         // step the HomeKit dial uses. The Home app moves a Matter dial by half a degree: a unit
         // that takes whole degrees is sent the nearest one, and both setpoints show it after.
-        occupiedCoolingSetpointChange: ({ occupiedCoolingSetpoint }) => ac.setTarget(onStep(num(occupiedCoolingSetpoint) / 100)),
-        ...(heat || both ? { occupiedHeatingSetpointChange: ({ occupiedHeatingSetpoint }) => ac.setTarget(onStep(num(occupiedHeatingSetpoint) / 100)) } : {}),
+        occupiedCoolingSetpointChange: ({ occupiedCoolingSetpoint }) => ac.setTarget(onStep(num(occupiedCoolingSetpoint) / 100, 'cool')),
+        ...(heat || both ? { occupiedHeatingSetpointChange: ({ occupiedHeatingSetpoint }) => ac.setTarget(onStep(num(occupiedHeatingSetpoint) / 100, 'heat')) } : {}),
       },
     },
   });

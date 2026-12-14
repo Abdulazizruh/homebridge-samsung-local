@@ -2,6 +2,20 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 2.0.18
+
+Over Matter only. HomeKit, the tiles and the settings are as they were.
+
+- **One press, one degree.** The Home app moves a Matter thermostat half a degree a press. On a unit of whole degrees the half degree went to the nearest whole one, so a press down from 23 (22.5) went back to 23 and the temperature could not go down; the dial moved by halves. The value now goes on the HomeKit dial's step in the direction it moved: each press up or down is one degree (or one step of the unit), as in HomeKit, and the dial then shows the unit's whole degree.
+- The other setpoint, which follows with the same value in Auto, counts as the same press.
+
+**بالعربية**
+
+عبر Matter فقط. ولم يتغير شيء في HomeKit ولا المربعات ولا الإعدادات.
+
+- **ضغطة واحدة بدرجة واحدة.** تطبيق المنزل يحرك ثرموستات Matter نصف درجة في كل ضغطة. وفي المكيف الذي يأخذ درجات كاملة كان نصف الدرجة يُقرَّب لأقرب درجة كاملة، فالضغط للأسفل من 23 (22.5) يرجع إلى 23 ولا تنزل الحرارة، والمؤشر يتحرك بأنصاف. صارت القيمة تُوضع على خطوة مؤشر HomeKit في اتجاه حركتها: كل ضغطة رفع أو خفض درجة واحدة (أو خطوة المكيف) كما في HomeKit، ثم يُظهر المؤشر درجة المكيف الكاملة.
+- والدرجة الأخرى التي تتبعها بالقيمة نفسها في الوضع التلقائي تُحسب من الضغطة نفسها.
+
 ## 2.0.17
 
 Over Matter only. HomeKit, the tiles and the settings are as they were.

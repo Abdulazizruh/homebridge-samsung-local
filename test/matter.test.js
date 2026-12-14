@@ -527,28 +527,29 @@ function stepFixture(name, increment) {
   return file;
 }
 
-test('the temperature from Matter goes on the step of the HomeKit dial, and the dial shows what the unit took', async (t) => {
+test('the temperature from Matter goes on the step of the HomeKit dial in the direction it moved, one press one step, and the dial shows what the unit took', async (t) => {
   if (skipped(t)) { return; }
   quietLog.lines.length = 0;
   const desired = (ac) => ac.resources()['/temperature/desired/0']?.temperature;
   const cooling = (ac) => ac.state('climate', 'thermostat').occupiedCoolingSetpoint;
   const heating = (ac) => ac.state('climate', 'thermostat').occupiedHeatingSetpoint;
 
-  // A unit of whole degrees: the half degree the Home app sends goes to the nearest whole one.
+  // A unit of whole degrees: the half degree the Home app sends goes to the whole one in the
+  // direction it moved, so each press is one degree, down as well as up.
   const whole = await open('ac_windfree', { via: 'both' });
   t.after(() => whole.platform.stop());
   await waitFor(() => cooling(whole) === 2600);
   await whole.set('climate', 'thermostat', { occupiedCoolingSetpoint: 2250 });
-  await waitFor(() => desired(whole) === 23);
-  await waitFor(() => cooling(whole) === 2300 && heating(whole) === 2300, 10_000);
-  // Nearer the degree it already has: nothing is sent, and the dial goes back to it.
-  const writes = async (ac) => (await ac.platform.helper.request('sim', { key: AC, action: 'writes' })).writes;
-  const sent = await writes(whole);
-  await whole.set('climate', 'thermostat', { occupiedHeatingSetpoint: 2320 });
-  await waitFor(() => cooling(whole) === 2300 && heating(whole) === 2300, 10_000);
-  await new Promise((r) => { setTimeout(r, 300); });
-  assert.equal(await writes(whole), sent, 'nothing sent to the unit');
-  assert.equal(desired(whole), 23);
+  await waitFor(() => desired(whole) === 22);
+  await waitFor(() => cooling(whole) === 2200 && heating(whole) === 2200, 10_000);
+  // One press down (half a degree in the Home app): one degree down, not back to where it was.
+  await whole.set('climate', 'thermostat', { occupiedCoolingSetpoint: 2150 });
+  await waitFor(() => desired(whole) === 21);
+  await waitFor(() => cooling(whole) === 2100 && heating(whole) === 2100, 10_000);
+  // One press up straight after the dial shows it: one degree up.
+  await whole.set('climate', 'thermostat', { occupiedCoolingSetpoint: 2150 });
+  await waitFor(() => desired(whole) === 22);
+  await waitFor(() => cooling(whole) === 2200 && heating(whole) === 2200, 10_000);
   await restart(whole);
 
   // A unit that takes half degrees: the half degree is sent as it is.
@@ -559,10 +560,10 @@ test('the temperature from Matter goes on the step of the HomeKit dial, and the 
   await half.set('climate', 'thermostat', { occupiedCoolingSetpoint: 2250 });
   await waitFor(() => desired(half) === 22.5);
   await waitFor(() => cooling(half) === 2250 && heating(half) === 2250, 10_000);
-  // A step finer than the unit's is put on the unit's.
+  // A step finer than the unit's is put on the unit's, in the direction it moved.
   await half.set('climate', 'thermostat', { occupiedCoolingSetpoint: 2420 });
-  await waitFor(() => desired(half) === 24.0 || desired(half) === 24);
-  await waitFor(() => cooling(half) === 2400, 10_000);
+  await waitFor(() => desired(half) === 24.5);
+  await waitFor(() => cooling(half) === 2450, 10_000);
   await restart(half);
 
   // The same unit with "Whole degree (1°)" chosen in the settings: as the HomeKit dial, whole degrees.
@@ -571,7 +572,7 @@ test('the temperature from Matter goes on the step of the HomeKit dial, and the 
   assert.equal(chosen.device.handler.homeStep, 1);
   await waitFor(() => cooling(chosen) === 2600);
   await chosen.set('climate', 'thermostat', { occupiedCoolingSetpoint: 2150 });
-  await waitFor(() => desired(chosen) === 22);
-  await waitFor(() => cooling(chosen) === 2200 && heating(chosen) === 2200, 10_000);
+  await waitFor(() => desired(chosen) === 21);
+  await waitFor(() => cooling(chosen) === 2100 && heating(chosen) === 2100, 10_000);
   assert.deepEqual(matterWarnings(), []);
 });
