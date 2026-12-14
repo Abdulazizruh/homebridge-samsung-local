@@ -23,10 +23,18 @@ let real;
 before(async () => { real = await realMatter(tmpDir()).catch((err) => { if (process.env.CI) { throw err; } return null; }); });
 after(async () => { await real?.stop(); });
 // One Matter server for every test, as one bridge has one: emptied between tests.
+// An air conditioner brings several accessories, and the last of them may land after the test is
+// done: the server is emptied until it stays empty, so the next test starts clean.
 afterEach(async () => {
-  const left = real?.server.getAccessories() ?? [];
-  if (left.length) {
-    await real.server.unregisterPlatformAccessories('x', 'y', left);
+  for (let quiet = 0, round = 0; quiet < 2 && round < 20; round += 1) {
+    const left = real?.server.getAccessories() ?? [];
+    if (left.length) {
+      quiet = 0;
+      await real.server.unregisterPlatformAccessories('x', 'y', left);
+    } else {
+      quiet += 1;
+    }
+    await new Promise((r) => { setTimeout(r, 150); });
   }
 });
 
@@ -223,11 +231,13 @@ test('the choice changes while the bridge runs: into HomeKit and off Matter, and
   // Matter alone.
   await new Promise((r) => { setTimeout(r, 60); });
   save({ via: 'matter' });
-  await waitFor(() => api.unregistered.length === 1 && real.server.getAccessories().length === 1, 6000);
+  // The air conditioner and each of its switches: all its accessories, and nothing else.
+  const held = () => [...new Set([...(platform.matterSide.shown.get(AC)?.places.values() ?? [])].map((p) => p.uuid))];
+  await waitFor(() => api.unregistered.length === 1 && held().length > 0 && real.server.getAccessories().length === held().length, 6000);
   assert.ok(quietLog.lines.some(([, m]) => /now shown through Matter alone \(was HomeKit\)/.test(m)));
   // Each part an accessory of its own.
   save({ via: 'matter', matterGroup: false });
-  await waitFor(() => real.server.getAccessories().length > 3, 6000);
+  await waitFor(() => real.server.getAccessories().length === held().length && held().length > 3, 6000);
   // Back to HomeKit: registered again, and nothing is left over Matter.
   save({});
   await waitFor(() => api.registered.length === 2 && real.server.getAccessories().length === 0, 6000);
@@ -328,6 +338,9 @@ test('an appliance that drops off is not reachable over Matter, and is again whe
 
 /** What a restart leaves: Homebridge hands the kept Matter accessories back, and its server starts empty. */
 async function restart(first) {
+  // Every accessory of what it shows is held first, so none of them lands after the count below.
+  const shownUuids = () => [...(first.platform.matterSide?.shown.values() ?? [])].flatMap((s) => [...s.places.values()].map((p) => p.uuid));
+  await waitFor(() => shownUuids().every((u) => held().includes(u)), 4000).catch(() => {});
   await first.platform.stop();
   const kept = [...real.server.getAccessories()];
   await real.server.unregisterPlatformAccessories('x', 'y', kept);
@@ -399,6 +412,32 @@ test('a state the Matter server does not take is written again, not counted as s
   await ac.platform.helper.request('sim', { key: AC, action: 'remote', path: ['temperature', 'desired', '0'], body: { temperature: 23 } });
   await waitFor(() => ac.state('climate', 'thermostat').occupiedCoolingSetpoint === 2300, 4000);
   assert.equal(failed, 1, 'the first write failed, and the same reading was written again');
+});
+
+test('a command from Matter that lands while the state is being written is carried out, not dropped', async (t) => {
+  if (skipped(t)) { return; }
+  const ac = await open('ac_windfree', { via: 'both' });
+  t.after(() => ac.platform.stop());
+  await waitFor(() => ac.state('climate', 'thermostat')?.occupiedCoolingSetpoint === 2600);
+  // The next write of the thermostat takes its time, and the Home app sends Cool in the middle of it.
+  const side = ac.platform.matterSide;
+  const update = side.matter.updateAccessoryState;
+  let slow = true;
+  let inside = null;
+  side.matter = { ...side.matter, updateAccessoryState: async (uuid, cluster, ...rest) => {
+    if (cluster === 'thermostat' && slow) {
+      slow = false;
+      inside = Promise.resolve().then(() => ac.set('climate', 'thermostat', { systemMode: 3 }));
+      await inside.catch(() => {}); // the write itself goes on once the command has come in
+    }
+    return update(uuid, cluster, ...rest);
+  } };
+  await ac.platform.helper.request('sim', { key: AC, action: 'remote', path: ['temperature', 'desired', '0'], body: { temperature: 24 } });
+  await waitFor(() => inside !== null);
+  await inside;
+  await waitFor(() => ac.resources()['/power/vs/0'][`${V}power`] === 'On');
+  await waitFor(() => ac.resources()['/mode/vs/0'][`${V}modes`][0] === 'Cool');
+  await waitFor(() => ac.state('climate', 'thermostat').systemMode === 3 && ac.state('climate', 'thermostat').occupiedCoolingSetpoint === 2400);
 });
 
 test('Matter on for the bridge with nothing shown through it: said at the start, counted for the day, quiet otherwise', async () => {

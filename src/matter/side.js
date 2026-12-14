@@ -399,6 +399,17 @@ function vacuum(matter, hap, service, put) {
   };
 }
 
+/** Whether a change carries a value other than the one in `text` (what is being written), for the same attribute. */
+function differs(args, text) {
+  let written;
+  try {
+    written = JSON.parse(text ?? '{}');
+  } catch {
+    return false;
+  }
+  return Object.entries(args ?? {}).some(([key, value]) => key in written && JSON.stringify(written[key]) !== JSON.stringify(value));
+}
+
 export class MatterSide {
   /**
    * @param {object} options
@@ -773,7 +784,16 @@ export class MatterSide {
           // What this side writes to show the appliance's state is not a command. The Matter server
           // passes such a write on as a change, and adds changes of its own to it (a fan's mode sets
           // its percentage): while this part's cluster is being written, none of them is sent back.
-          if (entry.pushing?.get(`${part}/${cluster}`) && name.endsWith('Change')) {
+          const echo = entry.pushing?.get(`${part}/${cluster}`) && name.endsWith('Change');
+          if (echo && differs(args, entry.sent?.[`${part}/${cluster}`]) && cluster !== 'fanControl') {
+            // Another value than the one being written, in that moment: a controller's command (the
+            // server changes no thermostat or switch value of its own), so it is carried out below.
+          } else if (echo) {
+            // On a fan the server sets values of its own (its mode sets its percentage): those are
+            // not sent, and the appliance's state is written again over them.
+            if (differs(args, entry.sent?.[`${part}/${cluster}`])) {
+              this.#rewrite(uuid, entry, `${part}/${cluster}`);
+            }
             return undefined;
           }
           // While the Matter server carries out a command it holds the part's state: nothing is
@@ -803,6 +823,25 @@ export class MatterSide {
       }
     }
     return out;
+  }
+
+  /** Writes one part's cluster again shortly, once the write under way is done. */
+  #rewrite(uuid, entry, k) {
+    (entry.rewrite ??= new Set()).add(k);
+    if (entry.rewriteTimer || this.stopped) {
+      return;
+    }
+    entry.rewriteTimer = setTimeout(() => {
+      this.timers.delete(entry.rewriteTimer);
+      entry.rewriteTimer = null;
+      for (const key of entry.rewrite) {
+        delete entry.sent?.[key];
+      }
+      entry.rewrite.clear();
+      this.#push(uuid).catch(() => {});
+    }, AFTER_COMMAND_MS);
+    entry.rewriteTimer.unref?.();
+    this.timers.add(entry.rewriteTimer);
   }
 
   /** Sends what changed since the last time (everything when `all`). */

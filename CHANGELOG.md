@@ -10,6 +10,7 @@ Over Matter only. HomeKit, the tiles and the settings are as they were.
   - Its switches (WindFree, Fast, Quiet, Light Display, the swing and the others) and its readings (humidity, power) are each an accessory of their own, named as in HomeKit, for example "Majlis AC WindFree".
   - The fan is no longer a part of its own: its speed and Auto are on the air conditioner.
 - **The temperature from Matter goes on the step of the HomeKit dial.** The Home app moves a Matter dial by half a degree; a unit of whole degrees was sent 22.5 and set a whole degree, and the dial stayed on a value the unit did not have. The value is now put on the same step as the HomeKit dial (the "Temperature step" chosen in the settings, else the unit's own, half a degree in Fahrenheit) before it is sent, and both setpoints then show what the unit took.
+- **A command from Matter that comes while the plugin writes the state is carried out.** A Home app command that landed in the moment the plugin was showing the unit's state over Matter was taken for that write and dropped: the unit kept its mode while the Home app showed the new one. It is now told apart by its value and sent to the unit.
 
 **What Matter users see after updating**
 
@@ -30,6 +31,7 @@ Over Matter only. HomeKit, the tiles and the settings are as they were.
   - مفاتيحه (WindFree و Fast و Quiet و Light Display والتأرجح وغيرها) وقراءاته (الرطوبة والقدرة) صار كل منها جهازًا مستقلًا باسمه كما في HomeKit، مثل «Majlis AC WindFree».
   - المروحة لم تعد جزءًا مستقلًا: سرعتها والتلقائي على المكيف نفسه.
 - **الحرارة من Matter تتبع خطوة مؤشر HomeKit.** تطبيق المنزل يحرك مؤشر Matter نصف درجة؛ فكان المكيف ذو الدرجات الكاملة يُرسل له 22.5 فيضبط درجة كاملة، ويبقى المؤشر على قيمة غير التي في المكيف. صارت القيمة تُقرّب لخطوة مؤشر HomeKit نفسها («خطوة الحرارة» المختارة في الإعدادات، وإلا خطوة المكيف، ونصف درجة للفهرنهايت) قبل إرسالها، ثم تُظهر الدرجتان ما أخذه المكيف.
+- **أمر Matter الذي يصل أثناء كتابة الإضافة للحالة يُنفَّذ.** كان أمر تطبيق المنزل الذي يصل في لحظة عرض الإضافة لحالة المكيف عبر Matter يُحسب من تلك الكتابة فيُهمل: يبقى المكيف على وضعه ويُظهر تطبيق المنزل الوضع الجديد. صار يُميَّز بقيمته ويُرسل إلى المكيف.
 
 **ما يراه مستخدمو Matter بعد التحديث**
 
