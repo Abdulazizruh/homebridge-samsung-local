@@ -440,6 +440,21 @@ test('a command from Matter that lands while the state is being written is carri
   await waitFor(() => ac.state('climate', 'thermostat').systemMode === 3 && ac.state('climate', 'thermostat').occupiedCoolingSetpoint === 2400);
 });
 
+test('"Refresh the Home app" reaches Matter too: each accessory is told to be read again, with its identity kept', async (t) => {
+  if (skipped(t)) { return; }
+  const ac = await open('ac_windfree', { via: 'both' });
+  t.after(() => ac.platform.stop());
+  await waitFor(() => ac.at('climate').uuid && held().includes(ac.at('climate').uuid));
+  const uuid = ac.at('climate').uuid;
+  const version = () => Number(real.server.getAccessoryState(uuid, 'bridgedDeviceBasicInformation')?.configurationVersion ?? 0);
+  const before = version();
+  const took = await ac.platform.matterSide.refresh();
+  assert.ok(took >= 1, 'the accessory took it');
+  assert.ok(version() > before, 'its configuration version went up');
+  assert.equal(ac.at('climate').uuid, uuid, 'the same accessory');
+  assert.ok(held().includes(uuid));
+});
+
 test('Matter on for the bridge with nothing shown through it: said at the start, counted for the day, quiet otherwise', async () => {
   const said = (lines) => lines.filter((l) => /runs for nothing/.test(l)).length;
   const capture = () => { const lines = []; const put = (m) => lines.push(String(m)); return { lines, log: { info: put, warn: put, error: put, debug: () => {}, success: put } }; };
@@ -463,6 +478,12 @@ test('Matter on for the bridge with nothing shown through it: said at the start,
     assert.deepEqual(c.platform.drops.snapshot().days.at(-1).bridge, { starts: 1, matterStarts: 0, matter: false, shown: 0 });
   } finally { await c.platform.stop?.(); }
 });
+
+/** What the air conditioner is doing over Matter (cooling, heating, fan), as Apple Home reads it. */
+const running = (ac) => {
+  const r = ac.state('climate', 'thermostat').thermostatRunningState ?? {};
+  return { cool: Boolean(r.cool), heat: Boolean(r.heat), fan: Boolean(r.fan) };
+};
 
 test('an air conditioner over Matter is one accessory, as in Sensibo: a room air conditioner first, with its fan, and its switches inside by name', async (t) => {
   if (skipped(t)) { return; }
@@ -493,10 +514,18 @@ test('an air conditioner over Matter is one accessory, as in Sensibo: a room air
   assert.equal(ac.state('climate', 'thermostat').occupiedCoolingSetpoint, 2600);
   assert.equal(ac.state('climate', 'onOff').onOff, false);
   assert.equal(ac.state('climate', 'fanControl').fanModeSequence, 2);
+  assert.deepEqual(running(ac), { cool: false, heat: false, fan: false }, 'off: plain, nothing running');
   await ac.command('climate', 'onOff', 'on');
   await waitFor(() => ac.resources()['/power/vs/0'][`${V}power`] === 'On');
   await waitFor(() => ac.state('climate', 'onOff').onOff === true);
+  // On in Cool: cooling, as the HomeKit tile shows it, so Apple Home draws the tile blue.
+  await waitFor(() => running(ac).cool === true);
+  assert.equal(running(ac).heat, false);
+  if (ac.state('climate', 'thermostat').thermostatRunningMode !== undefined) {
+    assert.equal(ac.state('climate', 'thermostat').thermostatRunningMode, 3);
+  }
   await ac.command('climate', 'onOff', 'off');
+  await waitFor(() => running(ac).cool === false);
   await waitFor(() => ac.resources()['/power/vs/0'][`${V}power`] === 'Off');
   // A switch inside still goes the way its tile does.
   await ac.command('sl-windFree', 'onOff', 'on');

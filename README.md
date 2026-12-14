@@ -36,7 +36,7 @@ Local, cloud-free control of Samsung appliances from Apple Home: air conditioner
 
 [العربية](README.ar.md)
 
-> **Status: 2.0.19.** Running daily in one home on five air conditioners from two model families (`ARTIK051_PRAC_20K` and `TP1X_DA-AC-RAC-01001`), one washer (`WA80F16B9CYL`) and four TVs (`UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D`), with Homebridge in Docker on a Raspberry Pi. The plugin shows the features your own appliance reports, so the result depends on the target appliance. See [What has been tested](#what-has-been-tested).
+> **Status: 2.0.20.** Running daily in one home on five air conditioners from two model families (`ARTIK051_PRAC_20K` and `TP1X_DA-AC-RAC-01001`), one washer (`WA80F16B9CYL`) and four TVs (`UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D`), with Homebridge in Docker on a Raspberry Pi. The plugin shows the features your own appliance reports, so the result depends on the target appliance. See [What has been tested](#what-has-been-tested).
 > Unofficial project. Not affiliated with, endorsed by or supported by Samsung.
 
 ## What it does
@@ -551,7 +551,7 @@ There is one appliance and one state: changed from one side, it changes on the o
 
 | Appliance | Over Matter | HomeKit only |
 |---|---|---|
-| Air conditioners | A room air conditioner, which Apple Home draws with its temperature: on and off, Off, Cool, Heat and Auto (as the standard has it: a heating and a cooling setpoint with no gap, both the unit's one temperature), and Dry and Fan as modes in the systems that show them. The temperature moves on the same step as the HomeKit dial: each press up or down in the Home app is one step of the unit. Its fan speed and Auto are part of it (0 is Auto, and the fan never switches the unit off). It comes first in one accessory, as Apple Home draws it; swing up and down, WindFree, Fast, Eco and the other switches are parts of that accessory, by their names. Display light, humidity, outdoor temperature, filter alert. Power and energy, shown in Apple Home itself (tried on the maintainer's units) | Filter life |
+| Air conditioners | A room air conditioner, which Apple Home draws with its temperature: on and off, Off, Cool, Heat and Auto (as the standard has it: a heating and a cooling setpoint with no gap, both the unit's one temperature), and Dry and Fan as modes in the systems that show them. It tells what the unit is doing, as the HomeKit tile does, so Apple Home draws it blue while cooling. The temperature moves on the same step as the HomeKit dial: each press up or down in the Home app is one step of the unit. Its fan speed and Auto are part of it (0 is Auto, and the fan never switches the unit off). It comes first in one accessory, as Apple Home draws it; swing up and down, WindFree, Fast, Eco and the other switches are parts of that accessory, by their names. Display light, humidity, outdoor temperature, filter alert. Power and energy, shown in Apple Home itself (tried on the maintainer's units) | Filter life |
 | Washers, dryers, dishwashers | The cycle tile as a switch that is on while the cycle runs (Apple Home does not take Matter's valve). Finished, stage, drum clean and alert sensors. Each control group as one accessory holding its switches, as in HomeKit. Power and energy (trial) | Time left, child lock, water used |
 | TVs | The automation switches and the volume slider. For the systems that have a TV over Matter, a player with power, play and pause and the remote's keys, and a speaker with volume and mute (trial) | The TV tile, its inputs and Control Centre remote: Apple Home has no TV over Matter, so the tile stays HomeKit's whatever is chosen. The remote like Apple TV is neither, and works as it is |
 | Robot vacuums | A vacuum: start a run, send it back to its station, and where it is (trial) | Battery and filters |
@@ -599,7 +599,7 @@ Going back to a version before 1.5.0: first untick the remote like Apple TV in t
 **A part shows No Response in the Home app, though it is turned off in the settings.**
 The plugin has removed it; the Home app is showing its own saved copy. The Eve app shows what the plugin really offers, if you want to check. The plugin tells the Home app by itself after any part is removed. If the part still shows, try these in order and stop at the first one that works:
 
-1. Press **Refresh the Home app** on the plugin settings page (beside the stability report), then close the Home app fully and open it again.
+1. Press **Refresh the Home app** on the plugin settings page (beside the stability report); it reaches the accessories over HomeKit and over Matter. Then close the Home app fully and open it again.
 2. Restart the home hub (HomePod or Apple TV).
 3. Turn the part on and press Save, wait ten seconds, then turn it off and press Save again.
 4. Remove this one accessory from Homebridge's saved accessories (Homebridge settings → **Remove Single Cached Accessory**) and restart this plugin's bridge. The accessory comes back as new: put it back in its room, scenes and automations.

@@ -278,6 +278,17 @@ export function acParts(matter, ac, name) {
       if (both) {
         out.minSetpointDeadBand = 0;
       }
+      // What the unit is doing, as the HomeKit tile shows it: Apple Home colours the tile by it
+      // (blue cooling, orange heating), and leaves it plain when it is idle.
+      const doing = !st.power || st.mode === 'fan' ? (st.power ? 'fan' : null)
+        : st.mode === 'heat' ? 'heat'
+          : st.mode === 'cool' || st.mode === 'dry' ? 'cool'
+            : st.currentTemperature === null || st.currentTemperature === undefined || st.targetTemperature === null ? null
+              : st.currentTemperature > st.targetTemperature ? 'cool' : st.currentTemperature < st.targetTemperature ? 'heat' : null;
+      out.thermostatRunningState = { heat: doing === 'heat', cool: doing === 'cool', fan: Boolean(st.power) };
+      if (both) {
+        out.thermostatRunningMode = doing === 'cool' ? 3 : doing === 'heat' ? 4 : 0;
+      }
       return {
         onOff: { onOff: st.power === true },
         thermostat: out,
@@ -724,6 +735,30 @@ export class MatterSide {
   /** The appliance read something new: what changed is sent (parts built by the caller have no HomeKit value to follow). */
   touch(key) {
     this.shown.get(key)?.tells.forEach((tell) => tell());
+  }
+
+  /**
+   * The settings page's "Refresh the Home app", over Matter: every accessory's configuration version
+   * goes up (the Matter way of telling a controller an accessory changed and is to be read again), and
+   * its present values are written again. Nothing is registered again: identities, rooms and
+   * automations stay. Returns how many accessories took it.
+   */
+  async refresh() {
+    let took = 0;
+    for (const uuid of [...this.live.keys()]) {
+      if (this.stopped) {
+        break;
+      }
+      try {
+        const before = Number(this.matter.getAccessoryState?.(uuid, 'bridgedDeviceBasicInformation')?.configurationVersion);
+        await this.matter.updateAccessoryState(uuid, 'bridgedDeviceBasicInformation', { configurationVersion: (Number.isFinite(before) && before > 0 ? before : 1) + 1 });
+        took += 1;
+      } catch (err) {
+        this.log.debug?.(`Matter configuration version not raised: ${err.message}`);
+      }
+      await this.#push(uuid, true).catch(() => {});
+    }
+    return took;
   }
 
   /** Reachable or not, as Apple Home shows "No Response" for HomeKit. */

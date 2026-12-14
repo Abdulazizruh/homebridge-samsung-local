@@ -283,6 +283,18 @@ export class SamsungLocalPlatform {
     return added.length;
   }
 
+  /** The same over Matter, for the accessories shown there; none within 30 s of the last. */
+  #refreshMatter() {
+    const side = this.matterSide;
+    if (!side || this.stopping || !side.live?.size || Date.now() - (this.matterRefreshedAt ?? -Infinity) < SamsungLocalPlatform.refreshQuietMs) {
+      return;
+    }
+    this.matterRefreshedAt = Date.now();
+    side.refresh()
+      .then((n) => { if (n) { this.log.info(`Asking the Home app to read every Matter accessory again (${n}).`); } })
+      .catch((err) => this.log.debug(`Matter refresh: ${err.message}`));
+  }
+
   /** refreshHome a little later, once: after parts were removed while the bridge runs, or at start. */
   #refreshSoon(reason) {
     clearTimeout(this.refreshTimer);
@@ -301,6 +313,7 @@ export class SamsungLocalPlatform {
     const onChange = (now, before) => {
       if (now.mtimeMs && now.mtimeMs !== before.mtimeMs) {
         this.refreshHome('asked from the settings page');
+        this.#refreshMatter();
       }
     };
     fs.watchFile(file, { interval: SamsungLocalPlatform.configWatchMs, persistent: false }, onChange); // every 2 s

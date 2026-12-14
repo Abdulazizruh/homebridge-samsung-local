@@ -2,6 +2,20 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 2.0.20
+
+Over Matter. HomeKit and the tiles are as they were.
+
+- **An air conditioner cooling shows blue in Apple Home.** Over Matter its tile stayed plain, with the temperature in black, while on in Cool, since nothing said the unit was cooling. It now tells what the unit is doing, the same way the HomeKit tile does: cooling in Cool and Dry, heating in Heat, and in Auto by the room against the set temperature; the fan alone is not cooling. Apple Home then draws the tile blue while cooling and orange while heating.
+- **"Refresh the Home app" reaches Matter too.** The button on the settings page asked only the HomeKit accessories to be read again. It now also raises each Matter accessory's configuration version, the Matter way of telling a controller to read an accessory again, and writes its present values again. Nothing is registered again: rooms and automations stay.
+
+**بالعربية**
+
+عبر Matter. ولم يتغير شيء في HomeKit ولا المربعات.
+
+- **المكيف وهو يبرّد يظهر أزرق في تطبيق المنزل.** عبر Matter كان مربعه يبقى عاديًا والحرارة باللون الأسود وهو يعمل على التبريد، لأن شيئًا لم يكن يُبلغ بأن المكيف يبرّد. صار يُبلغ بما يفعله المكيف كما يفعل مربع HomeKit: تبريد في وضعَي التبريد والتجفيف، وتدفئة في وضع التدفئة، وفي الوضع التلقائي حسب حرارة الغرفة مقابل الدرجة المضبوطة، والمروحة وحدها ليست تبريدًا. فيرسم تطبيق المنزل المربع أزرق وهو يبرّد، وبرتقاليًا وهو يدفّئ.
+- **«حدّث تطبيق المنزل» يشمل Matter أيضًا.** كان الزر في صفحة الإعدادات يطلب إعادة قراءة أجهزة HomeKit فقط. صار يرفع أيضًا رقم إعداد كل جهاز عبر Matter، وهي طريقة Matter لإبلاغ نظام التحكم بأن يقرأ الجهاز من جديد، ويكتب قيمه الحالية مرة أخرى. ولا يُعاد تسجيل شيء: تبقى الغرف والأتمتة.
+
 ## 2.0.19
 
 - **A whole degree is the standard, half a degree a choice.** On a unit in Celsius that takes half degrees, the dial moved half a degree unless a whole degree was chosen. It now moves a whole degree, in HomeKit and over Matter, and "Half degree (0.5°)" is the choice for whoever wants it, under the air conditioner's "Temperature step in Apple Home".
