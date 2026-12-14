@@ -13,6 +13,12 @@ const SCREEN_PORT = 9197;
 const REMOTE_IDLE_MS = 5 * 60_000;
 const FIELD_TEXT_MS = 250; // how long the TV gets to say what an opened field already holds
 const POWER_HOLD_MS = 35_000; // a TV needs this long to wake up or shut down
+// A TV that has just taken a key is on: some (2014 and 2015 models) stop answering the network for
+// up to half a minute after a key that changes what the screen shows (a source, a menu).
+const KEY_HOLD_MS = 45_000;
+// Keys that choose a source: an input made of one of them stays chosen on the tile. Any other input
+// (a menu, Smart Hub, a sequence) is an action: the tile goes back to the source, so it can be chosen again.
+const SOURCE_KEYS = /^KEY_(TV|DTV|HDMI\d?|AV\d?|COMPONENT\d?|PC|DVI\d?|ANTENA|SVIDEO\d?|EXT\d+)$/;
 const SAME_POWER_MS = 1000; // the same power wish asked within this of the last one done is the second tile of a pair
 const INPUTS = [
   { id: 1, name: 'TV', key: 'KEY_TV' },
@@ -283,6 +289,10 @@ export class TvAccessory {
     // next round. A TV that says it went to standby is believed at once.
     // Before a power command the answer must be fresh: the power key is a toggle, and a TV kept
     // "on" from an older answer would be switched on by the key meant to switch it off.
+    if (!info && this.on && !sure && Date.now() - (this.keyAt ?? 0) < KEY_HOLD_MS) {
+      this.log.debug(`[${this.displayName}] no answer just after a key it took; still shown as on.`);
+      return;
+    }
     if (!info && this.on && !this.missedOnce && !sure) {
       this.missedOnce = true;
       this.log.debug(`[${this.displayName}] one question went unanswered; asked again before the TV is shown as off.`);
@@ -441,8 +451,11 @@ export class TvAccessory {
   }
 
   async #key(code) {
+    // A 2014 or 2015 TV has no Home key: its Smart Hub (the top menu) is the nearest.
+    const sent = this.oldChannel && code === 'KEY_HOME' ? 'KEY_CONTENTS' : code;
     try {
-      await this.remote.key(code);
+      await this.remote.key(sent);
+      this.keyAt = Date.now();
       this.#allowed(true);
     } catch (err) {
       if (err.code === 'tv_denied') {
@@ -739,7 +752,17 @@ export class TvAccessory {
     if (!input) {
       return undefined;
     }
-    this.inputNow = id;
+    const source = input.steps.length === 1 && SOURCE_KEYS.test(input.steps[0].key);
+    const before = this.inputNow;
+    if (source) {
+      this.inputNow = id;
+    } else {
+      // An action, not a source: once sent, the tile shows the source again, so the same action
+      // can be chosen again (Apple Home sends nothing for a choice that is already shown).
+      setTimeout(() => {
+        this.services.get('tv')?.updateCharacteristic(this.hap.Characteristic.ActiveIdentifier, before ?? this.inputs[0]?.id ?? 1);
+      }, 1500).unref?.();
+    }
     if (input.steps.length === 1) {
       return this.#press(input.steps[0].key, `input ${input.name}`).then(() => undefined);
     }

@@ -2,6 +2,22 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 2.0.21
+
+TVs. Air conditioners, the washer and Matter are as they were.
+
+- **A TV that has just taken a key is not shown as off.** A 2014 TV stops answering the network for up to half a minute after a key that changes what its screen shows (the Sources ribbon, a source), while its screen stays on. The plugin showed it as off and refused the next keys. A TV that took a key in the last 45 seconds is now kept on; after that, silence means off as before.
+- **An action input can be chosen again.** Apple Home sends nothing when the input already shown is chosen again, so an input such as Smart Hub, Menu or a key sequence worked only once in a row. An input of one source key (TV, HDMI, HDMI1 and the like) stays chosen; any other input is an action, and the tile goes back to the source after it.
+- **Home on a 2014 or 2015 TV opens Smart Hub.** These TVs have no Home key, so the Home input and the remote's Home button said "not supported"; they now send the Smart Hub key, the TV's top menu.
+
+**بالعربية**
+
+التلفزيونات. ولم يتغير شيء في المكيفات ولا الغسالة ولا Matter.
+
+- **التلفزيون الذي أخذ زرًا للتو لا يُعرض مطفأً.** تلفزيون 2014 يتوقف عن الرد على الشبكة حتى نصف دقيقة بعد زر يغيّر ما على شاشته (شريط المصادر أو مصدر)، وشاشته تبقى تعمل. كانت الإضافة تعرضه مطفأً وترفض الأزرار التالية. صار التلفزيون الذي أخذ زرًا في آخر 45 ثانية يبقى معروضًا يعمل، وبعدها يعني السكوت أنه مطفأ كما كان.
+- **مدخل الإجراء يمكن اختياره مرة أخرى.** تطبيق المنزل لا يرسل شيئًا عند اختيار المدخل الظاهر نفسه، فكان مدخل مثل Smart Hub أو Menu أو تسلسل أزرار يعمل مرة واحدة متتالية. المدخل الذي فيه زر مصدر واحد (TV وHDMI وHDMI1 وما يشبهها) يبقى مختارًا، وغيره إجراء ترجع البطاقة بعده إلى المصدر.
+- **زر Home في تلفزيون 2014 أو 2015 يفتح Smart Hub.** هذه التلفزيونات ليس فيها زر Home، فكان مدخل Home وزر Home في الريموت يُظهران «غير مدعوم»، وصارا يرسلان زر Smart Hub، وهو القائمة العليا للتلفزيون.
+
 ## 2.0.20
 
 Over Matter. HomeKit and the tiles are as they were.

@@ -455,6 +455,7 @@ test('iPhone remote: a TV that stops answering the status question while its rem
   handler.phone.emit('key', 'KEY_DOWN', from);
   await waitFor(() => tv.keys.length === 1);
 
+  handler.keyAt = 0; // that key was long ago (a TV just sent a key is held on: see the next test)
   tv.deaf = 1000; // the TV keeps its screen on but stops answering the status question
   await waitFor(() => handler.on === false, 15_000);
   assert.equal(handler.remote.connected, true, 'the open channel is kept while the iPhone remote is in use');
@@ -469,6 +470,67 @@ test('iPhone remote: a TV that stops answering the status question while its rem
   tv.power = 'standby';
   await waitFor(() => handler.reachable === true && handler.on === false);
   await waitFor(() => handler.remote.connected === false);
+});
+
+test('a TV that stops answering just after taking a key is still shown as on, for a while', async (t) => {
+  const tv = await fakeTv();
+  const { api, platform } = await bootTv(tv, 'tile', tmpDir());
+  t.after(() => { platform.stop(); tv.close(); });
+  const handler = platform.tvs[0];
+  const C = api.hap.Characteristic;
+  await waitFor(() => handler.on === true);
+  // A 2014 TV changing its source stops answering for half a minute while its screen stays on.
+  await handler.services.get('tv').getCharacteristic(C.RemoteKey).handleSetRequest(C.RemoteKey.ARROW_DOWN);
+  await waitFor(() => tv.keys.includes('KEY_DOWN'));
+  tv.deaf = 1000;
+  await handler.poll();
+  await handler.poll();
+  assert.equal(handler.on, true, 'it took a key a moment ago: still on');
+  handler.keyAt = Date.now() - 60_000; // the hold is over
+  await handler.poll();
+  await handler.poll();
+  assert.equal(handler.on, false, 'still silent after the hold: off');
+});
+
+test('a 2014 or 2015 TV gets Smart Hub for the Home key, which it does not have', async (t) => {
+  const tv = await fakeTv();
+  const { api, platform } = await bootTv(tv, 'tile', tmpDir());
+  t.after(() => { platform.stop(); tv.close(); });
+  const handler = platform.tvs[0];
+  const C = api.hap.Characteristic;
+  await waitFor(() => handler.on === true);
+  const R = C.RemoteKey;
+  await handler.services.get('tv').getCharacteristic(R).handleSetRequest(R.INFORMATION);
+  await waitFor(() => tv.keys.length === 1);
+  assert.deepEqual(tv.keys, ['KEY_HOME'], 'a newer TV: its Home key');
+  handler.oldChannel = true;
+  await handler.services.get('tv').getCharacteristic(R).handleSetRequest(R.INFORMATION);
+  await waitFor(() => tv.keys.length === 2);
+  assert.equal(tv.keys[1], 'KEY_CONTENTS');
+});
+
+test('an input that is an action (a menu, Smart Hub, a sequence) leaves the tile on the source, so it can be chosen again', async (t) => {
+  const tv = await fakeTv();
+  const { api, platform } = await bootTv(tv, 'tile', tmpDir());
+  t.after(() => { platform.stop(); tv.close(); });
+  const handler = platform.tvs[0];
+  const C = api.hap.Characteristic;
+  await waitFor(() => handler.on === true);
+  const active = handler.services.get('tv').getCharacteristic(C.ActiveIdentifier);
+  const tvInput = handler.inputs.find((i) => i.steps.length === 1 && i.steps[0].key === 'KEY_TV');
+  const home = handler.inputs.find((i) => i.steps.length === 1 && i.steps[0].key === 'KEY_HOME');
+  await active.handleSetRequest(tvInput.id);
+  active.updateValue(tvInput.id);
+  await waitFor(() => tv.keys.includes('KEY_TV'));
+  // Home: sent, then the tile goes back to the source.
+  await active.handleSetRequest(home.id);
+  active.updateValue(home.id);
+  await waitFor(() => tv.keys.includes('KEY_HOME'));
+  await waitFor(() => active.value === tvInput.id, 4000);
+  // So Home can be chosen again, and is sent again.
+  await active.handleSetRequest(home.id);
+  await waitFor(() => tv.keys.filter((k) => k === 'KEY_HOME').length === 2);
+  assert.equal(handler.inputNow, tvInput.id, 'the source stays the one chosen');
 });
 
 test('TV power: a retry after a failed press is sent, and so is a wish after the TV was switched by its own remote', async (t) => {

@@ -36,7 +36,7 @@ Local, cloud-free control of Samsung appliances from Apple Home: air conditioner
 
 [العربية](README.ar.md)
 
-> **Status: 2.0.20.** Running daily in one home on five air conditioners from two model families (`ARTIK051_PRAC_20K` and `TP1X_DA-AC-RAC-01001`), one washer (`WA80F16B9CYL`) and four TVs (`UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D`), with Homebridge in Docker on a Raspberry Pi. The plugin shows the features your own appliance reports, so the result depends on the target appliance. See [What has been tested](#what-has-been-tested).
+> **Status: 2.0.21.** Running daily in one home on five air conditioners from two model families (`ARTIK051_PRAC_20K` and `TP1X_DA-AC-RAC-01001`), one washer (`WA80F16B9CYL`) and four TVs (`UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D`), with Homebridge in Docker on a Raspberry Pi. The plugin shows the features your own appliance reports, so the result depends on the target appliance. See [What has been tested](#what-has-been-tested).
 > Unofficial project. Not affiliated with, endorsed by or supported by Samsung.
 
 ## What it does
@@ -498,7 +498,7 @@ The remote is in Control Centre: open the remote and choose the TV at the top. V
 
 **Key sequences (trial, optional).** A switch that presses several remote keys in turn, for a scene or an automation: give it a name and the keys, separated by commas (for example `HOME, RIGHT, RIGHT, ENTER`); `wait 1000` pauses one second. Keys are pressed 0.4 s apart. Nothing is sent while the TV is off, and the log names each key sent.
 
-**Inputs of the TV tile (trial, optional).** The tile lists four inputs that every TV takes: TV, HDMI (steps through the HDMI ports), Sources (opens the TV's own list) and Home. A TV does not say over the local network which ports it has, and on many newer models a key for one port (`HDMI1` to `HDMI4`) does nothing. To have inputs that match your TV, write your own in the TV's options: a name and the keys it presses, for example `HDMI1` where that key works, or `SOURCE, wait 800, RIGHT, ENTER` where the port is reached through the Sources menu. Written inputs replace the four, in their order (up to 12); with none written the four stay.
+**Inputs of the TV tile (trial, optional).** The tile lists four inputs that every TV takes: TV, HDMI (steps through the HDMI ports), Sources (opens the TV's own list) and Home. A TV does not say over the local network which ports it has, and on many newer models a key for one port (`HDMI1` to `HDMI4`) does nothing. To have inputs that match your TV, write your own in the TV's options: a name and the keys it presses, for example `HDMI1` where that key works, or `SOURCE, wait 800, RIGHT, ENTER` where the port is reached through the Sources menu. Written inputs replace the four, in their order (up to 12); with none written the four stay. An input of one source key (`TV`, `HDMI`, `HDMI1` and the like) stays chosen on the tile; any other (Sources, Home, a menu, a sequence) is an action, and the tile goes back to the source after it, so it can be chosen again. A 2014 or 2015 TV has no Home key: Home opens its Smart Hub.
 
 **TVs from 2014 and 2015 (H and J series): a trial, with a library you install yourself.** These TVs are found on the network, but take a remote only over an older, encrypted channel that pairs with a PIN shown on the TV, so the usual "Allow" question never appears on their screen. By itself the plugin says so and does not link them.
 
