@@ -457,9 +457,7 @@ export class MatterSide {
    * @param {string} key one name for this accessory, kept between starts
    * @param {object|null} what null takes it off Matter:
    *   name, accessory, online(), group, parts (built by the caller, as acParts), skip(service),
-   *   whole (always one accessory, whatever `group` says),
-   *   core (ids of the parts held together when `group` is on; every other part is then an
-   *   accessory of its own, named as in HomeKit)
+   *   whole (always one accessory, whatever `group` says)
    */
   async show(key, what) {
     this.release(key);
@@ -533,24 +531,10 @@ export class MatterSide {
     if (!items.length) {
       return;
     }
-    // An air conditioner holds its climate only (with its fan inside it): Apple Home draws an accessory with several
-    // plugs inside it as a power strip, and shows its plugs as "Outlet", "Outlet 2", not by name.
-    // Its switches are accessories of their own, as in HomeKit. The accessory that holds the
-    // climate keeps the identity it had, so a controller keeps it, with its room and automations.
-    const core = what.group === true && Array.isArray(what.core) ? new Set(what.core) : null;
-    let groups;
-    if (core) {
-      const inside = items.filter((i) => core.has(i.id));
-      const kept = this.#wholeOf(key);
-      const together = inside.length > 0;
-      groups = [
-        ...(inside.length ? [{ items: inside, whole: together, uuid: together ? kept ?? this.uuid(key, 'whole:core') : null }] : []),
-        ...items.filter((i) => !core.has(i.id)).map((i) => ({ items: [i], whole: false })),
-      ];
-    } else {
-      const whole = what.whole === true || (what.group === true && items.length > 1);
-      groups = whole ? [{ items, whole: true }] : items.map((i) => ({ items: [i], whole: false }));
-    }
+    // An air conditioner's climate is a room air conditioner, first, with its fan inside it: Apple
+    // Home draws the accessory by it, and its switches and readings are parts beside it, by name.
+    const whole = what.whole === true || (what.group === true && items.length > 1);
+    const groups = whole ? [{ items, whole: true }] : items.map((i) => ({ items: [i], whole: false }));
     const info = what.accessory?.getService(S.AccessoryInformation);
     const common = {
       manufacturer: 'Samsung',
@@ -560,12 +544,11 @@ export class MatterSide {
     const fresh = [];
     const places = new Map();
     const tells = [];
-    for (const { items: group, whole, uuid: fixed } of groups) {
+    for (const { items: group, whole } of groups) {
       // The identity of a whole carries its shape, because a controller that meets the same
       // identity with other parts keeps a broken record of it; another shape is another accessory.
-      // An air conditioner's held parts are the exception: see `core` above.
       const shape = group.map((i) => `${i.id}=${i.type?.deviceType ?? i.type?.name ?? ''}`).join(',');
-      const uuid = fixed ?? (whole ? this.uuid(key, `whole:${shape}`) : this.uuid(key, group[0].id));
+      const uuid = whole ? this.uuid(key, `whole:${shape}`) : this.uuid(key, group[0].id);
       const kind = whole ? shape : group[0].type;
       const before = this.live.get(uuid);
       if (before && before.kind !== kind) {
@@ -576,7 +559,7 @@ export class MatterSide {
       if (this.live.has(uuid)) {
         this.live.get(uuid).targets = targets;
       } else {
-        this.live.set(uuid, { kind, targets, key, whole });
+        this.live.set(uuid, { kind, targets });
         const first = (t) => t.state() ?? {};
         fresh.push(whole
           ? {
@@ -669,21 +652,6 @@ export class MatterSide {
     }
     // Kept from an earlier run or shown a moment ago: brought to the present values.
     await Promise.all(uuids.map((uuid) => this.#push(uuid, true).catch(() => {})));
-  }
-
-  /** The identity of the accessory that held this one's parts together, in this run or the last. */
-  #wholeOf(key) {
-    for (const [uuid, entry] of this.live) {
-      if (entry.key === key && entry.whole) {
-        return uuid;
-      }
-    }
-    for (const [uuid, accessory] of this.kept) {
-      if (accessory.context?.key === key && accessory.context?.whole) {
-        return uuid;
-      }
-    }
-    return null;
   }
 
   /** Of what was just registered, what the Matter server does not hold (it refused it). */

@@ -464,69 +464,58 @@ test('Matter on for the bridge with nothing shown through it: said at the start,
   } finally { await c.platform.stop?.(); }
 });
 
-test('an air conditioner over Matter is a room air conditioner, first part, with its fan; each switch an accessory of its own with its name', async (t) => {
+test('an air conditioner over Matter is one accessory, as in Sensibo: a room air conditioner first, with its fan, and its switches inside by name', async (t) => {
   if (skipped(t)) { return; }
   quietLog.lines.length = 0;
   const ac = await open('ac_windfree', { via: 'both', extra: { features: { sleep: true } } });
   t.after(() => ac.platform.stop());
-  const alone = ['sl-windFree', 'sl-fast', 'sl-quiet', 'sl-sleep', 'sl-light', 'sl-humidity', 'swing', 'power'];
-  await waitFor(() => ac.at('climate').uuid && alone.every((p) => held().includes(ac.at(p).uuid)));
-  const byUuid = new Map(real.server.getAccessories().map((a) => [a.UUID ?? a.uuid, a]));
-  const main = byUuid.get(ac.at('climate').uuid);
+  const inside = ['sl-windFree', 'sl-fast', 'sl-quiet', 'sl-sleep', 'sl-light', 'sl-humidity', 'swing', 'power'];
+  await waitFor(() => ac.at('climate').uuid && held().includes(ac.at('climate').uuid));
+  const main = real.server.getAccessories().find((a) => (a.UUID ?? a.uuid) === ac.at('climate').uuid);
   assert.equal(main.deviceType.name, real.matter.deviceTypes.BridgedNode.name);
   assert.equal(main.displayName, 'Unit');
-  assert.deepEqual(main.parts.map((p) => p.id), ['climate'], 'the air conditioner alone, so it is drawn as one');
+  assert.equal(main.parts[0].id, 'climate', 'the air conditioner is the first part, so Apple Home draws the accessory by it');
   assert.equal(main.parts[0].deviceType.name, real.matter.deviceTypes.RoomAirConditioner.name, 'first part: a room air conditioner');
-  assert.ok(!main.parts.some((p) => p.deviceType?.name === real.matter.deviceTypes.OnOffOutlet.name), 'no plug inside it');
-  // Its temperature, on and off, and its fan speed are all on that one part.
-  const climate = ac.state('climate', 'thermostat');
-  assert.equal(climate.occupiedCoolingSetpoint, 2600);
+  assert.ok(!main.parts.some((p) => p.id === 'fan'), 'its fan is inside the air conditioner, not a part of its own');
+  // Every switch, the light, the swing and the readings: parts of that one accessory, named as in HomeKit.
+  const C = ac.api.hap.Characteristic;
+  const names = new Map(ac.device.accessory.services.filter((s) => s.subtype).map((s) => [s.subtype, s.getCharacteristic(C.ConfiguredName).value]));
+  for (const part of inside) {
+    assert.equal(ac.at(part).uuid, main.UUID ?? main.uuid, `${part} is inside the air conditioner`);
+    assert.ok(ac.at(part).partId, `${part} is a part`);
+    if (names.has(part)) {
+      assert.equal(main.parts.find((p) => p.id === ac.at(part).partId).displayName, names.get(part));
+    }
+  }
+  assert.equal(held().filter((u) => u === (main.UUID ?? main.uuid)).length, 1);
+  assert.equal(real.server.getAccessories().length, 1, 'one accessory for the unit');
+  // Its temperature, on and off, and its fan speed are on the first part.
+  assert.equal(ac.state('climate', 'thermostat').occupiedCoolingSetpoint, 2600);
   assert.equal(ac.state('climate', 'onOff').onOff, false);
   assert.equal(ac.state('climate', 'fanControl').fanModeSequence, 2);
-  // On and off from Matter go as the tiles send them.
   await ac.command('climate', 'onOff', 'on');
   await waitFor(() => ac.resources()['/power/vs/0'][`${V}power`] === 'On');
   await waitFor(() => ac.state('climate', 'onOff').onOff === true);
   await ac.command('climate', 'onOff', 'off');
   await waitFor(() => ac.resources()['/power/vs/0'][`${V}power`] === 'Off');
-  // Each switch, the light, the swing and the readings: an accessory of its own, named as in HomeKit.
-  const C = ac.api.hap.Characteristic;
-  const names = new Map(ac.device.accessory.services.filter((s) => s.subtype).map((s) => [s.subtype, s.getCharacteristic(C.ConfiguredName).value]));
-  const uuids = new Set();
-  for (const part of alone) {
-    const where = ac.at(part);
-    assert.ok(where.uuid, `${part} over Matter`);
-    assert.notEqual(where.uuid, main.UUID ?? main.uuid, `${part} is not inside the air conditioner`);
-    assert.equal(where.partId, undefined, `${part} is an accessory, not a part`);
-    uuids.add(where.uuid);
-    const accessory = byUuid.get(where.uuid);
-    assert.notEqual(accessory.deviceType.name, real.matter.deviceTypes.BridgedNode.name);
-    if (names.has(part)) {
-      assert.equal(accessory.displayName, names.get(part));
-    }
-  }
-  assert.equal(uuids.size, alone.length);
-  assert.equal(byUuid.get(ac.at('sl-windFree').uuid).displayName, 'Unit WindFree');
-  assert.equal(byUuid.get(ac.at('swing').uuid).displayName, 'Unit Swing');
-  // A switch on its own still goes the way its tile does.
+  // A switch inside still goes the way its tile does.
   await ac.command('sl-windFree', 'onOff', 'on');
   await waitFor(() => ac.device.handler.services.get('windFree').getCharacteristic(C.On).value === true);
   assert.deepEqual(matterWarnings(), []);
 });
 
-test('an air conditioner held in one accessory by an earlier version keeps that identity, as a room air conditioner', async (t) => {
+test('an air conditioner of another shape left by an earlier version is a new accessory, and the old one is taken off', async (t) => {
   if (skipped(t)) { return; }
-  // What an earlier version left: one accessory holding every part, with an identity made from all of them.
-  const old = real.matter.deviceTypes.BridgedNode;
+  // What 2.0.16 left: the climate alone, under the identity of the earlier accessory. A controller
+  // keeps a broken record of an identity met with other parts, so it is not used again.
   const before = { UUID: makeApi().hap.uuid.generate(`${UUID_NAMESPACE}${AC}:matter:whole:climate=x,fan=x,swing=x,sl-windFree=x`),
-    displayName: 'Unit', deviceType: old, context: { key: AC, whole: true }, parts: [] };
+    displayName: 'Unit', deviceType: real.matter.deviceTypes.BridgedNode, context: { key: AC, whole: true }, parts: [] };
   const ac = await open('ac_windfree', { via: 'both', keptMatter: [before] });
   t.after(() => ac.platform.stop());
-  await waitFor(() => ac.at('climate').uuid);
-  assert.equal(ac.at('climate').uuid, before.UUID, 'the same accessory: its room and automations in the other app are kept');
-  assert.notEqual(ac.at('sl-windFree').uuid, before.UUID);
-  await new Promise((r) => { setTimeout(r, 300); }); // well past the sweep
-  assert.ok(held().includes(before.UUID), 'not swept');
+  await waitFor(() => ac.at('climate').uuid && held().includes(ac.at('climate').uuid));
+  assert.notEqual(ac.at('climate').uuid, before.UUID, 'another shape: another accessory');
+  assert.equal(ac.at('sl-windFree').uuid, ac.at('climate').uuid, 'its switches inside it');
+  await waitFor(() => !held().includes(before.UUID), 2000);
 });
 
 /** A copy of a fixture whose unit takes the given temperature step. */

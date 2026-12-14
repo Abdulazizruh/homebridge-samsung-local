@@ -2,6 +2,32 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 2.0.17
+
+Over Matter only. HomeKit, the tiles and the settings are as they were.
+
+- **An air conditioner over Matter is one accessory again, and works.** In 2.0.16 its switches were accessories of their own, and the air conditioner kept the identity of the earlier accessory with other parts inside it. A controller such as Apple Home keeps the record of an identity it has met, so it did not take the air conditioner.
+  - It is now one accessory, as in the Sensibo Easy plugin: the room air conditioner first (temperature, on and off, fan speed), and its switches and readings inside it, by their names.
+  - Its identity follows its shape, as for every other accessory over Matter.
+
+**What Matter users see**
+
+- Each air conditioner comes as a new accessory, and the one from 2.0.16 and its separate switches are taken off. Put it in its room again, and pick it again in automations and scenes.
+- The bridge pairing is untouched: nothing is paired again.
+
+**بالعربية**
+
+عبر Matter فقط. ولم يتغير شيء في HomeKit ولا المربعات ولا الإعدادات.
+
+- **المكيف عبر Matter جهاز واحد من جديد، ويعمل.** في 2.0.16 صارت مفاتيحه أجهزة مستقلة، وبقي المكيف على معرّف الجهاز السابق الذي كانت فيه أجزاء أخرى. ونظام التحكم مثل تطبيق المنزل يحتفظ بسجل المعرّف الذي عرفه، فلم يقبل المكيف.
+  - صار جهازًا واحدًا كما في إضافة Sensibo Easy: مكيف الغرفة أولًا (الحرارة والتشغيل وسرعة المروحة)، ثم مفاتيحه وقراءاته داخله بأسمائها.
+  - ومعرّفه يتبع شكله، كبقية الأجهزة عبر Matter.
+
+**ما يراه مستخدمو Matter**
+
+- كل مكيف يأتي جهازًا جديدًا، ويُزال جهاز 2.0.16 ومفاتيحه المستقلة. ضعه في غرفته من جديد، واختره من جديد في الأتمتة والمشاهد.
+- ربط الجسر نفسه لا يتأثر: لا يُعاد ربط شيء.
+
 ## 2.0.16
 
 Over Matter only. HomeKit, the tiles and the settings are as they were.

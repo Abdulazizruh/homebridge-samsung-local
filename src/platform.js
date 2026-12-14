@@ -459,7 +459,7 @@ export class SamsungLocalPlatform {
         const { Service } = this.api.hap;
         // The thermostat, the fan tile and the up-and-down swing switch are the climate, fan and swing parts already.
         const covered = ac ? (s) => s.UUID === Service.Fanv2.UUID || s.UUID === Service.Thermostat.UUID || (s.UUID === Service.Switch.UUID && s.subtype === 'sl-swingUD') : undefined;
-        show(deviceId, { name, accessory, online, group: entry.matterGroup !== false, parts, skip: covered, ...(ac ? { core: ['climate'] } : {}) });
+        show(deviceId, { name, accessory, online, group: entry.matterGroup !== false, parts, skip: covered });
       }
       for (const group of this.#accessoriesOf(deviceId).filter((a) => a !== accessory)) {
         show(`${deviceId}:${group.UUID}`, { name: group.displayName, accessory: group, online, group: true });
