@@ -1,7 +1,6 @@
 import { OldRemote, isOldIdentity } from '../tv/oldRemote.js';
 import { TizenRemote, parseSequence, portOpen, readVolume, tvInfo, wake, writeVolume } from '../tv/tizenClient.js';
 import { AppleRemote } from '../appleRemote/bridge.js';
-import { controlError } from './control.js';
 
 const POLL_MS = 4000;
 // A TV shown as off is asked once before a press is dropped; while it keeps not answering, it is
@@ -750,93 +749,6 @@ export class TvAccessory {
   }
 
   /**
-   * For a desktop app that runs this plugin (src/easyBridge.js): power, mute, volume, channel and
-   * input, whether or not the tile or its switches are shown, through the same keys and checks.
-   */
-  get control() {
-    return {
-      online: () => this.reachable !== false,
-      features: () => this.#controlFeatures(),
-      set: (key, value) => this.#controlSet(key, value),
-      onChange: (listener) => this.matter.onChange(listener),
-    };
-  }
-
-  #controlFeatures() {
-    const has = (key) => this.services.has(key);
-    const tile = this.services.get('tv');
-    const out = [
-      { key: 'power', label: 'Power', type: 'bool', value: this.on, inHome: Boolean(tile) || has('power'), group: 'main' },
-      { key: 'mute', label: 'Mute', type: 'bool', value: this.muted, inHome: has('speaker') || has('mute') || has('volumeLevel'), group: 'main' },
-    ];
-    if (this.volumeSlider) {
-      out.push({ key: 'volume', label: 'Volume', type: 'number', value: this.volume, min: 0, max: 100, step: 1, unit: '%', inHome: has('volumeLevel'), group: 'main' });
-    }
-    out.push({ key: 'volumeStep', label: 'Volume', type: 'enum', value: null, options: [{ value: 'up', label: 'Volume Up' }, { value: 'down', label: 'Volume Down' }],
-      inHome: has('speaker') || has('volumeUp') || has('volumeDown'), group: 'main' });
-    out.push({ key: 'channel', label: 'Channel', type: 'enum', value: null, options: [{ value: 'up', label: 'Channel Up' }, { value: 'down', label: 'Channel Down' }],
-      inHome: Boolean(tile) || has('channelUp') || has('channelDown'), group: 'main' });
-    if (this.inputs.length) {
-      const shown = tile?.getCharacteristic(this.hap.Characteristic.ActiveIdentifier).value;
-      out.push({ key: 'input', label: 'Input', type: 'enum', value: this.inputNow ?? (tile ? shown : null) ?? null,
-        options: this.inputs.map((i) => ({ value: i.id, label: i.name })), inHome: Boolean(tile), group: 'mode' });
-    }
-    return out;
-  }
-
-  async #controlSet(key, value) {
-    const feature = this.#controlFeatures().find((f) => f.key === key);
-    if (!feature) {
-      throw new Error(`"${key}" is not a control of ${this.displayName}.`);
-    }
-    if (feature.type === 'bool' && typeof value !== 'boolean') {
-      throw new Error(`"${feature.label}" takes true or false.`);
-    }
-    const option = feature.type === 'enum' ? feature.options.find((o) => String(o.value) === String(value)) : null;
-    if (feature.type === 'enum' && !option) {
-      throw new Error(`"${feature.label}" takes one of: ${feature.options.map((o) => o.value).join(', ')}.`);
-    }
-    if (feature.type === 'number' && (typeof value !== 'number' || !Number.isFinite(value) || value < feature.min || value > feature.max)) {
-      throw new Error(`"${feature.label}" takes a number from ${feature.min} to ${feature.max}.`);
-    }
-    const off = () => new Error(`${this.displayName} is off. ${feature.label} was not changed.`);
-    const sent = async (code, label) => {
-      if (await this.#press(code, label) === 'off') {
-        throw off();
-      }
-    };
-    try {
-      if (key === 'power') {
-        await this.#setPower(value);
-      } else if (key === 'mute') {
-        if (!this.on) {
-          throw off();
-        }
-        await this.matter.mute(value);
-      } else if (key === 'volume') {
-        if (!this.on) {
-          throw off();
-        }
-        await this.#setVolume(value);
-      } else if (key === 'volumeStep') {
-        await sent(option.value === 'up' ? 'KEY_VOLUP' : 'KEY_VOLDOWN', 'volume');
-      } else if (key === 'channel') {
-        await sent(option.value === 'up' ? 'KEY_CHUP' : 'KEY_CHDOWN', 'channel');
-      } else if (key === 'input') {
-        if (!this.on) {
-          throw off();
-        }
-        await this.#chooseInput(option.value);
-        this.services.get('tv')?.updateCharacteristic(this.hap.Characteristic.ActiveIdentifier, option.value);
-      }
-    } catch (err) {
-      throw controlError(err, this.displayName, feature.label);
-    }
-    this.#push();
-    return this.#controlFeatures().find((f) => f.key === key)?.value ?? null;
-  }
-
-  /**
    * For the Matter side (src/matter/side.js): the TV as it is known, and the same power, keys,
    * mute and volume the tiles use, so a TV that is off or turns the plugin away answers the same.
    */
@@ -855,6 +767,10 @@ export class TvAccessory {
         }
       },
       setVolume: (level) => this.#setVolume(Number(level)),
+      /** One of the tile's inputs, as the tile chooses it (also used by src/hostControl.js). */
+      input: (id) => this.#chooseInput(id),
+      /** What the tiles and switches show, put back to the TV's state (after a command from src/hostControl.js). */
+      show: () => this.#push(),
       /** Called whenever what the TV shows changes. */
       onChange: (listener) => { (this.watchers ??= new Set()).add(listener); return () => this.watchers.delete(listener); },
     };

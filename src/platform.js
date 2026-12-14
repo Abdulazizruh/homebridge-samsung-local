@@ -15,7 +15,7 @@ import { HelperClient } from './runtime/helperClient.js';
 import { helperSpawn } from './runtime/engine.js';
 import { PLATFORM_NAME, PLUGIN_NAME, UUID_NAMESPACE } from './settings.js';
 import { MatterSide, acParts, tvParts } from './matter/side.js';
-import { registerEasyBridge } from './easyBridge.js';
+import { attachHostControl } from './hostControl.js';
 import fs from 'node:fs';
 import { HEARTBEAT_MS, diskWrites, ensureDir, pluginPaths, readJson, snapshotFile, writeJson } from './storage.js';
 
@@ -97,13 +97,8 @@ export class SamsungLocalPlatform {
       this.log.warn(`Matter could not be prepared: ${err.message} HomeKit is not affected.`);
     }
 
+    attachHostControl(this, api, PLUGIN_NAME); // optional, for desktop apps only: see src/hostControl.js
     api.on('didFinishLaunching', () => {
-      // Only inside the Easy Bridge desktop app; in plain Homebridge this does nothing at all.
-      try {
-        this.easyBridge = registerEasyBridge(this, PLUGIN_NAME);
-      } catch (err) {
-        this.log.warn(`Easy Bridge did not take the controls: ${err.message}`);
-      }
       this.start().catch((err) => this.log.error(`Startup failed: ${err.message}`));
     });
     api.on('shutdown', () => {
@@ -464,7 +459,7 @@ export class SamsungLocalPlatform {
         const { Service } = this.api.hap;
         // The thermostat, the fan tile and the up-and-down swing switch are the climate, fan and swing parts already.
         const covered = ac ? (s) => s.UUID === Service.Fanv2.UUID || s.UUID === Service.Thermostat.UUID || (s.UUID === Service.Switch.UUID && s.subtype === 'sl-swingUD') : undefined;
-        show(deviceId, { name, accessory, online, group: entry.matterGroup !== false, parts, skip: covered });
+        show(deviceId, { name, accessory, online, group: entry.matterGroup !== false, parts, skip: covered, ...(ac ? { core: ['climate'] } : {}) });
       }
       for (const group of this.#accessoriesOf(deviceId).filter((a) => a !== accessory)) {
         show(`${deviceId}:${group.UUID}`, { name: group.displayName, accessory: group, online, group: true });
@@ -1030,7 +1025,6 @@ export class SamsungLocalPlatform {
     }
     this.tvs ??= [];
     this.tvs.push(handler);
-    this.easyBridge?.watch(entry.id);
   }
 
   /**
@@ -1206,7 +1200,6 @@ export class SamsungLocalPlatform {
     }
     const device = { link, handler, accessory, entry };
     this.devices.set(deviceId, device);
-    this.easyBridge?.watch(deviceId);
     if (via === 'matter') {
       // Groups of switches built with it follow it out of HomeKit.
       this.#homeKit(this.#accessoriesOf(deviceId), false);
@@ -1253,7 +1246,6 @@ export class SamsungLocalPlatform {
       return;
     }
     this.stopping = true;
-    this.easyBridge?.stop();
     this.unwatchConfig?.();
     this.unwatchHomeRefresh?.();
     this.unwatchClimateFirst?.();

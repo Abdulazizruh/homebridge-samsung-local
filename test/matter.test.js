@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import path from 'node:path';
 import { after, afterEach, before, test } from 'node:test';
 import { SamsungLocalPlatform } from '../src/platform.js';
@@ -35,7 +36,7 @@ const helper = (devices) => () => new HelperClient({
 });
 
 /** One appliance from a fixture, on a bridge with or without Matter. */
-async function open(name, { via, extra = {}, withMatter = true, config = {}, storage = tmpDir(), cached = [], keptMatter = [], reachable = true, log = quietLog } = {}) {
+async function open(name, { via, extra = {}, withMatter = true, config = {}, storage = tmpDir(), cached = [], keptMatter = [], reachable = true, log = quietLog, file = null } = {}) {
   const api = makeApi(storage);
   if (withMatter) {
     Object.defineProperty(api, 'matter', { value: real.matter, configurable: true });
@@ -44,7 +45,7 @@ async function open(name, { via, extra = {}, withMatter = true, config = {}, sto
   const id = idOf(name);
   const platform = new SamsungLocalPlatform(log,
     { platform: PLATFORM_NAME, ...(via ? { via } : {}), ...config, devices: [{ host: '10.0.0.5', id, name: 'Unit', ...extra }] }, api,
-    { createHelper: helper([{ host: '10.0.0.5', fixture: fixturePath(name), reachable }]), startGapMs: 0, startSettleMs: 0, matterSweepMs: 20, matterRetryMs: 50 });
+    { createHelper: helper([{ host: '10.0.0.5', fixture: file ?? fixturePath(name), reachable }]), startGapMs: 0, startSettleMs: 0, matterSweepMs: 20, matterRetryMs: 50 });
   cached.forEach((a) => platform.configureAccessory(a));
   keptMatter.forEach((a) => platform.configureMatterAccessory(a));
   await platform.start();
@@ -94,10 +95,9 @@ test('an air conditioner both ways: a thermostat with Auto as the standard has i
   assert.equal(th.controlSequenceOfOperation, 4);
   assert.equal(th.localTemperature, 2700);
   assert.deepEqual([th.minCoolSetpointLimit, th.maxCoolSetpointLimit], [1600, 3000]);
-  // One accessory holding its parts, as HomeKit shows it.
-  const uuids = new Set(['climate', 'fan', 'swing', 'power'].map((p) => ac.at(p).uuid));
-  assert.equal(uuids.size, 1);
+  // The air conditioner, with its fan inside it, is one accessory; the other parts are accessories of their own.
   assert.ok(ac.at('climate').partId);
+  assert.equal(ac.at('fan').uuid, undefined, 'the fan speed is part of the air conditioner');
 
   // Cool from Matter: the unit switches on in Cool, and HomeKit shows the same.
   await ac.set('climate', 'thermostat', { systemMode: 3 });
@@ -130,7 +130,7 @@ test('an air conditioner both ways: a thermostat with Auto as the standard has i
   await ac.platform.helper.request('sim', { key: AC, action: 'remote', path: ['power', 'vs', '0'], body: { [`${V}power`]: 'On' } });
   await waitFor(() => ac.state('climate', 'thermostat').systemMode !== 0);
   await ac.platform.helper.request('sim', { key: AC, action: 'remote', path: ['wind', 'strength', 'vs', '0'], body: { [`${V}modes`]: '2' } });
-  await waitFor(() => ac.state('fan', 'fanControl').percentCurrent === 50, 4000);
+  await waitFor(() => ac.state('climate', 'fanControl').percentCurrent === 50, 4000);
   await new Promise((r) => { setTimeout(r, 400); });
   assert.equal(await writes(), sentBefore, 'nothing was sent to the unit');
   assert.deepEqual(matterWarnings(), []);
@@ -140,19 +140,22 @@ test('an air conditioner over Matter: fan speed and Auto, swing, its switches, i
   if (skipped(t)) { return; }
   const ac = await open('ac_windfree', { via: 'both' });
   t.after(() => ac.platform.stop());
-  await waitFor(() => ac.state('fan', 'fanControl') !== undefined);
-  assert.equal(ac.state('fan', 'fanControl').fanMode, 0, 'off with the unit');
+  await waitFor(() => ac.state('climate', 'fanControl') !== undefined);
+  assert.equal(ac.state('climate', 'fanControl').fanMode, 0, 'off with the unit');
   await ac.set('climate', 'thermostat', { systemMode: 3 });
-  await waitFor(() => ac.state('fan', 'fanControl').fanMode === 5, 4000);
-  assert.equal(ac.state('fan', 'fanControl').fanModeSequence, 2);
+  await waitFor(() => ac.state('climate', 'fanControl').fanMode === 5, 4000);
+  assert.equal(ac.state('climate', 'fanControl').fanModeSequence, 2);
+  // Switching on is still being shown (the unit's own readings follow it): a write made while the
+  // same values are being written from here is taken for that write, so the test lets it settle.
+  await new Promise((r) => { setTimeout(r, 300); });
   // A speed: the highest of the unit's manual speeds.
-  await ac.set('fan', 'fanControl', { percentSetting: 100 });
+  await ac.set('climate', 'fanControl', { percentSetting: 100 });
   await waitFor(() => ac.resources()['/wind/strength/vs/0'][`${V}modes`] === '4');
-  await waitFor(() => ac.state('fan', 'fanControl').percentCurrent === 100);
+  await waitFor(() => ac.state('climate', 'fanControl').percentCurrent === 100);
   // Auto again, by its mode; and "off" on the fan never switches the unit off.
-  await ac.set('fan', 'fanControl', { fanMode: 5 });
+  await ac.set('climate', 'fanControl', { fanMode: 5 });
   await waitFor(() => ac.resources()['/wind/strength/vs/0'][`${V}modes`] === '0');
-  await ac.set('fan', 'fanControl', { fanMode: 0 }).catch(() => {});
+  await ac.set('climate', 'fanControl', { fanMode: 0 }).catch(() => {});
   await new Promise((r) => { setTimeout(r, 150); });
   assert.equal(ac.resources()['/power/vs/0'][`${V}power`], 'On');
   // Swing up and down, as a switch.
@@ -336,13 +339,16 @@ test('after a restart with the appliance away, it is over Matter at once as it w
   if (skipped(t)) { return; }
   const first = await open('ac_windfree', { via: 'both' });
   await waitFor(() => first.at('climate').uuid);
+  // Every accessory of the unit held, before it is counted.
+  const all = () => [...new Set([...first.platform.matterSide.shown.get(AC).places.values()].map((p) => p.uuid))];
+  await waitFor(() => first.at('swing').uuid && all().every((u) => held().includes(u)));
   const before = held();
-  assert.equal(before.length, 1);
+  assert.ok(before.includes(first.at('climate').uuid));
   const cached = first.api.registered.map((r) => r.accessory);
   const kept = await restart(first);
   const second = await open('ac_windfree', { via: 'both', cached, keptMatter: kept, storage: first.storage, reachable: false });
   t.after(() => second.platform.stop());
-  await waitFor(() => held().length === 1, 2000);
+  await waitFor(() => held().length === before.length, 2000);
   await new Promise((r) => { setTimeout(r, 300); }); // well past the sweep
   assert.deepEqual(held(), before, 'the same accessory: its room and automations in the other app are kept');
   assert.equal(second.state('climate', 'thermostat').occupiedCoolingSetpoint, 2600, 'as it was last known');
@@ -417,4 +423,127 @@ test('Matter on for the bridge with nothing shown through it: said at the start,
     assert.equal(said(off.lines), 0, 'Matter is off for the bridge');
     assert.deepEqual(c.platform.drops.snapshot().days.at(-1).bridge, { starts: 1, matterStarts: 0, matter: false, shown: 0 });
   } finally { await c.platform.stop?.(); }
+});
+
+test('an air conditioner over Matter is a room air conditioner, first part, with its fan; each switch an accessory of its own with its name', async (t) => {
+  if (skipped(t)) { return; }
+  quietLog.lines.length = 0;
+  const ac = await open('ac_windfree', { via: 'both', extra: { features: { sleep: true } } });
+  t.after(() => ac.platform.stop());
+  const alone = ['sl-windFree', 'sl-fast', 'sl-quiet', 'sl-sleep', 'sl-light', 'sl-humidity', 'swing', 'power'];
+  await waitFor(() => ac.at('climate').uuid && alone.every((p) => held().includes(ac.at(p).uuid)));
+  const byUuid = new Map(real.server.getAccessories().map((a) => [a.UUID ?? a.uuid, a]));
+  const main = byUuid.get(ac.at('climate').uuid);
+  assert.equal(main.deviceType.name, real.matter.deviceTypes.BridgedNode.name);
+  assert.equal(main.displayName, 'Unit');
+  assert.deepEqual(main.parts.map((p) => p.id), ['climate'], 'the air conditioner alone, so it is drawn as one');
+  assert.equal(main.parts[0].deviceType.name, real.matter.deviceTypes.RoomAirConditioner.name, 'first part: a room air conditioner');
+  assert.ok(!main.parts.some((p) => p.deviceType?.name === real.matter.deviceTypes.OnOffOutlet.name), 'no plug inside it');
+  // Its temperature, on and off, and its fan speed are all on that one part.
+  const climate = ac.state('climate', 'thermostat');
+  assert.equal(climate.occupiedCoolingSetpoint, 2600);
+  assert.equal(ac.state('climate', 'onOff').onOff, false);
+  assert.equal(ac.state('climate', 'fanControl').fanModeSequence, 2);
+  // On and off from Matter go as the tiles send them.
+  await ac.command('climate', 'onOff', 'on');
+  await waitFor(() => ac.resources()['/power/vs/0'][`${V}power`] === 'On');
+  await waitFor(() => ac.state('climate', 'onOff').onOff === true);
+  await ac.command('climate', 'onOff', 'off');
+  await waitFor(() => ac.resources()['/power/vs/0'][`${V}power`] === 'Off');
+  // Each switch, the light, the swing and the readings: an accessory of its own, named as in HomeKit.
+  const C = ac.api.hap.Characteristic;
+  const names = new Map(ac.device.accessory.services.filter((s) => s.subtype).map((s) => [s.subtype, s.getCharacteristic(C.ConfiguredName).value]));
+  const uuids = new Set();
+  for (const part of alone) {
+    const where = ac.at(part);
+    assert.ok(where.uuid, `${part} over Matter`);
+    assert.notEqual(where.uuid, main.UUID ?? main.uuid, `${part} is not inside the air conditioner`);
+    assert.equal(where.partId, undefined, `${part} is an accessory, not a part`);
+    uuids.add(where.uuid);
+    const accessory = byUuid.get(where.uuid);
+    assert.notEqual(accessory.deviceType.name, real.matter.deviceTypes.BridgedNode.name);
+    if (names.has(part)) {
+      assert.equal(accessory.displayName, names.get(part));
+    }
+  }
+  assert.equal(uuids.size, alone.length);
+  assert.equal(byUuid.get(ac.at('sl-windFree').uuid).displayName, 'Unit WindFree');
+  assert.equal(byUuid.get(ac.at('swing').uuid).displayName, 'Unit Swing');
+  // A switch on its own still goes the way its tile does.
+  await ac.command('sl-windFree', 'onOff', 'on');
+  await waitFor(() => ac.device.handler.services.get('windFree').getCharacteristic(C.On).value === true);
+  assert.deepEqual(matterWarnings(), []);
+});
+
+test('an air conditioner held in one accessory by an earlier version keeps that identity, as a room air conditioner', async (t) => {
+  if (skipped(t)) { return; }
+  // What an earlier version left: one accessory holding every part, with an identity made from all of them.
+  const old = real.matter.deviceTypes.BridgedNode;
+  const before = { UUID: makeApi().hap.uuid.generate(`${UUID_NAMESPACE}${AC}:matter:whole:climate=x,fan=x,swing=x,sl-windFree=x`),
+    displayName: 'Unit', deviceType: old, context: { key: AC, whole: true }, parts: [] };
+  const ac = await open('ac_windfree', { via: 'both', keptMatter: [before] });
+  t.after(() => ac.platform.stop());
+  await waitFor(() => ac.at('climate').uuid);
+  assert.equal(ac.at('climate').uuid, before.UUID, 'the same accessory: its room and automations in the other app are kept');
+  assert.notEqual(ac.at('sl-windFree').uuid, before.UUID);
+  await new Promise((r) => { setTimeout(r, 300); }); // well past the sweep
+  assert.ok(held().includes(before.UUID), 'not swept');
+});
+
+/** A copy of a fixture whose unit takes the given temperature step. */
+function stepFixture(name, increment) {
+  const data = JSON.parse(fs.readFileSync(fixturePath(name), 'utf8'));
+  const text = JSON.stringify(data).replace(/"x\.com\.samsung\.da\.increment":"[^"]*"/g, `"x.com.samsung.da.increment":"${increment}"`);
+  const file = path.join(tmpDir(), `${name}-${increment}.json`);
+  fs.writeFileSync(file, text);
+  return file;
+}
+
+test('the temperature from Matter goes on the step of the HomeKit dial, and the dial shows what the unit took', async (t) => {
+  if (skipped(t)) { return; }
+  quietLog.lines.length = 0;
+  const desired = (ac) => ac.resources()['/temperature/desired/0']?.temperature;
+  const cooling = (ac) => ac.state('climate', 'thermostat').occupiedCoolingSetpoint;
+  const heating = (ac) => ac.state('climate', 'thermostat').occupiedHeatingSetpoint;
+
+  // A unit of whole degrees: the half degree the Home app sends goes to the nearest whole one.
+  const whole = await open('ac_windfree', { via: 'both' });
+  t.after(() => whole.platform.stop());
+  await waitFor(() => cooling(whole) === 2600);
+  await whole.set('climate', 'thermostat', { occupiedCoolingSetpoint: 2250 });
+  await waitFor(() => desired(whole) === 23);
+  await waitFor(() => cooling(whole) === 2300 && heating(whole) === 2300, 10_000);
+  // Nearer the degree it already has: nothing is sent, and the dial goes back to it.
+  const writes = async (ac) => (await ac.platform.helper.request('sim', { key: AC, action: 'writes' })).writes;
+  const sent = await writes(whole);
+  await whole.set('climate', 'thermostat', { occupiedHeatingSetpoint: 2320 });
+  await waitFor(() => cooling(whole) === 2300 && heating(whole) === 2300, 10_000);
+  await new Promise((r) => { setTimeout(r, 300); });
+  assert.equal(await writes(whole), sent, 'nothing sent to the unit');
+  assert.equal(desired(whole), 23);
+  await restart(whole);
+
+  // A unit that takes half degrees: the half degree is sent as it is.
+  const half = await open('ac_windfree', { via: 'both', file: stepFixture('ac_windfree', '0.5') });
+  t.after(() => half.platform.stop());
+  assert.equal(half.device.handler.homeStep, 0.5);
+  await waitFor(() => cooling(half) === 2600);
+  await half.set('climate', 'thermostat', { occupiedCoolingSetpoint: 2250 });
+  await waitFor(() => desired(half) === 22.5);
+  await waitFor(() => cooling(half) === 2250 && heating(half) === 2250, 10_000);
+  // A step finer than the unit's is put on the unit's.
+  await half.set('climate', 'thermostat', { occupiedCoolingSetpoint: 2420 });
+  await waitFor(() => desired(half) === 24.0 || desired(half) === 24);
+  await waitFor(() => cooling(half) === 2400, 10_000);
+  await restart(half);
+
+  // The same unit with "Whole degree (1°)" chosen in the settings: as the HomeKit dial, whole degrees.
+  const chosen = await open('ac_windfree', { via: 'both', file: stepFixture('ac_windfree', '0.5'), extra: { tempStep: 1 } });
+  t.after(() => chosen.platform.stop());
+  assert.equal(chosen.device.handler.homeStep, 1);
+  await waitFor(() => cooling(chosen) === 2600);
+  await chosen.set('climate', 'thermostat', { occupiedCoolingSetpoint: 2150 });
+  await waitFor(() => desired(chosen) === 22);
+  await waitFor(() => cooling(chosen) === 2200 && heating(chosen) === 2200, 10_000);
+  assert.deepEqual(matterWarnings(), []);
 });

@@ -2,7 +2,6 @@ import { awayText, failureText } from '../deviceLink.js';
 import { acCommand, buildAcModel, expectedAfter, intendedState } from '../capabilities/ac.js';
 import { eveCharacteristics } from './eve.js';
 import { mainFirst } from './primary.js';
-import { controlError } from './control.js';
 
 /** Which optional services appear by default. Each can be changed per device. */
 export const DEFAULT_FEATURES = Object.freeze({
@@ -963,7 +962,18 @@ export class AcAccessory {
       manualSpeeds: () => this.#manualSpeeds(),
       percent: (st) => this.#rotation(st),
       verticalSwing: () => Boolean(this.model) && this.#verticalSwing(),
+      // The step of the HomeKit dial, so Matter sends what the dial would.
+      step: () => this.#homeStep(),
       setMode: (mode) => (mode === 'off' ? this.#command('power', false, 'power off') : this.#setMode(mode)),
+      // Any command as a tile sends it (one beep, the queue, the shields); used by src/hostControl.js.
+      command: (kind, value, label) => this.#command(kind, value, label),
+      // What the tiles show, put back to the unit's own state (after a command from src/hostControl.js).
+      show: () => this.#push(),
+      setPower: async (on) => {
+        if (Boolean(on) !== Boolean(this.#intended().power)) {
+          await this.#command('power', Boolean(on), on ? 'power on' : 'power off');
+        }
+      },
       setTarget: async (celsius) => {
         const wanted = this.#clampTarget(Number(celsius));
         if (wanted !== this.#intended().targetTemperature) {
@@ -983,156 +993,6 @@ export class AcAccessory {
       },
       setSwing: (axis, on) => this.#setAxisSwing(axis, on),
     };
-  }
-
-  /**
-   * For a desktop app that runs this plugin (src/easyBridge.js): every control and reading the unit
-   * has, whether or not its tile is switched on in the settings, read from the state already held,
-   * and set through the same commands the tiles send (one beep, the queue, the same shields).
-   */
-  get control() {
-    return {
-      online: () => this.online,
-      features: () => this.#controlFeatures(),
-      set: (key, value) => this.#controlSet(key, value),
-    };
-  }
-
-  #controlFeatures() {
-    if (!this.model) {
-      return [];
-    }
-    const s = this.model.supports;
-    const st = this.online ? this.#intended() : this.model.state;
-    const has = (key) => this.services.has(key);
-    const out = [];
-    const add = (feature) => out.push(feature);
-    if (s.power) {
-      add({ key: 'power', label: 'Power', type: 'bool', value: st.power === true, inHome: true, group: 'main' });
-    }
-    if (s.targetTemperature) {
-      const range = s.temperatureRange ?? { min: 16, max: 30, step: 1 };
-      add({ key: 'targetTemperature', label: 'Target Temperature', type: 'number', value: st.targetTemperature ?? null,
-        min: range.min, max: range.max, step: range.step, unit: '°C', inHome: true, group: 'main' });
-    }
-    const modes = CONTROL_MODES.filter(([mode]) => s.modes?.[mode]);
-    if (modes.length) {
-      add({ key: 'mode', label: 'Mode', type: 'enum', value: st.mode ?? null, options: modes.map(([value, label]) => ({ value, label })),
-        inHome: true, group: 'mode' });
-    }
-    const speeds = s.fan?.speeds ?? {};
-    const fanOptions = CONTROL_SPEEDS.filter(([speed]) => speed in speeds);
-    if (s.fan && fanOptions.length) {
-      const manualOnMain = has('heaterCooler') && this.#manualSpeeds().length > 0;
-      add({ key: 'fan', label: 'Fan', type: 'enum', value: st.fan ?? null, options: fanOptions.map(([value, label]) => ({ value, label })),
-        inHome: has('fan') || manualOnMain || ['fanAuto', 'fanTurbo', 'fanLow', 'fanMedium', 'fanHigh'].some(has), group: 'fan' });
-    }
-    for (const name of PRESET_FEATURES) {
-      const viaPreset = Boolean(s.presets?.names.includes(name));
-      const viaResource = name === 'windFree' && !viaPreset && Boolean(s.windFreeResource);
-      if (viaPreset || viaResource) {
-        add({ key: name, label: LABELS[name], type: 'bool', value: viaResource ? st.windFreeResource === true : st.preset === name,
-          inHome: has(name), group: 'feature' });
-      }
-    }
-    if (s.light) {
-      add({ key: 'light', label: LABELS.light, type: 'bool', value: lightShown(st), inHome: has('light'), group: 'feature' });
-    }
-    if (s.beep) {
-      add({ key: 'beep', label: LABELS.beep, type: 'bool', value: st.beep === true, inHome: has('beep'), group: 'feature' });
-    }
-    if (s.autoClean) {
-      add({ key: 'autoClean', label: LABELS.autoClean, type: 'bool', value: st.autoClean === true, inHome: has('autoClean'), group: 'feature' });
-    }
-    if (this.#verticalSwing()) {
-      const onFanTile = has('fan') && this.services.get('fan').testCharacteristic(this.hap.Characteristic.SwingMode);
-      add({ key: 'swingUD', label: LABELS.swingUD, type: 'bool', value: st.power === true && this.#verticalShown(st) === 1,
-        inHome: has('swingUD') || onFanTile, group: 'swing' });
-    }
-    if (s.swing?.options.some((o) => o === 'horizontal' || o === 'both')) {
-      add({ key: 'swingLR', label: LABELS.swingLR, type: 'bool', value: st.power === true && (st.swing === 'horizontal' || st.swing === 'both'),
-        inHome: has('swingLR'), group: 'swing' });
-    }
-    const reading = (key, label, value, unit, inHome) => add({ key, label, type: 'reading', value: value ?? null, unit, inHome, readOnly: true, group: 'reading' });
-    if (typeof st.currentTemperature === 'number') {
-      reading('currentTemperature', 'Current Temperature', st.currentTemperature, '°C', true);
-    }
-    if (s.humidity === true) {
-      reading('humidity', LABELS.humidity, st.humidity, '%', has('humidity') || Boolean(this.services.get('heaterCooler')?.testCharacteristic(this.hap.Characteristic.CurrentRelativeHumidity)));
-    }
-    if (s.outdoorTemperature) {
-      reading('outdoorTemperature', LABELS.outdoor, st.outdoorTemperature, '°C', has('outdoor'));
-    }
-    if (s.filter) {
-      reading('filterLife', LABELS.filter, this.#filterLife(st), '%', has('filter') || Boolean(this.services.get('heaterCooler')?.testCharacteristic(this.hap.Characteristic.FilterLifeLevel)));
-    }
-    if (s.powerWatts) {
-      reading('powerWatts', 'Power Now', st.powerWatts, 'W', this.features.energyEve);
-    }
-    if (s.energyKWh) {
-      reading('energyKWh', 'Energy Total', st.energyKWh, 'kWh', this.features.energyEve);
-    }
-    return out;
-  }
-
-  async #controlSet(key, value) {
-    const feature = this.#controlFeatures().find((f) => f.key === key);
-    if (!feature) {
-      throw new Error(`"${key}" is not a control of ${this.displayName}.`);
-    }
-    if (feature.type === 'reading') {
-      throw new Error(`"${feature.label}" is a reading and cannot be set.`);
-    }
-    if (feature.type === 'bool' && typeof value !== 'boolean') {
-      throw new Error(`"${feature.label}" takes true or false.`);
-    }
-    if (feature.type === 'enum' && !feature.options.some((o) => o.value === value)) {
-      throw new Error(`"${feature.label}" takes one of: ${feature.options.map((o) => o.value).join(', ')}.`);
-    }
-    if (feature.type === 'number' && (typeof value !== 'number' || !Number.isFinite(value))) {
-      throw new Error(`"${feature.label}" takes a number.`);
-    }
-    if (!this.online) {
-      throw new Error(`${this.displayName} is not reachable right now.`);
-    }
-    const s = this.model.supports;
-    try {
-      if (key === 'power') {
-        await this.#command('power', value, value ? 'power on' : 'power off');
-      } else if (key === 'targetTemperature') {
-        const step = feature.step > 0 ? feature.step : 1;
-        const wanted = this.#clampTarget(Math.round(value / step) * step);
-        if (wanted !== this.#intended().targetTemperature) {
-          await this.#command('targetTemperature', wanted, `target ${wanted}°C`);
-        }
-      } else if (key === 'mode') {
-        await this.#setMode(value);
-      } else if (key === 'fan') {
-        await this.#command('fan', value, `fan ${value}`);
-      } else if (PRESET_FEATURES.includes(key)) {
-        const viaResource = key === 'windFree' && !s.presets?.names.includes(key) && Boolean(s.windFreeResource);
-        if (viaResource) {
-          await this.#command('windFreeResource', value, LABELS[key]);
-        } else {
-          await this.#command('preset', { name: key, on: value }, `${LABELS[key]} ${value ? 'on' : 'off'}`);
-        }
-      } else if (key === 'light') {
-        await this.#command('light', value, 'display light');
-      } else if (key === 'beep') {
-        await this.#command('beep', value);
-      } else if (key === 'autoClean') {
-        await this.#command('autoClean', value, 'auto clean');
-      } else if (key === 'swingUD') {
-        await this.#setAxisSwing('vertical', value);
-      } else if (key === 'swingLR') {
-        await this.#setAxisSwing('horizontal', value);
-      }
-    } catch (err) {
-      throw controlError(err, this.displayName, feature.label);
-    }
-    // What the tiles show next: the value asked for, until the unit reports otherwise.
-    this.#push();
-    return this.#controlFeatures().find((f) => f.key === key)?.value ?? null;
   }
 
   /** Power, mode and speed from one tap of the page, read together (see batchMs). */
@@ -1706,10 +1566,6 @@ export function verticalSwing(options, now, on) {
  * The display is dark while the air conditioner is off, whatever its light
  * setting says. Showing it "on" then would make the tile read "Powered On".
  */
-/** The modes and fan speeds a desktop app is offered, with the names the tiles use. */
-const CONTROL_MODES = [['cool', 'Cool'], ['heat', 'Heat'], ['auto', 'Auto'], ['dry', 'Dry'], ['fan', 'Purify']];
-const CONTROL_SPEEDS = [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['turbo', 'Turbo']];
-
 function lightShown(state) {
   return Boolean(state.power) && Boolean(state.light);
 }

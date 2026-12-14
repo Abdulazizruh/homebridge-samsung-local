@@ -2,6 +2,46 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 2.0.16
+
+Over Matter only. HomeKit, the tiles and the settings are as they were.
+
+- **An air conditioner over Matter shows as an air conditioner.** Apple Home drew it as a power strip ("3 On · 3 Off") and named its switches "Outlet", "Outlet 2"… It is now a room air conditioner, as Matter has one, with its temperature, on and off, and its fan speed in it.
+  - Its switches (WindFree, Fast, Quiet, Light Display, the swing and the others) and its readings (humidity, power) are each an accessory of their own, named as in HomeKit, for example "Majlis AC WindFree".
+  - The fan is no longer a part of its own: its speed and Auto are on the air conditioner.
+- **The temperature from Matter goes on the step of the HomeKit dial.** The Home app moves a Matter dial by half a degree; a unit of whole degrees was sent 22.5 and set a whole degree, and the dial stayed on a value the unit did not have. The value is now put on the same step as the HomeKit dial (the "Temperature step" chosen in the settings, else the unit's own, half a degree in Fahrenheit) before it is sent, and both setpoints then show what the unit took.
+
+**What Matter users see after updating**
+
+- The air conditioner keeps the identity it had over Matter: at the first start Homebridge takes it up again with its new shape and keeps its unique id, so a controller should keep it with its room and automations. Its kind changes from thermostat to room air conditioner, and this was not tried on a real Apple Home: if Apple Home shows it as a new accessory, its room and automations are set again.
+- The switches and readings come as new accessories, first in the bridge's room. Rooms, scenes and automations made on the old "Outlet" parts are not carried over: set them again on the new accessories.
+- The separate "Fan" accessory or part leaves.
+- The pairing of the bridge itself is untouched: nothing is paired again.
+
+**Inside**
+
+- The optional interface for desktop apps (2.0.15) is now one file, `src/hostControl.js`, called from one line of the platform. It no longer writes to the log; nothing else changes. Tests stay out of the npm package.
+
+**بالعربية**
+
+عبر Matter فقط. HomeKit والمربعات والإعدادات كما كانت.
+
+- **المكيف عبر Matter يظهر مكيفًا.** كان تطبيق المنزل يرسمه توصيلة («3 On · 3 Off») ويسمّي مفاتيحه «Outlet» و«Outlet 2»… وصار مكيف غرفة كما في Matter، فيه حرارته والتشغيل والإطفاء وسرعة المروحة.
+  - مفاتيحه (WindFree و Fast و Quiet و Light Display والتأرجح وغيرها) وقراءاته (الرطوبة والقدرة) صار كل منها جهازًا مستقلًا باسمه كما في HomeKit، مثل «Majlis AC WindFree».
+  - المروحة لم تعد جزءًا مستقلًا: سرعتها والتلقائي على المكيف نفسه.
+- **الحرارة من Matter تتبع خطوة مؤشر HomeKit.** تطبيق المنزل يحرك مؤشر Matter نصف درجة؛ فكان المكيف ذو الدرجات الكاملة يُرسل له 22.5 فيضبط درجة كاملة، ويبقى المؤشر على قيمة غير التي في المكيف. صارت القيمة تُقرّب لخطوة مؤشر HomeKit نفسها («خطوة الحرارة» المختارة في الإعدادات، وإلا خطوة المكيف، ونصف درجة للفهرنهايت) قبل إرسالها، ثم تُظهر الدرجتان ما أخذه المكيف.
+
+**ما يراه مستخدمو Matter بعد التحديث**
+
+- المكيف يحتفظ بهويته عبر Matter: في أول تشغيل يعيد Homebridge تسجيله بشكله الجديد ويحتفظ بمعرّفه الفريد، فيُفترض أن يبقيه التطبيق بغرفته وأتمتته. ونوعه يتغير من ثرموستات إلى مكيف غرفة، ولم يُجرَّب ذلك على تطبيق المنزل الحقيقي: إن ظهر فيه جهازًا جديدًا تُضبط غرفته وأتمتته من جديد.
+- المفاتيح والقراءات تأتي أجهزةً جديدة، أولًا في غرفة الجسر. والغرف والمشاهد والأتمتة المبنية على أجزاء «Outlet» القديمة لا تنتقل: تُضبط من جديد على الأجهزة الجديدة.
+- جهاز أو جزء «Fan» المستقل يُزال.
+- ربط الجسر نفسه لا يتأثر: لا يُعاد ربط شيء.
+
+**داخليًا**
+
+- الواجهة الاختيارية لتطبيقات سطح المكتب (2.0.15) صارت ملفًا واحدًا `src/hostControl.js` يُستدعى من سطر واحد في المنصة. ولم تعد تكتب في السجل، ولم يتغير شيء آخر. والاختبارات تبقى خارج حزمة npm.
+
 ## 2.0.15
 
 - **Easy Bridge: full control from the desktop app.** When the plugin runs inside the Easy Bridge desktop app, it hands the app every control and reading of each air conditioner, washer and TV, including those whose tiles are switched off in the settings. In plain Homebridge nothing of it runs.

@@ -36,7 +36,7 @@ Local, cloud-free control of Samsung appliances from Apple Home: air conditioner
 
 [العربية](README.ar.md)
 
-> **Status: 2.0.15.** Running daily in one home on five air conditioners from two model families (`ARTIK051_PRAC_20K` and `TP1X_DA-AC-RAC-01001`), one washer (`WA80F16B9CYL`) and four TVs (`UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D`), with Homebridge in Docker on a Raspberry Pi. The plugin shows the features your own appliance reports, so the result depends on the target appliance. See [What has been tested](#what-has-been-tested).
+> **Status: 2.0.16.** Running daily in one home on five air conditioners from two model families (`ARTIK051_PRAC_20K` and `TP1X_DA-AC-RAC-01001`), one washer (`WA80F16B9CYL`) and four TVs (`UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D`), with Homebridge in Docker on a Raspberry Pi. The plugin shows the features your own appliance reports, so the result depends on the target appliance. See [What has been tested](#what-has-been-tested).
 > Unofficial project. Not affiliated with, endorsed by or supported by Samsung.
 
 ## What it does
@@ -551,7 +551,7 @@ There is one appliance and one state: changed from one side, it changes on the o
 
 | Appliance | Over Matter | HomeKit only |
 |---|---|---|
-| Air conditioners | A thermostat with Off, Cool, Heat and Auto (as the standard has it: a heating and a cooling setpoint with no gap, both the unit's one temperature), and Dry and Fan as modes in the systems that show them. The fan with its speed and Auto (0 is Auto, and the fan never switches the unit off). Swing up and down, WindFree, Fast, Eco and the other switches by their names. Display light, humidity, outdoor temperature, filter alert. Power and energy, shown in Apple Home itself (tried on the maintainer's units) | Filter life |
+| Air conditioners | A room air conditioner, which Apple Home draws with its temperature: on and off, Off, Cool, Heat and Auto (as the standard has it: a heating and a cooling setpoint with no gap, both the unit's one temperature), and Dry and Fan as modes in the systems that show them. The temperature moves on the same step as the HomeKit dial. Its fan speed and Auto are part of it (0 is Auto, and the fan never switches the unit off). Swing up and down, WindFree, Fast, Eco and the other switches are each an accessory of their own, by their names, as in HomeKit. Display light, humidity, outdoor temperature, filter alert. Power and energy, shown in Apple Home itself (tried on the maintainer's units) | Filter life |
 | Washers, dryers, dishwashers | The cycle tile as a switch that is on while the cycle runs (Apple Home does not take Matter's valve). Finished, stage, drum clean and alert sensors. Each control group as one accessory holding its switches, as in HomeKit. Power and energy (trial) | Time left, child lock, water used |
 | TVs | The automation switches and the volume slider. For the systems that have a TV over Matter, a player with power, play and pause and the remote's keys, and a speaker with volume and mute (trial) | The TV tile, its inputs and Control Centre remote: Apple Home has no TV over Matter, so the tile stays HomeKit's whatever is chosen. The remote like Apple TV is neither, and works as it is |
 | Robot vacuums | A vacuum: start a run, send it back to its station, and where it is (trial) | Battery and filters |
@@ -577,13 +577,14 @@ When an appliance is unreachable its accessory shows **No Response** on every ti
 - The everyday log is short: one line when an appliance connects or is lost, when a remote or the TV keyboard opens and closes, and for anything unexpected.
 - Enable Homebridge debug mode for the detail: connection timings, every step of the iPhone remote, typing (lengths only, never the text). Certificates, keys and typed text are never logged.
 
-## Easy Bridge (desktop app)
+## Integration with desktop apps
 
-When the plugin runs inside the Easy Bridge desktop app, the app can show and set every control and reading of each air conditioner, washer and TV, including those whose tiles are switched off in the settings. In plain Homebridge this part does nothing at all.
+`src/hostControl.js` is an optional interface for a desktop app that runs Homebridge with this plugin in the same process.
 
-- Values are read from the state the plugin already holds: listing asks nothing of the appliance.
-- Commands go the way Apple Home's do, over the same connection: the same batching, the same "not sent twice", the same protections.
-- Nothing about Apple Home, the tiles or the settings changes.
+- It acts only when the app has set `globalThis.easyBridge` with a `register(pluginName, provider)` function before the plugin loads. In Homebridge itself that object does not exist and the file does nothing.
+- The provider offers `list()`, `set(id, key, value)` and `onChange(callback)` for each air conditioner, washer and TV, including controls whose tiles are switched off.
+- Values come from the state the plugin already holds; commands take the same path as Apple Home's, over the connection already open.
+- It opens no connection, writes no file and writes nothing to the log. It has no setting.
 
 ## Maintenance
 

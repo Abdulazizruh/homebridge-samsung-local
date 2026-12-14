@@ -209,10 +209,29 @@ export function acParts(matter, ac, name) {
     [`min${side}SetpointLimit`]: hundredths(range.min), [`max${side}SetpointLimit`]: hundredths(range.max),
     [`absMin${side}SetpointLimit`]: hundredths(range.min), [`absMax${side}SetpointLimit`]: hundredths(range.max),
   });
+  // The step of the HomeKit dial: the owner's choice in the settings, else the unit's own, 0.5 in Fahrenheit.
+  const onStep = (celsius) => {
+    const step = Number(ac.step?.()) > 0 ? Number(ac.step()) : 1;
+    return clamp(Math.round(Math.round(celsius / step) * step * 100) / 100, range.min, range.max);
+  };
+  // A room air conditioner, as Matter has one (and as homebridge-sensibo-easy shows its units): the
+  // Home app draws it as an air conditioner with its temperature. Its fan speed is part of it.
+  const R = matter.deviceRequirements?.RoomAirConditioner;
+  const withFan = Boolean(sup.fan);
+  const fanAuto = withFan && sup.fan.speeds?.auto !== undefined;
+  const features = [cool && 'Cooling', (heat || both) && 'Heating', both && 'AutoMode'].filter(Boolean);
+  let type = T.RoomAirConditioner ?? T.Thermostat;
+  if (T.RoomAirConditioner && R?.ThermostatServer) {
+    const servers = [R.ThermostatServer.with(...features)];
+    if (withFan && R.FanControlServer) {
+      servers.push(fanAuto ? R.FanControlServer.with('Auto') : R.FanControlServer);
+    }
+    type = type.with(...servers);
+  }
   parts.push({
     id: 'climate',
     name,
-    type: T.Thermostat,
+    type,
     state: () => {
       const st = ac.state();
       if (!st) {
@@ -236,9 +255,25 @@ export function acParts(matter, ac, name) {
       if (both) {
         out.minSetpointDeadBand = 0;
       }
-      return { thermostat: out };
+      return {
+        onOff: { onOff: st.power === true },
+        thermostat: out,
+        ...(withFan ? fanState(Boolean(st.power), st.fan === 'auto', st.power ? ac.percent(st) : 0, fanAuto) : {}),
+      };
     },
     handlers: {
+      // On comes back in the mode the unit was left in, as from its own remote; off is off.
+      onOff: {
+        on: () => ac.setPower(true),
+        off: () => ac.setPower(false),
+      },
+      ...(withFan ? {
+        fanControl: {
+          // 0 is Auto, as on the fan tile: the fan never switches the unit off.
+          percentSettingChange: ({ percentSetting }) => (percentSetting === null ? undefined : ac.setFan(num(percentSetting))),
+          fanModeChange: ({ fanMode }) => (fanMode === 0 ? undefined : ac.setFan(fanMode === 5 ? 0 : MODE_PERCENT[fanMode] ?? 100)),
+        },
+      } : {}),
       thermostat: {
         systemModeChange: async ({ systemMode }) => {
           const mode = Object.keys(MODE).find((k) => MODE[k] === systemMode);
@@ -247,34 +282,14 @@ export function acParts(matter, ac, name) {
           }
           await ac.setMode(mode);
         },
-        // Both setpoints are the unit's one temperature: whichever moved is taken, once.
-        occupiedCoolingSetpointChange: ({ occupiedCoolingSetpoint }) => ac.setTarget(num(occupiedCoolingSetpoint) / 100),
-        ...(heat || both ? { occupiedHeatingSetpointChange: ({ occupiedHeatingSetpoint }) => ac.setTarget(num(occupiedHeatingSetpoint) / 100) } : {}),
+        // Both setpoints are the unit's one temperature: whichever moved is taken, once, on the
+        // step the HomeKit dial uses. The Home app moves a Matter dial by half a degree: a unit
+        // that takes whole degrees is sent the nearest one, and both setpoints show it after.
+        occupiedCoolingSetpointChange: ({ occupiedCoolingSetpoint }) => ac.setTarget(onStep(num(occupiedCoolingSetpoint) / 100)),
+        ...(heat || both ? { occupiedHeatingSetpointChange: ({ occupiedHeatingSetpoint }) => ac.setTarget(onStep(num(occupiedHeatingSetpoint) / 100)) } : {}),
       },
     },
   });
-  if (sup.fan) {
-    const auto = sup.fan.speeds?.auto !== undefined;
-    parts.push({
-      id: 'fan',
-      name: `${name} Fan`.slice(0, 32),
-      type: T.Fan,
-      state: () => {
-        const st = ac.state();
-        if (!st) {
-          return null;
-        }
-        return fanState(Boolean(st.power), st.fan === 'auto', st.power ? ac.percent(st) : 0, auto);
-      },
-      handlers: {
-        fanControl: {
-          // 0 is Auto, as on the fan tile: the fan never switches the unit off.
-          percentSettingChange: ({ percentSetting }) => (percentSetting === null ? undefined : ac.setFan(num(percentSetting))),
-          fanModeChange: ({ fanMode }) => (fanMode === 0 ? undefined : ac.setFan(fanMode === 5 ? 0 : MODE_PERCENT[fanMode] ?? 100)),
-        },
-      },
-    });
-  }
   if (ac.verticalSwing()) {
     parts.push({
       id: 'swing',
@@ -431,7 +446,9 @@ export class MatterSide {
    * @param {string} key one name for this accessory, kept between starts
    * @param {object|null} what null takes it off Matter:
    *   name, accessory, online(), group, parts (built by the caller, as acParts), skip(service),
-   *   whole (always one accessory, whatever `group` says)
+   *   whole (always one accessory, whatever `group` says),
+   *   core (ids of the parts held together when `group` is on; every other part is then an
+   *   accessory of its own, named as in HomeKit)
    */
   async show(key, what) {
     this.release(key);
@@ -505,8 +522,24 @@ export class MatterSide {
     if (!items.length) {
       return;
     }
-    const whole = what.whole === true || (what.group === true && items.length > 1);
-    const groups = whole ? [items] : items.map((i) => [i]);
+    // An air conditioner holds its climate only (with its fan inside it): Apple Home draws an accessory with several
+    // plugs inside it as a power strip, and shows its plugs as "Outlet", "Outlet 2", not by name.
+    // Its switches are accessories of their own, as in HomeKit. The accessory that holds the
+    // climate keeps the identity it had, so a controller keeps it, with its room and automations.
+    const core = what.group === true && Array.isArray(what.core) ? new Set(what.core) : null;
+    let groups;
+    if (core) {
+      const inside = items.filter((i) => core.has(i.id));
+      const kept = this.#wholeOf(key);
+      const together = inside.length > 0;
+      groups = [
+        ...(inside.length ? [{ items: inside, whole: together, uuid: together ? kept ?? this.uuid(key, 'whole:core') : null }] : []),
+        ...items.filter((i) => !core.has(i.id)).map((i) => ({ items: [i], whole: false })),
+      ];
+    } else {
+      const whole = what.whole === true || (what.group === true && items.length > 1);
+      groups = whole ? [{ items, whole: true }] : items.map((i) => ({ items: [i], whole: false }));
+    }
     const info = what.accessory?.getService(S.AccessoryInformation);
     const common = {
       manufacturer: 'Samsung',
@@ -516,11 +549,12 @@ export class MatterSide {
     const fresh = [];
     const places = new Map();
     const tells = [];
-    for (const group of groups) {
+    for (const { items: group, whole, uuid: fixed } of groups) {
       // The identity of a whole carries its shape, because a controller that meets the same
       // identity with other parts keeps a broken record of it; another shape is another accessory.
+      // An air conditioner's held parts are the exception: see `core` above.
       const shape = group.map((i) => `${i.id}=${i.type?.deviceType ?? i.type?.name ?? ''}`).join(',');
-      const uuid = whole ? this.uuid(key, `whole:${shape}`) : this.uuid(key, group[0].id);
+      const uuid = fixed ?? (whole ? this.uuid(key, `whole:${shape}`) : this.uuid(key, group[0].id));
       const kind = whole ? shape : group[0].type;
       const before = this.live.get(uuid);
       if (before && before.kind !== kind) {
@@ -531,7 +565,7 @@ export class MatterSide {
       if (this.live.has(uuid)) {
         this.live.get(uuid).targets = targets;
       } else {
-        this.live.set(uuid, { kind, targets });
+        this.live.set(uuid, { kind, targets, key, whole });
         const first = (t) => t.state() ?? {};
         fresh.push(whole
           ? {
@@ -592,8 +626,9 @@ export class MatterSide {
           throw new Error(`the Matter server did not take ${missing.map((a) => `"${a.displayName}"`).join(', ')} (its reason is in the log above).`);
         }
         fresh.forEach((a) => this.kept.delete(a.UUID));
-        if (whole && items.length > 1) {
-          this.log.info(`[${what.name}] shown over Matter as one accessory holding its ${items.length} parts (${items.map((i) => i.name).join(', ')}).`);
+        const held = groups.find((g) => g.whole && g.items.length > 1);
+        if (held && fresh.some((a) => a.UUID === (held.uuid ?? fresh[0].UUID))) {
+          this.log.info(`[${what.name}] shown over Matter as one accessory holding its ${held.items.length} parts (${held.items.map((i) => i.name).join(', ')}).`);
         }
       } catch (err) {
         fresh.forEach((a) => this.live.delete(a.UUID));
@@ -623,6 +658,21 @@ export class MatterSide {
     }
     // Kept from an earlier run or shown a moment ago: brought to the present values.
     await Promise.all(uuids.map((uuid) => this.#push(uuid, true).catch(() => {})));
+  }
+
+  /** The identity of the accessory that held this one's parts together, in this run or the last. */
+  #wholeOf(key) {
+    for (const [uuid, entry] of this.live) {
+      if (entry.key === key && entry.whole) {
+        return uuid;
+      }
+    }
+    for (const [uuid, accessory] of this.kept) {
+      if (accessory.context?.key === key && accessory.context?.whole) {
+        return uuid;
+      }
+    }
+    return null;
   }
 
   /** Of what was just registered, what the Matter server does not hold (it refused it). */
@@ -738,6 +788,12 @@ export class MatterSide {
               if (!entry.busy && entry.late) {
                 entry.late = false;
                 this.#push(uuid, true).catch(() => {});
+              } else if (!entry.busy) {
+                // What the controller wrote stays in the Matter server until written over: the
+                // part's state is written again, so a value the appliance did not take (half a
+                // degree on a unit of whole degrees) goes back to what the appliance has.
+                delete entry.sent?.[`${part}/${cluster}`];
+                this.#push(uuid).catch(() => {});
               }
             }, AFTER_COMMAND_MS);
             timer.unref?.();

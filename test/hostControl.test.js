@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import test from 'node:test';
-import { registerEasyBridge } from '../src/easyBridge.js';
 import { SamsungLocalPlatform } from '../src/platform.js';
 import { HelperClient } from '../src/runtime/helperClient.js';
 import { PLATFORM_NAME, PLUGIN_NAME } from '../src/settings.js';
@@ -45,13 +44,18 @@ const feature = (device, key) => device.features.find((f) => f.key === key);
 
 test('Easy Bridge absent (plain Homebridge): nothing is registered, nothing is watched, the plugin runs as before', async (t) => {
   delete globalThis.easyBridge;
-  assert.equal(registerEasyBridge({ devices: new Map() }, PLUGIN_NAME), null);
   const before = quietLog.lines.length;
   const { api, platform } = launch({ devices: [{ host: '10.0.0.5', fixture: fixturePath('ac_windfree') }], config: { devices: [{ host: '10.0.0.5', name: 'Majlis AC' }] } });
   t.after(() => platform.stop());
   await online(platform, DI);
   await waitFor(() => api.registered.length === 1);
-  assert.equal(platform.easyBridge, null);
+  // Nothing follows the appliance's link for it: only the plugin's own listeners are there.
+  const { link } = platform.devices.get(DI);
+  const own = link.listenerCount('update');
+  globalThis.easyBridge = { register: () => assert.fail('registered after launch') };
+  link.emit('update', link.resources);
+  assert.equal(link.listenerCount('update'), own);
+  delete globalThis.easyBridge;
   assert.equal(globalThis.easyBridge, undefined, 'the plugin never creates the object itself');
   assert.equal(platform.devices.get(DI).handler.services.has('thermostat'), true);
   assert.ok(!quietLog.lines.slice(before).some(([, line]) => /easy bridge/i.test(String(line))));
