@@ -28,10 +28,11 @@ const HELPER_RETRY_MS = [30_000, 60_000, 120_000, 300_000, 600_000];
 // What the settings page shows (on or off, mode, set temperature, a cycle) reaches the disk at once;
 // the rest of a reading at most every five minutes; an unchanged one every ten.
 const SNAPSHOT_CHANGED_MS = 3_000; // a change the settings page shows reaches the disk this soon
+const SNAPSHOT_CHANGED_GAP_MS = 60_000; // and once written, the next such change waits this long (a washer's time left ticks every minute)
 const SNAPSHOT_DETAIL_MS = 300_000; // other changes (temperatures, energy, counters) at most this often
 const SNAPSHOT_SAME_MS = 600_000; // unchanged readings only refresh the file's time
 /** Parts of a reading that move on their own all the time and are not what the page shows first. */
-const DRIFTING = /^\/(energy|humidity|sensors|diagnosis|realtimenotiforclient|timezone|alarms|file|information|configuration)\/|^\/temperature\/current\//;
+const DRIFTING = /^\/(energy|humidity|sensors|diagnosis|realtimenotiforclient|timezone|alarms|file|information|configuration|wirelessinfo|otninformation|rm|water\/consumption)\/|^\/temperature\/current\//;
 
 /** A reading without its drifting parts: when this changes, the snapshot is written at once. */
 export function headline(resources) {
@@ -863,7 +864,8 @@ export class SamsungLocalPlatform {
     slot.build = build;
     slot.text = text;
     slot.head = head;
-    const due = Date.now() + (shown ? SNAPSHOT_CHANGED_MS : changed ? SNAPSHOT_DETAIL_MS : SNAPSHOT_SAME_MS);
+    const due = shown ? Math.max(Date.now() + SNAPSHOT_CHANGED_MS, (slot.writtenAt ?? 0) + SNAPSHOT_CHANGED_GAP_MS)
+      : Date.now() + (changed ? SNAPSHOT_DETAIL_MS : SNAPSHOT_SAME_MS);
     if (slot.timer && slot.due <= due) {
       this.snapshots.set(deviceId, slot);
       return;
@@ -885,6 +887,7 @@ export class SamsungLocalPlatform {
     slot.timer = null;
     try {
       writeJson(snapshotFile(this.paths, deviceId), slot.build());
+      slot.writtenAt = Date.now();
       slot.saved = slot.text;
       slot.savedHead = slot.head;
     } catch (err) {

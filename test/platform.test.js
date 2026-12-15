@@ -537,6 +537,30 @@ test('readings file: unchanged readings are not written again and again', async 
   assert.equal(fs.statSync(file).mtimeMs, first);
 });
 
+test('readings file: a change the page shows is written soon, but at most once a minute', async (t) => {
+  const { platform } = await boot({ devices: [ac('10.0.0.5')], config: { devices: [{ host: '10.0.0.5' }] } });
+  t.after(() => platform.stop());
+  await online(platform);
+  const file = path.join(platform.paths.state, fs.readdirSync(platform.paths.state)[0]);
+  await waitFor(() => fs.existsSync(file));
+  const power = () => JSON.stringify(JSON.parse(fs.readFileSync(file, 'utf8')).resources?.['/power/vs/0'] ?? null);
+  const before = power();
+  const turn = (v) => platform.helper.request('sim', { key: DI, action: 'remote', path: ['power', 'vs', '0'], body: { [`${V}power`]: v } });
+  await turn(before.includes('"On"') ? 'Off' : 'On');
+  await new Promise((r) => { setTimeout(r, 4000); });
+  assert.equal(power(), before, 'written a moment ago: the change waits for the minute');
+  platform.snapshots.get(DI).writtenAt = Date.now() - 61_000; // the minute is over
+  await turn(before.includes('"On"') ? 'On' : 'Off');
+  await turn(before.includes('"On"') ? 'Off' : 'On');
+  await waitFor(() => power() !== before, 6000);
+});
+
+test('readings: the Wi-Fi signal and water used drift; they do not count as a change the page shows', async () => {
+  const { headline } = await import('../src/platform.js');
+  const r = (rssi, water) => ({ '/power/vs/0': { p: 'On' }, '/wirelessinfo/vs/0': { rssi }, '/water/consumption/vs/0': { w: water } });
+  assert.equal(headline(r(-60, 10)), headline(r(-71, 12)));
+});
+
 test('washer options: a part switched off in the settings is removed, energy moves to the part that stays', async (t) => {
   const W = fixture('washer_topload').identity.di;
   const storage = tmpDir();

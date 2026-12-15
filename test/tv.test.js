@@ -513,6 +513,23 @@ test('a 2014 or 2015 TV whose info page is silent is on while its key channel is
   assert.equal(handler.on, false);
 });
 
+test('an iPhone remote opened on a TV shown as off: the TV is asked every 2 s, so the first presses reach it once it is on', async (t) => {
+  const tv = await fakeTv({ power: 'standby' });
+  const { platform } = await bootTv(tv, 'tile', tmpDir(), { appleRemote: true });
+  t.after(() => { platform.stop(); tv.close(); });
+  const handler = platform.tvs[0];
+  await waitFor(() => handler.phone && handler.reachable === true && handler.on === false);
+  clearInterval(handler.timer); // the usual round is far apart: only the quick asking can find it on
+  Object.defineProperty(handler.phone, 'sessions', { get: () => 1, configurable: true });
+  handler.phone.emit('sessions', 1);
+  tv.power = 'on'; // switched on with its own remote
+  await waitFor(() => handler.on === true, 6000);
+  const from = { notes: [], note(kind, outcome) { this.notes.push(`${kind}:${outcome}`); } };
+  handler.phone.emit('key', 'KEY_DOWN', from);
+  await waitFor(() => tv.keys.includes('KEY_DOWN'));
+  assert.deepEqual(from.notes, ['button:sent']);
+});
+
 test('a 2014 or 2015 TV gets Smart Hub for the Home key, which it does not have', async (t) => {
   const tv = await fakeTv();
   const { api, platform } = await bootTv(tv, 'tile', tmpDir());

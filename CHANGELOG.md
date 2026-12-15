@@ -2,6 +2,16 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 2.0.23
+
+- **The first presses of an iPhone remote reach a TV just switched on.** A TV switched on with its own remote takes about half a minute to answer the plugin, and until then it is shown as off: presses from an iPhone remote opened in that time were not sent (27 of 35 in one log). While an iPhone remote is open on a TV shown as off, the TV is now asked every 2 seconds, for at most 90 seconds, so it is found on as soon as it answers.
+- **Fewer writes to the memory card.** A change of a reading that the settings page shows was written within 3 seconds each time, so an appliance whose readings change often wrote many times an hour (about 40 MB a day in one log). The first change is still written within 3 seconds; the next waits until a minute has passed since the last write. The Wi-Fi signal and a few other parts that drift on their own (water used, network and frame details) now count with the readings saved every few minutes, as room temperature and energy already did. What reaches Apple Home and Matter is unchanged: these are only the files on disk.
+
+**بالعربية**
+
+- **أول ضغطات ريموت الآيفون تصل إلى التلفزيون الذي شُغّل للتو.** التلفزيون الذي يُشغَّل بريموته يحتاج نحو نصف دقيقة حتى يرد على الإضافة، ويُعرض مطفأً حتى ذلك الحين، فكانت ضغطات ريموت الآيفون المفتوح في هذه المدة لا تُرسل (27 من 35 في أحد السجلات). صار التلفزيون المعروض مطفأً يُسأل كل ثانيتين ما دام ريموت الآيفون مفتوحًا، لمدة 90 ثانية على الأكثر، فيُعرف أنه يعمل بمجرد أن يرد.
+- **كتابة أقل على كرت الذاكرة.** كان كل تغيّر في قراءة تعرضها صفحة الإعدادات يُكتب خلال 3 ثوانٍ في كل مرة، فالجهاز الذي تتغير قراءاته كثيرًا كان يكتب مرات كثيرة في الساعة (نحو 40 MB يوميًا في أحد السجلات). أول تغيّر ما زال يُكتب خلال 3 ثوانٍ، والذي بعده ينتظر حتى تمر دقيقة على آخر كتابة. وصارت قوة إشارة الواي فاي وأجزاء أخرى تتغير وحدها (الماء المستهلك وتفاصيل الشبكة والإطارات) تُحسب مع القراءات التي تُحفظ كل بضع دقائق، كما كانت حرارة الغرفة والطاقة. وما يصل إلى تطبيق المنزل وMatter لم يتغير: هذه ملفات الحفظ على القرص فقط.
+
 ## 2.0.22
 
 TVs of 2014 and 2015. Everything else is as it was.

@@ -6,6 +6,10 @@ const POLL_MS = 4000;
 // A TV shown as off is asked once before a press is dropped; while it keeps not answering, it is
 // not asked again for every press of a run (a finger on the touch area makes many).
 const OFF_RECHECK_MS = 3000;
+// While an iPhone remote is open on a TV shown as off, the TV is asked this often (it is usually
+// being switched on with its own remote), for at most QUICK_POLL_FOR_MS.
+const QUICK_POLL_MS = 2000;
+const QUICK_POLL_FOR_MS = 90_000;
 const NOT_SENT_LOG_MS = 60_000; // at most one "not sent" line a minute
 const SCREEN_PORT = 9197;
 const OLD_KEY_PORT = 8000; // a 2014 or 2015 TV takes its keys here, only while it is on
@@ -170,7 +174,9 @@ export class TvAccessory {
   }
 
   stop() {
+    this.stopped = true;
     clearInterval(this.timer);
+    clearTimeout(this.quickTimer);
     this.remote.close();
     this.appleRemote?.stop().catch(() => {});
   }
@@ -251,9 +257,34 @@ export class TvAccessory {
       this.remote.hold(count > 0);
       if (count > 0 && this.on) {
         this.remote.open().catch(() => {});
+      } else if (count > 0) {
+        this.#quickPoll();
       }
     });
     return phone;
+  }
+
+  /**
+   * A remote opened on the iPhone while the TV is shown as off: it is usually being switched on with
+   * its own remote and answers within half a minute, so it is asked every 2 s, not at the usual
+   * round, and the first presses reach it. Stops when the TV is on, the remote closes, or after 90 s.
+   */
+  #quickPoll() {
+    if (this.quickTimer || this.stopped) {
+      return;
+    }
+    const until = Date.now() + QUICK_POLL_FOR_MS;
+    const round = async () => {
+      if (this.stopped || this.on || !(this.phone?.sessions > 0) || Date.now() > until) {
+        this.quickTimer = null;
+        return;
+      }
+      await this.poll().catch(() => {});
+      this.quickTimer = setTimeout(round, QUICK_POLL_MS);
+      this.quickTimer.unref?.();
+    };
+    this.quickTimer = setTimeout(round, 0);
+    this.quickTimer.unref?.();
   }
 
   /** The newest text wins: what is on the iPhone is what the field should hold. */
