@@ -492,6 +492,27 @@ test('a TV that stops answering just after taking a key is still shown as on, fo
   assert.equal(handler.on, false, 'still silent after the hold: off');
 });
 
+test('a 2014 or 2015 TV whose info page is silent is on while its key channel is open, and off when it closes', async (t) => {
+  const net = await import('node:net');
+  const tv = await fakeTv();
+  const { platform } = await bootTv(tv, 'tile', tmpDir());
+  const keys = net.createServer((sock) => sock.destroy());
+  await new Promise((r) => { keys.listen(0, '127.0.0.1', r); });
+  t.after(() => { platform.stop(); tv.close(); keys.close(); });
+  const handler = platform.tvs[0];
+  await waitFor(() => handler.on === true);
+  handler.oldChannel = true;
+  handler.ports = { ...handler.ports, oldKeyPort: keys.address().port };
+  tv.deaf = 1000; // on an HDMI source: the info page says nothing for minutes
+  for (let i = 0; i < 3; i += 1) { await handler.poll(); }
+  await handler.poll({ sure: true });
+  assert.equal(handler.on, true, 'its key channel answers: on');
+  await new Promise((r) => { keys.close(r); }); // switched off: the key channel is gone too
+  await handler.poll();
+  await handler.poll();
+  assert.equal(handler.on, false);
+});
+
 test('a 2014 or 2015 TV gets Smart Hub for the Home key, which it does not have', async (t) => {
   const tv = await fakeTv();
   const { api, platform } = await bootTv(tv, 'tile', tmpDir());

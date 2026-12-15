@@ -8,6 +8,7 @@ const POLL_MS = 4000;
 const OFF_RECHECK_MS = 3000;
 const NOT_SENT_LOG_MS = 60_000; // at most one "not sent" line a minute
 const SCREEN_PORT = 9197;
+const OLD_KEY_PORT = 8000; // a 2014 or 2015 TV takes its keys here, only while it is on
 // The remote channel stays open this long after the last key, so the next
 // press goes out at once instead of waiting for a new secure connection.
 const REMOTE_IDLE_MS = 5 * 60_000;
@@ -281,7 +282,13 @@ export class TvAccessory {
   }
 
   async poll({ sure = false } = {}) {
-    const info = await tvInfo(this.entry.host, { httpPort: this.ports.httpPort });
+    let info = await tvInfo(this.entry.host, { httpPort: this.ports.httpPort });
+    // A 2014 or 2015 TV leaves its info page silent for long stretches while it is on (on an HDMI
+    // source, after its Sources ribbon) and for its first half minute. Its key channel is open
+    // whenever it is on, and closed when it is off: when the page is silent, that channel answers.
+    if (!info && this.oldChannel && await portOpen(this.entry.host, this.ports?.oldKeyPort ?? OLD_KEY_PORT, 1500)) {
+      info = { power: true, powerState: null, keysOnly: true };
+    }
     if (info?.mac && !this.context.mac) {
       this.context.mac = info.mac;
     }
@@ -289,7 +296,7 @@ export class TvAccessory {
     // next round. A TV that says it went to standby is believed at once.
     // Before a power command the answer must be fresh: the power key is a toggle, and a TV kept
     // "on" from an older answer would be switched on by the key meant to switch it off.
-    if (!info && this.on && !sure && Date.now() - (this.keyAt ?? 0) < KEY_HOLD_MS) {
+    if (!info && this.on && Date.now() - (this.keyAt ?? 0) < KEY_HOLD_MS) {
       this.log.debug(`[${this.displayName}] no answer just after a key it took; still shown as on.`);
       return;
     }
@@ -337,7 +344,7 @@ export class TvAccessory {
       }
       dark = this.screenPortSeen && this.screenClosed >= 2; // twice in a row, so one missed answer changes nothing
     }
-    const on = Boolean(info?.power) && (Boolean(info?.powerState) || !this.reportsPower) && !dark;
+    const on = Boolean(info?.keysOnly) || (Boolean(info?.power) && (Boolean(info?.powerState) || !this.reportsPower) && !dark);
     const said = !reachable ? 'does not answer' : info.powerState ? `says "${info.powerState}"`
       : dark ? 'answers, but its screen service is closed' : 'answers without a power state';
     if (said !== this.said) {

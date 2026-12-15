@@ -2,6 +2,22 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 2.0.22
+
+TVs of 2014 and 2015. Everything else is as it was.
+
+- **On is told by the key channel when the info page is silent.** A 2014 TV leaves its info page silent for minutes while it is on (on an HDMI source, after its Sources ribbon) and for its first half minute, so the plugin showed it as off and refused keys while the screen was on. The channel that takes its keys is open whenever the TV is on and closed when it is off: when the page is silent, the plugin now asks that channel, opening and closing it and sending nothing.
+- The 45 seconds a TV is kept on after a key now also hold for the check made before a power command.
+- The README says how to write the keys of an input: the separators, `wait`, and the key names most Samsung TVs take.
+
+**بالعربية**
+
+تلفزيونات 2014 و2015. ولم يتغير شيء آخر.
+
+- **يُعرف التشغيل من قناة الأزرار حين تسكت صفحة المعلومات.** تلفزيون 2014 يُسكت صفحة معلوماته دقائق وهو يعمل (على مصدر HDMI، وبعد شريط المصادر) وفي نصف دقيقته الأولى، فكانت الإضافة تعرضه مطفأً وترفض الأزرار والشاشة تعمل. والقناة التي تأخذ أزراره مفتوحة ما دام يعمل ومغلقة وهو مطفأ: فحين تسكت الصفحة تسأل الإضافة تلك القناة، تفتحها وتغلقها ولا ترسل شيئًا.
+- الـ45 ثانية التي يبقى فيها التلفزيون معروضًا يعمل بعد زر صارت تسري أيضًا على الفحص الذي يسبق أمر التشغيل والإطفاء.
+- صار في README شرح لكتابة أزرار المدخل: الفواصل و`wait` وأسماء الأزرار التي تقبلها أغلب تلفزيونات سامسونج.
+
 ## 2.0.21
 
 TVs. Air conditioners, the washer and Matter are as they were.
