@@ -1,5 +1,5 @@
 import { OldRemote, isOldIdentity } from '../tv/oldRemote.js';
-import { TizenRemote, parseSequence, portOpen, readVolume, tvInfo, wake, writeVolume } from '../tv/tizenClient.js';
+import { TizenRemote, findRenderer, parseSequence, portOpen, readVolume, tvInfo, wake, writeVolume } from '../tv/tizenClient.js';
 import { AppleRemote } from '../appleRemote/bridge.js';
 
 const POLL_MS = 4000;
@@ -21,9 +21,15 @@ const POWER_HOLD_MS = 35_000; // a TV needs this long to wake up or shut down
 // A TV that has just taken a key is on: some (2014 and 2015 models) stop answering the network for
 // up to half a minute after a key that changes what the screen shows (a source, a menu).
 const KEY_HOLD_MS = 45_000;
-// Keys that choose a source: an input made of one of them stays chosen on the tile. Any other input
-// (a menu, Smart Hub, a sequence) is an action: the tile goes back to the source, so it can be chosen again.
+// Keys that choose a source: an input made of one of them, or a way through the Sources ribbon to one,
+// stays chosen on the tile. Any other input (a menu, Smart Hub) is an action: the tile goes back to the
+// source, so it can be chosen again.
 const SOURCE_KEYS = /^KEY_(TV|DTV|HDMI\d?|AV\d?|COMPONENT\d?|PC|DVI\d?|ANTENA|SVIDEO\d?|EXT\d+)$/;
+/** A source: one source key, or a way through the Sources ribbon (SOURCE … ENTER) to one. */
+const isSource = (input) => {
+  const keys = input.steps.filter((st) => st.key).map((st) => st.key);
+  return (keys.length === 1 && SOURCE_KEYS.test(keys[0])) || (keys[0] === 'KEY_SOURCE' && keys.at(-1) === 'KEY_ENTER');
+};
 const SAME_POWER_MS = 1000; // the same power wish asked within this of the last one done is the second tile of a pair
 const INPUTS = [
   { id: 1, name: 'TV', key: 'KEY_TV' },
@@ -582,7 +588,7 @@ export class TvAccessory {
     const tv = this.accessory.getService(Service.Television) ?? this.accessory.addService(Service.Television, this.displayName, 'tv');
     tv.setCharacteristic(Characteristic.ConfiguredName, this.displayName)
       .setCharacteristic(Characteristic.SleepDiscoveryMode, Characteristic.SleepDiscoveryMode.ALWAYS_DISCOVERABLE)
-      .setCharacteristic(Characteristic.ActiveIdentifier, 1);
+      .setCharacteristic(Characteristic.ActiveIdentifier, this.#firstSource());
     tv.getCharacteristic(Characteristic.Active).onGet(() => (this.on ? 1 : 0)).onSet((v) => this.#setPower(v === 1));
     tv.getCharacteristic(Characteristic.ActiveIdentifier).onSet((id) => this.#chooseInput(id));
     const keys = remoteKeys(Characteristic);
@@ -756,7 +762,14 @@ export class TvAccessory {
       return;
     }
     try {
-      await writeVolume(this.entry.host, level, this.volumeOptions);
+      await writeVolume(this.entry.host, level, this.#rendererAt())
+        .catch(async (err) => {
+          // Not at the usual place (2014 and 2015 models): the TV is asked where, once, and tried there.
+          if (!(await this.#findRenderer())) {
+            throw err;
+          }
+          return writeVolume(this.entry.host, level, this.#rendererAt());
+        });
       this.volume = Math.round(level);
     } catch (err) {
       this.#failed('volume', err);
@@ -765,12 +778,38 @@ export class TvAccessory {
     }
   }
 
+  /** Where the volume is set: the usual place, or where the TV said it is. */
+  #rendererAt() {
+    return this.renderer ? { ...this.volumeOptions, ...this.renderer } : this.volumeOptions;
+  }
+
+  /**
+   * The TV asked where its volume control answers (see findRenderer); asked at most every 10
+   * minutes. True when it named a place other than the one already tried.
+   */
+  async #findRenderer() {
+    if (Date.now() - (this.rendererAskedAt ?? 0) < 600_000) {
+      return false;
+    }
+    this.rendererAskedAt = Date.now();
+    const found = await findRenderer(this.entry.host, { ssdpPort: this.volumeOptions.ssdpPort }).catch(() => null);
+    if (!found || (found.port === this.renderer?.port && found.path === this.renderer?.path)) {
+      return false;
+    }
+    this.renderer = found;
+    this.log.info(`[${this.displayName}] its volume control answers on port ${found.port}; the slider uses it.`);
+    return true;
+  }
+
   /** While the screen is on, the volume and mute as the TV has them (its own remote changes them too). */
   async #readVolume() {
     if (!this.volumeSlider || !this.on) {
       return;
     }
-    const now = await readVolume(this.entry.host, this.volumeOptions);
+    let now = await readVolume(this.entry.host, this.#rendererAt());
+    if (!now && await this.#findRenderer()) {
+      now = await readVolume(this.entry.host, this.#rendererAt());
+    }
     if (!now) {
       return;
     }
@@ -784,13 +823,22 @@ export class TvAccessory {
     }
   }
 
+  /**
+   * The input the tile shows before one is chosen: the first that is a source (a single source key),
+   * not an action such as Smart Hub, which the tile would otherwise seem to be on.
+   */
+  #firstSource() {
+    const source = this.inputs.find(isSource);
+    return (source ?? this.inputs[0])?.id ?? 1;
+  }
+
   /** One of the tile's inputs chosen: its key, or its keys in turn. */
   #chooseInput(id) {
     const input = this.inputs.find((i) => i.id === id);
     if (!input) {
       return undefined;
     }
-    const source = input.steps.length === 1 && SOURCE_KEYS.test(input.steps[0].key);
+    const source = isSource(input);
     const before = this.inputNow;
     if (source) {
       this.inputNow = id;
@@ -798,7 +846,7 @@ export class TvAccessory {
       // An action, not a source: once sent, the tile shows the source again, so the same action
       // can be chosen again (Apple Home sends nothing for a choice that is already shown).
       setTimeout(() => {
-        this.services.get('tv')?.updateCharacteristic(this.hap.Characteristic.ActiveIdentifier, before ?? this.inputs[0]?.id ?? 1);
+        this.services.get('tv')?.updateCharacteristic(this.hap.Characteristic.ActiveIdentifier, before ?? this.#firstSource());
       }, 1500).unref?.();
     }
     if (input.steps.length === 1) {

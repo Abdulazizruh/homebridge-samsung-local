@@ -2,6 +2,22 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 2.0.24
+
+TVs. Air conditioners, the washer and Matter are as they were.
+
+- **The volume slider on 2014 and 2015 models.** The slider sets the level through the TV's volume control (UPnP), which newer models keep at one place; 2014 and 2015 models keep it on another port, under a path of their own, so the slider did nothing on them. When the usual place does not answer, the TV is now asked where its volume control is (a search sent to that TV alone, then its description read), and the slider uses the place it names. It is asked at most every 10 minutes.
+- **The tile starts on a source.** Before an input was chosen, the tile showed the first input in the list, so with Smart Hub first it always seemed to be on Smart Hub. It now starts on the first source.
+- **A way through the Sources ribbon is a source.** An input that starts with SOURCE and ends with ENTER (written to reach a port the TV has no key for) now stays chosen on the tile, like an input of one source key; menus and Smart Hub stay actions that the tile goes back from.
+
+**بالعربية**
+
+التلفزيونات. ولم يتغير شيء في المكيفات ولا الغسالة ولا Matter.
+
+- **شريط الصوت في موديلات 2014 و2015.** الشريط يضبط المستوى عبر خدمة الصوت في التلفزيون (UPnP)، والموديلات الحديثة تضعها في مكان واحد، أما موديلات 2014 و2015 فتضعها على منفذ آخر وبمسار خاص بكل موديل، فلم يكن الشريط يعمل فيها. صار التلفزيون يُسأل عن مكان خدمة الصوت حين لا يرد المكان المعتاد (بحث يُرسل إلى ذلك التلفزيون وحده، ثم تُقرأ صفحة وصفه)، ويستخدم الشريط المكان الذي يذكره. ويُسأل مرة كل 10 دقائق على الأكثر.
+- **البطاقة تبدأ على مصدر.** قبل اختيار أي مدخل كانت البطاقة تُظهر أول مدخل في القائمة، فإن كان Smart Hub أولها بدت دائمًا عليه. صارت تبدأ على أول مصدر.
+- **الطريق عبر شريط المصادر مصدر.** المدخل الذي يبدأ بـSOURCE وينتهي بـENTER (يُكتب للوصول إلى منفذ ليس له زر) صار يبقى مختارًا في البطاقة كالمدخل الذي فيه زر مصدر واحد، والقوائم وSmart Hub تبقى إجراءات ترجع البطاقة بعدها.
+
 ## 2.0.23
 
 - **The first presses of an iPhone remote reach a TV just switched on.** A TV switched on with its own remote takes about half a minute to answer the plugin, and until then it is shown as off: presses from an iPhone remote opened in that time were not sent (27 of 35 in one log). While an iPhone remote is open on a TV shown as off, the TV is now asked every 2 seconds, for at most 90 seconds, so it is found on as soon as it answers.

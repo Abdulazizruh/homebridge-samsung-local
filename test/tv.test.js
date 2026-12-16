@@ -719,6 +719,77 @@ test('TV volume slider: shows the level the TV has, and sets it to a number', as
   await waitFor(() => slider.getCharacteristic(C.Brightness).value === 18);
 });
 
+test('TV volume slider on a 2014 or 2015 model: the TV is asked where its volume control answers, and the slider uses it', async (t) => {
+  const http = await import('node:http');
+  const dgram = await import('node:dgram');
+  const tv = await fakeTv();
+  let level = 9;
+  // Its description and volume control, at a model's own path on another port.
+  const upnp = http.createServer((req, res) => {
+    let body = '';
+    req.on('data', (c) => { body += c; });
+    req.on('end', () => {
+      if (req.method === 'GET' && req.url === '/smp_15_') {
+        res.end('<root><device><serviceList><service><serviceType>urn:schemas-upnp-org:service:ConnectionManager:1</serviceType><controlURL>/smp_20_</controlURL></service>'
+          + '<service><serviceType>urn:schemas-upnp-org:service:RenderingControl:1</serviceType><controlURL>/smp_17_</controlURL></service></serviceList></device></root>');
+        return;
+      }
+      if (req.method === 'POST' && req.url === '/smp_17_') {
+        const action = /<u:(\w+)/.exec(body)[1];
+        if (action === 'SetVolume') { level = Number(/<DesiredVolume>(\d+)</.exec(body)[1]); }
+        res.end(action === 'GetVolume' ? `<CurrentVolume>${level}</CurrentVolume>` : action === 'GetMute' ? '<CurrentMute>0</CurrentMute>' : '');
+        return;
+      }
+      res.statusCode = 404;
+      res.end();
+    });
+  });
+  await new Promise((r) => { upnp.listen(0, '127.0.0.1', r); });
+  // The TV answers a search for its volume control with where its description is.
+  const ssdp = dgram.createSocket('udp4');
+  ssdp.on('message', (msg, from) => {
+    if (/RenderingControl/.test(msg.toString())) {
+      ssdp.send(Buffer.from(`HTTP/1.1 200 OK\r\nLOCATION: http://127.0.0.1:${upnp.address().port}/smp_15_\r\nST: urn:schemas-upnp-org:service:RenderingControl:1\r\n\r\n`), from.port, from.address);
+    }
+  });
+  await new Promise((r) => { ssdp.bind(0, '127.0.0.1', r); });
+  const api = makeApi(tmpDir());
+  const platform = new SamsungLocalPlatform(quietLog,
+    { platform: PLATFORM_NAME, devices: [{ host: '127.0.0.1', id: 'tv-tv-test-1', type: 'tv', tvMode: 'switches', tvSwitches: [], tvVolumeSlider: true, name: 'Majlis TV' }] }, api,
+    { tv: { ports: { ...tv.ports, screenPort: 1 }, pollMs: 60, volumeOptions: { port: 1, ssdpPort: ssdp.address().port } }, appleRemote: { advertise: false }, createHelper: () => { throw new Error('no helper'); } });
+  await platform.start();
+  t.after(() => { platform.stop(); tv.close(); upnp.close(); ssdp.close(); });
+  const handler = platform.tvs[0];
+  const C = api.hap.Characteristic;
+  const slider = handler.services.get('volumeLevel');
+  await waitFor(() => slider.getCharacteristic(C.Brightness).value === 9, 6000);
+  await slider.getCharacteristic(C.Brightness).handleSetRequest(30);
+  assert.equal(level, 30);
+  assert.deepEqual(handler.renderer, { port: upnp.address().port, path: '/smp_17_' });
+});
+
+test('TV tile: it starts on the first source, not on an action such as Smart Hub; a way through the Sources ribbon is a source', async (t) => {
+  const tv = await fakeTv();
+  const { api, platform } = await bootTv(tv, 'tile', tmpDir(), { tvInputs: [
+    { name: 'Smart Hub', keys: 'CONTENTS' }, { name: 'Menu', keys: 'MENU' }, { name: 'HDMI 1', keys: 'SOURCE, wait 100, RIGHT, ENTER' }] });
+  t.after(() => { platform.stop(); tv.close(); });
+  const handler = platform.tvs[0];
+  const C = api.hap.Characteristic;
+  await waitFor(() => handler.on === true);
+  const active = handler.services.get('tv').getCharacteristic(C.ActiveIdentifier);
+  const [hub, , hdmi] = handler.inputs;
+  assert.equal(active.value, hdmi.id, 'the first source');
+  await active.handleSetRequest(hub.id);
+  active.updateValue(hub.id);
+  await waitFor(() => tv.keys.includes('KEY_CONTENTS'));
+  await waitFor(() => active.value === hdmi.id, 4000);
+  await active.handleSetRequest(hdmi.id);
+  active.updateValue(hdmi.id);
+  await waitFor(() => tv.keys.includes('KEY_ENTER'), 4000);
+  await new Promise((r) => { setTimeout(r, 1800); });
+  assert.equal(active.value, hdmi.id, 'a source stays chosen');
+});
+
 test('TV sequences: names kept unique, empty or keyless ones left out', async () => {
   const { sequencesOf } = await import('../src/homekit/tvAccessory.js');
   const list = sequencesOf({ tvSequences: [{ name: 'Quran', keys: 'HOME,RIGHT' }, { name: 'quran', keys: 'HOME' }, { name: '', keys: 'HOME' }, { name: 'Wait only', keys: 'wait 500' }, { name: 'الأخبار', keys: 'HOME' }] });

@@ -300,12 +300,12 @@ export class TizenRemote {
 const DMR_PATH = '/upnp/control/RenderingControl1';
 const DMR_SERVICE = 'urn:schemas-upnp-org:service:RenderingControl:1';
 
-export function dmrCall(host, action, args = {}, { port = 9197, timeoutMs = 2500, request = null } = {}) {
+export function dmrCall(host, action, args = {}, { port = 9197, path = DMR_PATH, timeoutMs = 2500, request = null } = {}) {
   const inner = Object.entries({ InstanceID: 0, ...args }).map(([k, v]) => `<${k}>${v}</${k}>`).join('');
   const body = `<?xml version="1.0" encoding="utf-8"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"><s:Body><u:${action} xmlns:u="${DMR_SERVICE}">${inner}</u:${action}></s:Body></s:Envelope>`;
   return new Promise((resolve, reject) => {
     const send = request ?? httpRequest;
-    send({ host, port, path: DMR_PATH, method: 'POST', timeoutMs,
+    send({ host, port, path, method: 'POST', timeoutMs,
       headers: { 'Content-Type': 'text/xml; charset="utf-8"', SOAPACTION: `"${DMR_SERVICE}#${action}"`, 'Content-Length': Buffer.byteLength(body) } }, body)
       .then(({ status, text }) => (status === 200 ? resolve(text) : reject(Object.assign(new Error(`the TV answered ${status}`), { code: 'refused' }))), reject);
   });
@@ -323,6 +323,55 @@ function httpRequest({ host, port, path, method, headers, timeoutMs }, body) {
     req.on('error', reject);
     req.end(body);
   }));
+}
+
+/**
+ * Where this TV's volume control (UPnP RenderingControl) answers, when it is not at the usual place:
+ * 2014 and 2015 models keep it on port 7676 under a path that differs from model to model. The TV
+ * is asked directly (a unicast SSDP search to it alone), then its description is read for the
+ * control address. Returns { port, path }, or null when it does not say.
+ */
+export async function findRenderer(host, { ssdpPort = 1900, timeoutMs = 2500 } = {}) {
+  const { default: dgram } = await import('node:dgram');
+  const location = await new Promise((resolve) => {
+    const sock = dgram.createSocket('udp4');
+    const done = (value) => { clearTimeout(timer); try { sock.close(); } catch { /* closed */ } resolve(value); };
+    const timer = setTimeout(() => done(null), timeoutMs);
+    sock.on('error', () => done(null));
+    sock.on('message', (msg) => {
+      const loc = /^location:\s*(\S+)/im.exec(msg.toString('utf8'))?.[1];
+      if (loc) {
+        done(loc);
+      }
+    });
+    const ask = ['M-SEARCH * HTTP/1.1', `HOST: ${host}:${ssdpPort}`, 'MAN: "ssdp:discover"', 'MX: 1',
+      'ST: urn:schemas-upnp-org:service:RenderingControl:1', '', ''].join('\r\n');
+    sock.send(Buffer.from(ask), ssdpPort, host, (err) => { if (err) { done(null); } });
+  });
+  if (!location) {
+    return null;
+  }
+  let url;
+  try {
+    url = new URL(location);
+  } catch {
+    return null;
+  }
+  if (url.hostname !== host) {
+    return null; // only the TV that was asked
+  }
+  try {
+    const { text } = await httpRequest({ host, port: Number(url.port) || 80, path: url.pathname + url.search, method: 'GET', headers: {}, timeoutMs });
+    const service = String(text).split(/<service>/i).find((block) => /RenderingControl/i.test(block));
+    const control = /<controlURL>\s*([^<\s]+)\s*<\/controlURL>/i.exec(service ?? '')?.[1];
+    if (!control) {
+      return null;
+    }
+    const at = new URL(control, url);
+    return { port: Number(at.port) || 80, path: at.pathname + at.search };
+  } catch {
+    return null;
+  }
 }
 
 /** The volume now (0–100) and whether it is muted, or null when the renderer does not answer. */
