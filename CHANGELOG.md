@@ -4,15 +4,17 @@ Versions follow [Semantic Versioning](https://semver.org/). Releases are publish
 
 ## 2.0.25
 
-Washers and dryers. Air conditioners, TVs and Matter are as they were.
+A second compartment in washers and dryers, and fewer writes to the memory card. What air conditioners, TVs and Matter show is as it was.
 
 - **A second compartment is shown.** Some washers have a small top drum (FlexWash) and some dryers a second one (FlexDry). It reports under `/device/1`, apart from the main drum, so it was not read: running it left the appliance idle in Apple Home. Both engines now ask a washer or dryer for `/device/1` once in each session; when it answers, its readings are read with the main drum's at every reading. It is shown as an accessory of its own, named after the appliance with "Top": the cycle tile with its time remaining and the sensors chosen for the appliance, read only, with no control and no energy readings. It follows the appliance in HomeKit and Matter and in the settings. An appliance that does not answer `/device/1` is not asked again in that session, and nothing changes for it.
+- **Fewer writes to the memory card, at the cause.** 2.0.23 let a reading the settings page shows reach the disk at most once a minute, yet one home still wrote about 280 files an hour, as before. The likely cause is inside the air conditioner's mode: two words there move on their own, a time counter while the unit is on (`DurationOn`) and the outdoor temperature, and they counted as a change the page shows, so the file of a unit that was on could be written every minute. These two, the room temperature in the list of temperatures and the filter hours now count with the readings saved every few minutes. The stability figures, which changed with each short pause, command and key press, are now written at most once a minute, and the last ones when the bridge stops. What reaches Apple Home and Matter is unchanged.
 
 **بالعربية**
 
-الغسالات والنشافات. ولم يتغير شيء في المكيفات والتلفزيونات وMatter.
+حجرة ثانية في الغسالات والنشافات، وكتابة أقل على كرت الذاكرة. وما تعرضه المكيفات والتلفزيونات وMatter لم يتغير.
 
 - **الحجرة الثانية تظهر.** بعض الغسالات فيها حوض علوي صغير (FlexWash)، وبعض النشافات فيها حوض ثانٍ (FlexDry). هذه الحجرة ترسل قراءاتها تحت `/device/1` منفصلة عن الحوض الرئيسي، فلم تكن تُقرأ: تشغيلها كان يُبقي الجهاز في تطبيق المنزل وكأنه متوقف. صار المحركان يسألان الغسالة أو النشافة عن `/device/1` مرة في كل جلسة، فإن ردّت قُرئت قراءاتها مع قراءات الحوض الرئيسي في كل مرة. وتظهر ملحقًا مستقلًا باسم الجهاز مع «Top»: بطاقة الدورة مع الوقت المتبقي والحساسات المختارة للجهاز، للقراءة فقط: لا يُرسل أوامر، ولا يعرض قراءات الطاقة. وتتبع الجهاز في HomeKit وMatter وفي الإعدادات. والجهاز الذي لا يرد على `/device/1` لا يُسأل مرة أخرى في تلك الجلسة، ولا يتغير فيه شيء.
+- **كتابة أقل على كرت الذاكرة، من أصل المشكلة.** في 2.0.23 صارت القراءة التي تعرضها صفحة الإعدادات تُكتب مرة في الدقيقة على الأكثر، ومع ذلك بقي أحد البيوت يكتب نحو 280 ملفًا في الساعة كما كان. السبب الأرجح داخل وضع المكيف: كلمتان فيه تتغيران وحدهما، عدّاد وقت ما دام المكيف يعمل (`DurationOn`) وحرارة الخارج، وكانتا تُحسبان تغييرًا تعرضه الصفحة، فقد يُكتب ملف المكيف الذي يعمل كل دقيقة. صار هذان، وحرارة الغرفة في قائمة الحرارات، وساعات الفلتر، تُحسب مع القراءات التي تُحفظ كل بضع دقائق. وأرقام الاستقرار التي كانت تتغير مع كل توقف قصير وكل أمر وكل ضغطة زر صارت تُكتب مرة في الدقيقة على الأكثر، وتُكتب آخرها عند إيقاف الجسر. وما يصل إلى تطبيق المنزل وMatter لم يتغير.
 
 ## 2.0.24
 

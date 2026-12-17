@@ -1533,6 +1533,49 @@ test('a reading is written at once only when what the page shows changes; drifti
   assert.notEqual(headline(r('On', 24, 300)), headline(r('Off', 24, 300)), 'on and off is shown at once');
 });
 
+test('readings: an air conditioner\'s minutes on, outdoor and room temperature and filter hours drift; mode and set temperature do not', async () => {
+  const { headline } = await import('../src/platform.js');
+  const base = fixture('ac_windfree').resources;
+  const change = (edit) => { const r = structuredClone(base); edit(r); return headline(r); };
+  const words = (r, from, to) => { r['/mode/vs/0'][`${V}options`] = r['/mode/vs/0'][`${V}options`].map((w) => (w === from ? to : w)); };
+  const same = headline(base);
+  // These moved every minute on a unit that is on, and wrote its file every minute.
+  assert.equal(change((r) => words(r, 'DurationOn_0', 'DurationOn_1')), same);
+  assert.equal(change((r) => words(r, 'OutdoorTemp_87', 'OutdoorTemp_88')), same);
+  assert.equal(change((r) => { r['/temperatures/vs/0'][`${V}items`][0][`${V}current`] = '27.5'; }), same);
+  assert.equal(change((r) => { r['/filter/airdustfilter/vs/0'][`${V}filterUsage`] = '42'; }), same);
+  // What the page shows still goes at once.
+  assert.notEqual(change((r) => { r['/temperatures/vs/0'][`${V}items`][0][`${V}desired`] = '24.0'; }), same);
+  assert.notEqual(change((r) => { r['/mode/vs/0'][`${V}modes`] = ['Cool']; }), same);
+  assert.notEqual(change((r) => words(r, 'Light_Off', 'Light_On')), same);
+});
+
+test('stability figures: written at most once a minute however often they change, and the last ones when the bridge stops', async (t) => {
+  const saved = SamsungLocalPlatform.stabilityGapMs;
+  SamsungLocalPlatform.stabilityGapMs = 400;
+  const write = fs.writeFileSync;
+  let writes = 0;
+  fs.writeFileSync = function counted(file, ...rest) {
+    if (String(file).includes('stability')) { writes += 1; }
+    return write.call(this, file, ...rest);
+  };
+  t.after(() => { SamsungLocalPlatform.stabilityGapMs = saved; fs.writeFileSync = write; });
+  const { platform } = await boot({ devices: [ac('10.0.0.5')], config: { devices: [{ host: '10.0.0.5', name: 'Majlis AC' }] } });
+  t.after(() => platform.stop());
+  await online(platform);
+  await new Promise((r) => setTimeout(r, 450));
+  const before = writes;
+  for (let i = 0; i < 20; i += 1) { platform.drops.pause('Majlis AC', 2000); }
+  await new Promise((r) => setTimeout(r, 600));
+  const burst = writes - before;
+  assert.ok(burst >= 1 && burst <= 2, `${burst} writes for 20 changes`);
+  await new Promise((r) => setTimeout(r, 500));
+  assert.equal(writes - before, burst, 'nothing more while nothing changed');
+  platform.drops.pause('Majlis AC', 2000);
+  await platform.stop();
+  assert.equal(writes - before, burst + 1, 'the last figures are written when the bridge stops');
+});
+
 // ------------------------------------------------- parts turned off, and the Home app's saved copy
 
 /** Short waits for refreshHome in these tests. */

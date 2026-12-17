@@ -33,11 +33,39 @@ const SNAPSHOT_CHANGED_GAP_MS = 60_000; // and once written, the next such chang
 const SNAPSHOT_DETAIL_MS = 300_000; // other changes (temperatures, energy, counters) at most this often
 const SNAPSHOT_SAME_MS = 600_000; // unchanged readings only refresh the file's time
 /** Parts of a reading that move on their own all the time and are not what the page shows first. */
-const DRIFTING = /^\/(energy|humidity|sensors|diagnosis|realtimenotiforclient|timezone|alarms|file|information|configuration|wirelessinfo|otninformation|rm|water\/consumption)\/|^\/temperature\/current\//;
+const DRIFTING = /^\/(energy|humidity|sensors|diagnosis|realtimenotiforclient|timezone|alarms|file|information|configuration|wirelessinfo|otninformation|rm|water\/consumption|filter)\/|^\/temperature\/current\//;
+/**
+ * Words inside an air conditioner's mode that move on their own: the outdoor temperature, and a time
+ * counter while the unit is on. Counted as shown, they could write a running unit's file every minute.
+ */
+const DRIFTING_WORDS = /^(OutdoorTemp|DurationOn)_/;
+const V = 'x.com.samsung.da.';
+
+/** One part of a reading without what drifts inside it: those words, and the room's temperature in a list of temperatures. */
+function steady(rep) {
+  if (!rep || typeof rep !== 'object' || Array.isArray(rep)) {
+    return rep;
+  }
+  const out = { ...rep };
+  if (Array.isArray(out[`${V}options`])) {
+    out[`${V}options`] = out[`${V}options`].filter((word) => typeof word !== 'string' || !DRIFTING_WORDS.test(word));
+  }
+  if (Array.isArray(out[`${V}items`])) {
+    out[`${V}items`] = out[`${V}items`].map((item) => {
+      if (!item || typeof item !== 'object') {
+        return item;
+      }
+      const { [`${V}current`]: _room, ...rest } = item;
+      return rest;
+    });
+  }
+  return out;
+}
 
 /** A reading without its drifting parts: when this changes, the snapshot is written at once. */
 export function headline(resources) {
-  return JSON.stringify(Object.fromEntries(Object.entries(resources ?? {}).filter(([path]) => !DRIFTING.test(path))));
+  return JSON.stringify(Object.fromEntries(Object.entries(resources ?? {})
+    .filter(([path]) => !DRIFTING.test(path)).map(([path, rep]) => [path, steady(rep)])));
 }
 
 /**
@@ -53,6 +81,8 @@ export class SamsungLocalPlatform {
   static refreshAfterMs = 15_000;
   /** A new request this soon after the last one is ignored. */
   static refreshQuietMs = 30_000;
+  /** The stability figures reach the disk at most this often. */
+  static stabilityGapMs = 60_000;
 
   /**
    * @param {import('homebridge').Logging} log
@@ -71,7 +101,8 @@ export class SamsungLocalPlatform {
     this.paths = pluginPaths(api.user.storagePath());
     this.drops = new DropLog({
       load: () => readJson(this.paths.stability),
-      save: (state) => { try { writeJson(this.paths.stability, state); } catch { /* figures are best effort */ } },
+      // Each short pause, command and key press changes the figures: written at most once a minute.
+      save: (state) => this.#saveStability(state),
     });
     this.stabilityNames = new Set();
     const stability = setInterval(() => {
@@ -884,6 +915,34 @@ export class SamsungLocalPlatform {
     this.snapshots.set(deviceId, slot);
   }
 
+  /** The stability figures on disk: at once when the last write is a minute old, else when it is. */
+  #saveStability(state) {
+    this.stabilityState = state;
+    if (this.stabilityTimer) {
+      return;
+    }
+    const wait = (this.stabilityWrittenAt ?? 0) + SamsungLocalPlatform.stabilityGapMs - Date.now();
+    if (wait <= 0) {
+      this.#flushStability();
+      return;
+    }
+    this.stabilityTimer = setTimeout(() => this.#flushStability(), wait);
+    this.stabilityTimer.unref?.();
+  }
+
+  #flushStability() {
+    clearTimeout(this.stabilityTimer);
+    this.stabilityTimer = null;
+    if (!this.stabilityState) {
+      return;
+    }
+    try {
+      writeJson(this.paths.stability, this.stabilityState);
+    } catch { /* figures are best effort */ }
+    this.stabilityState = null;
+    this.stabilityWrittenAt = Date.now();
+  }
+
   #flushSnapshot(deviceId) {
     const slot = this.snapshots?.get(deviceId);
     if (!slot?.timer) {
@@ -1328,6 +1387,7 @@ export class SamsungLocalPlatform {
     for (const deviceId of this.snapshots?.keys() ?? []) {
       this.#flushSnapshot(deviceId);
     }
+    this.#flushStability();
     const helper = this.helper;
     this.helper = null;
     if (helper) {
