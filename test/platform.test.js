@@ -455,6 +455,50 @@ test('washer: read-only tile with time remaining, and a sensor when the cycle en
   assert.equal(valve.getCharacteristic(C.RemainingDuration).value, 0);
 });
 
+test('washer with a second compartment (FlexWash): its own read-only accessory, following its own cycle; kept after a restart', async (t) => {
+  const W = fixture('washer_topload').identity.di;
+  const flex = structuredClone(fixture('washer_topload'));
+  flex.resources['/device/1/operational/state/vs/1'] = {
+    [`${V}state`]: 'Ready', [`${V}progress`]: 'None', [`${V}remainingTime`]: '00:30:00',
+    [`${V}supportedProgress`]: ['None', 'Wash', 'Rinse', 'Spin', 'Finish'],
+  };
+  const file = path.join(tmpDir(), 'washer_flex.json');
+  fs.writeFileSync(file, JSON.stringify(flex));
+  const storage = tmpDir();
+  const devices = [{ host: '10.0.0.9', fixture: file }];
+  const config = { devices: [{ host: '10.0.0.9', id: W, name: 'Washer', cycleStyle: 'valve', features: { ctlRun: true } }] };
+  const { api, platform } = await boot({ storage, devices, config });
+  await online(platform, W);
+  await waitFor(() => api.registered.length >= 2 && platform.devices.get(W).top);
+  const { handler, top } = platform.devices.get(W);
+  const C = platform.api.hap.Characteristic;
+  assert.equal(top.accessory.displayName, 'Washer Top');
+  assert.equal(top.accessory.context.groupOf, W);
+  assert.ok(api.registered.some((r) => r.accessory === top.accessory));
+  const valve = top.handler.services.get('cycle');
+  assert.equal(valve.getCharacteristic(C.ConfiguredName).value, 'Washer Top');
+  // Read only: the control the owner ticked for the washer is not on its top drum, nor are its energy readings.
+  assert.ok(handler.services.has('ctlRun'));
+  assert.ok(![...top.handler.services.keys()].some((k) => k.startsWith('ctl')));
+  assert.ok(!valve.testCharacteristic(top.handler.eve.Consumption));
+
+  // The top drum runs; the main drum stays idle.
+  await platform.helper.request('sim', { key: W, action: 'remote', path: ['device', '1', 'operational', 'state', 'vs', '1'],
+    body: { [`${V}state`]: 'Run', [`${V}progress`]: 'Spin', [`${V}remainingTime`]: '00:12:00' } });
+  await waitFor(() => valve.getCharacteristic(C.InUse).value === 1);
+  assert.equal(valve.getCharacteristic(C.RemainingDuration).value, 12 * 60);
+  assert.equal(handler.services.get('cycle').getCharacteristic(C.Active).value, 0);
+  await platform.stop();
+
+  // After a restart the same accessory is used again, not a second one.
+  const cached = [platform.devices.get(W).accessory, top.accessory];
+  const again = await boot({ storage, devices, config, cached });
+  t.after(() => again.platform.stop());
+  await online(again.platform, W);
+  await waitFor(() => again.platform.devices.get(W).top);
+  assert.equal(again.platform.devices.get(W).top.accessory, top.accessory);
+});
+
 test('washer finished notice: a model that says "Finish" is believed; a cancelled cycle and a restart give no notice', async (t) => {
   const W = fixture('washer_topload').identity.di;
   const storage = tmpDir();

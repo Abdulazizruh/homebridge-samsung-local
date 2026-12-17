@@ -1,13 +1,14 @@
 import { pruneSetup, trackSetup } from './homekit/tvSetup.js';
 import { DropLog } from './dropLog.js';
 import { AcAccessory, accessoryName } from './homekit/acAccessory.js';
-import { WasherAccessory } from './homekit/washerAccessory.js';
+import { WasherAccessory, partFeatures } from './homekit/washerAccessory.js';
 import { ApplianceAccessory } from './homekit/applianceAccessory.js';
 import { TvAccessory, sequencesOf, switchesOf } from './homekit/tvAccessory.js';
 import { pruneAppleRemote } from './appleRemote/bridge.js';
 import { keepPort } from './homekit/tvPort.js';
 import { describeDevice, familyOf, stableDeviceId } from './capabilities/index.js';
-import { DeviceLink } from './deviceLink.js';
+import { topResources } from './capabilities/washer.js';
+import { DeviceLink, PartLink } from './deviceLink.js';
 import { PROTOCOL as RAC, RacHelper } from './legacy/rac.js';
 import { rememberNames } from './names.js';
 import { shortId } from './redact.js';
@@ -186,6 +187,11 @@ export class SamsungLocalPlatform {
       const { added, removed } = washer
         ? device.handler.applyOptions({ features: next.features ?? {}, cycleStyle: next.cycleStyle })
         : device.handler.applyFeatures(next.features ?? {}, { tempStep: next.tempStep });
+      if (device.top) {
+        // The second compartment follows the appliance's tiles and sensors.
+        device.top.handler.applyOptions({ features: partFeatures(next.features ?? {}), cycleStyle: next.cycleStyle });
+        this.#homeKit([device.top.accessory], this.#via(device.entry) !== 'matter');
+      }
       const stepChanged = !washer && (next.tempStep === 0.5) !== (device.entry.tempStep === 0.5);
       device.entry.features = next.features;
       if (washer) {
@@ -1081,6 +1087,49 @@ export class SamsungLocalPlatform {
     };
   }
 
+  /**
+   * A washer's or dryer's second compartment (FlexWash, FlexDry): an accessory of its own beside the
+   * appliance, read only. Made when the appliance first reports one, and kept with the appliance.
+   */
+  #compartment(device, deviceId, name) {
+    const { entry, link, accessory: main } = device;
+    const uuid = this.api.hap.uuid.generate(`${UUID_NAMESPACE}${deviceId}:top`);
+    const topName = accessoryName(`${name} Top`);
+    const make = () => {
+      if (device.top || this.stopping) {
+        return;
+      }
+      let accessory = this.cached.get(uuid);
+      const resources = topResources(link.resources ?? main.context.resources);
+      if (!accessory && !resources) {
+        return;
+      }
+      if (accessory) {
+        this.#rename(accessory, topName);
+      } else {
+        accessory = new this.api.platformAccessory(topName, uuid, this.api.hap.Categories.OTHER);
+        accessory.context.resources = resources;
+        this.cached.set(uuid, accessory);
+        this.log.info(`[${name}] reports a second compartment; it is shown as "${topName}", read only.`);
+      }
+      accessory.context.groupOf = deviceId;
+      accessory.context.deviceId = deviceId;
+      accessory.context.family = 'laundry';
+      const handler = new WasherAccessory({
+        api: this.api, log: this.log, accessory, link: new PartLink(link, topResources), displayName: topName,
+        features: partFeatures(entry.features), cycleStyle: entry.cycleStyle, switchShape: entry.switchShape, part: true,
+      });
+      device.top = { accessory, handler };
+      link.off('update', make);
+      this.#homeKit([accessory], this.#via(entry) !== 'matter');
+      this.#showMatter(deviceId);
+    };
+    make();
+    if (!device.top) {
+      link.on('update', make);
+    }
+  }
+
   /** Create (or reuse) the accessory and link for one appliance. */
   #attach(entry, deviceId, probe) {
     const uuid = this.api.hap.uuid.generate(UUID_NAMESPACE + deviceId);
@@ -1219,6 +1268,9 @@ export class SamsungLocalPlatform {
     if (via === 'matter') {
       // Groups of switches built with it follow it out of HomeKit.
       this.#homeKit(this.#accessoriesOf(deviceId), false);
+    }
+    if (laundry) {
+      this.#compartment(device, deviceId, name);
     }
     if (this.matterSide) {
       this.#showMatter(deviceId);

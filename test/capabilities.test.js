@@ -259,3 +259,24 @@ test('washer model: tolerant state words, idle placeholders ignored', async () =
   assert.equal(parseDuration('01:07:00'), 4020);
   assert.equal(parseDuration('soon'), null);
 });
+
+test('second compartment (FlexWash, FlexDry): read under the main drum\'s names, kept out of the unused list', async () => {
+  const { topResources } = await import('../src/capabilities/washer.js');
+  const V = 'x.com.samsung.da.';
+  const fx = fixture('washer_topload');
+  const top = { [`${V}state`]: 'Run', [`${V}progress`]: 'Spin', [`${V}remainingTime`]: '00:12:00' };
+  const resources = { ...fx.resources, '/device/1/operational/state/vs/1': top, '/device/1/kidslock/vs/1': { [`${V}lockState`]: 'Unlocked' } };
+  const part = topResources(resources);
+  assert.deepEqual(part['/operational/state/vs/0'], top);
+  assert.ok('/kidslock/vs/0' in part);
+  assert.ok(!Object.keys(part).some((h) => h.startsWith('/device/')));
+  // The main drum's own readings are not part of it.
+  assert.equal(Object.keys(part).length, 2);
+  // Without a cycle state there is nothing to show.
+  assert.equal(topResources({ ...fx.resources, '/device/1/information/vs/1': {} }), null);
+  assert.equal(topResources(fx.resources), null);
+  const described = describeDevice(fx.identity, resources);
+  assert.equal(described.top, true);
+  assert.ok(!described.unknownResources.some((h) => h.startsWith('/device/1')));
+  assert.equal(describeDevice(fx.identity, fx.resources).top, false);
+});

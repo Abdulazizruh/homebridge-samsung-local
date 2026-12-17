@@ -343,6 +343,56 @@ class FollowAddress(unittest.TestCase):
         self.assertEqual(asked, [])
 
 
+
+class SecondCompartment(unittest.TestCase):
+    """A washer's FlexWash or a dryer's FlexDry drum answers under /device/1."""
+
+    TOP = {"x.com.samsung.da.state": "Run", "x.com.samsung.da.progress": "Drying"}
+
+    def link(self, types, main, top):
+        link = bridge.Link.__new__(bridge.Link)
+        link._batch_query, link._top, link._last_top, link._types = None, None, None, types
+        asked = []
+
+        def get(path, query=(), timeout=None):
+            asked.append("/".join(path))
+            if path == ["device", "0"]:
+                return (0x45, [{"rt": ["oic.wk.col"]}] + [{"href": h, "rep": r} for h, r in main.items()])
+            if path == ["device", "1"]:
+                if isinstance(top, Exception):
+                    raise top
+                return (0x45, [{"rt": ["oic.wk.col"]}] + [{"href": h, "rep": r} for h, r in top.items()]) if top else (0x84, None)
+            return (0x84, None)
+
+        link.get = get
+        return link, asked
+
+    def test_read_under_its_own_prefix(self):
+        link, _ = self.link(["oic.d.washer"], {"/operational/state/vs/0": {}}, {"/operational/state/vs/1": self.TOP})
+        resources, _ = link.read_resources()
+        self.assertEqual(resources["/device/1/operational/state/vs/1"], self.TOP)
+        self.assertIn("/operational/state/vs/0", resources)
+
+    def test_asked_once_when_there_is_none(self):
+        link, asked = self.link(["oic.d.washer"], {"/operational/state/vs/0": {}}, None)
+        link.read_resources()
+        resources, _ = link.read_resources()
+        self.assertEqual(asked.count("device/1"), 1)
+        self.assertFalse(any(h.startswith("/device/1") for h in resources))
+
+    def test_other_appliances_are_never_asked(self):
+        link, asked = self.link(["oic.d.airconditioner"], {"/power/vs/0": {}}, {"/operational/state/vs/1": self.TOP})
+        link.read_resources()
+        self.assertNotIn("device/1", asked)
+
+    def test_one_silent_answer_keeps_the_last_readings(self):
+        link, _ = self.link(["oic.d.dryer"], {"/operational/state/vs/0": {}}, {"/operational/state/vs/1": self.TOP})
+        link.read_resources()
+        silent, _ = self.link(["oic.d.dryer"], {"/operational/state/vs/0": {}}, TimeoutError("timed out"))
+        link.get = silent.get
+        resources, _ = link.read_resources()
+        self.assertEqual(resources["/device/1/operational/state/vs/1"], self.TOP)
+
 if __name__ == "__main__":
     unittest.main()
 

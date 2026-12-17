@@ -36,7 +36,7 @@ Local, cloud-free control of Samsung appliances from Apple Home: air conditioner
 
 [العربية](README.ar.md)
 
-> **Status: 2.0.24.** Running daily in one home on five air conditioners from two model families (`ARTIK051_PRAC_20K` and `TP1X_DA-AC-RAC-01001`), one washer (`WA80F16B9CYL`) and four TVs (`UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D`), with Homebridge in Docker on a Raspberry Pi. The plugin shows the features your own appliance reports, so the result depends on the target appliance. See [What has been tested](#what-has-been-tested).
+> **Status: 2.0.25.** Running daily in one home on five air conditioners from two model families (`ARTIK051_PRAC_20K` and `TP1X_DA-AC-RAC-01001`), one washer (`WA80F16B9CYL`) and four TVs (`UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D`), with Homebridge in Docker on a Raspberry Pi. The plugin shows the features your own appliance reports, so the result depends on the target appliance. See [What has been tested](#what-has-been-tested).
 > Unofficial project. Not affiliated with, endorsed by or supported by Samsung.
 
 ## What it does
@@ -62,6 +62,7 @@ Local, cloud-free control of Samsung appliances from Apple Home: air conditioner
 | Washers | **Tested on one washer**, control included | A tile that shows the cycle running and the time remaining, a sensor that turns on when the cycle ends (for notifications), power and energy in Eve. Trial, on by default: a sensor for each stage (washing, rinsing, spinning) and a drum clean sensor. Optional: progress, child lock status, fault alert, and an unload reminder every half hour while the washing stays inside. The cycle is started at the appliance; nothing is sent to it unless you tick a [control](#washer-control), which is off by default and was tried on one top loader |
 | Samsung TVs (Tizen, 2016 and later) | **Tested on four TVs** | Paired once from the settings page while you stand in front of the TV (choose "Allow" on its screen). Appears either as a TV tile with the Control Centre remote, or as switches inside the bridge: power, mute, volume |
 | Dryers, dishwashers | **Same follow-up, not yet tried on a real one** | Built on the same readings as the washer |
+| Second compartment (FlexWash, FlexDry) | **New in 2.0.25, not yet tried on a real one** | An accessory of its own named after the appliance with "Top": its cycle tile and sensors, read only. It appears only on an appliance that reports one |
 | Air purifiers, dehumidifiers | **Trial, not yet tried on a real one** | Air quality and humidity as sensors; the filter in the Eve app. Power, fan speed, automatic mode and a dehumidifier's target humidity as trial controls |
 | Refrigerators | **Trial, not yet tried on a real one** | The temperature of each zone and a contact sensor per door. Setting each zone's temperature, Power Cool and Power Freeze as trial controls |
 | Robot vacuums | **Trial, not yet tried on a real one** | Battery; the filters in the Eve app. One trial switch: on starts a run, off sends the robot back to its station |

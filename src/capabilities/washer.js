@@ -16,6 +16,31 @@ export const LAUNDRY_CONSUMED = new Set([
   '/operational/state/vs/0', '/operational/state/0', '/energy/consumption/vs/0', '/information/vs/0',
   '/kidslock/vs/0', '/kidslock/0', '/alarms/vs/0', '/water/consumption/vs/0', '/course/vs/0', '/st/washercourse/vs/0', '/power/vs/0', '/power/0',
 ]);
+/**
+ * A second compartment (a washer's FlexWash drum, a dryer's FlexDry drum) answers under /device/1,
+ * with the same kinds of resources as the main drum, named "/.../1" where the main drum's end in "/0".
+ * Both engines keep those readings under this prefix.
+ */
+export const TOP_PREFIX = '/device/1';
+
+/** Whether a resource is one of the second compartment's. */
+export const isTopResource = (href) => href.startsWith(`${TOP_PREFIX}/`);
+
+/**
+ * The second compartment's readings under the names the main drum's use, so the same reading applies
+ * ("/device/1/operational/state/vs/1" is read as "/operational/state/vs/0"). Null when there is none,
+ * or when what it reports shows no cycle.
+ */
+export function topResources(resources) {
+  const out = {};
+  for (const [href, rep] of Object.entries(resources ?? {})) {
+    if (isTopResource(href)) {
+      out[href.slice(TOP_PREFIX.length).replace(/\/1$/, '/0')] = rep;
+    }
+  }
+  return Object.keys(out).length && buildWasherModel(out).supports.cycle ? out : null;
+}
+
 /** The stages a washer names, each shown as its own sensor. */
 export const WASHER_STAGES = ['wash', 'rinse', 'spin'];
 /**

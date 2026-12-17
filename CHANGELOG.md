@@ -2,6 +2,18 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 2.0.25
+
+Washers and dryers. Air conditioners, TVs and Matter are as they were.
+
+- **A second compartment is shown.** Some washers have a small top drum (FlexWash) and some dryers a second one (FlexDry). It reports under `/device/1`, apart from the main drum, so it was not read: running it left the appliance idle in Apple Home. Both engines now ask a washer or dryer for `/device/1` once in each session; when it answers, its readings are read with the main drum's at every reading. It is shown as an accessory of its own, named after the appliance with "Top": the cycle tile with its time remaining and the sensors chosen for the appliance, read only, with no control and no energy readings. It follows the appliance in HomeKit and Matter and in the settings. An appliance that does not answer `/device/1` is not asked again in that session, and nothing changes for it.
+
+**بالعربية**
+
+الغسالات والنشافات. ولم يتغير شيء في المكيفات والتلفزيونات وMatter.
+
+- **الحجرة الثانية تظهر.** بعض الغسالات فيها حوض علوي صغير (FlexWash)، وبعض النشافات فيها حوض ثانٍ (FlexDry). هذه الحجرة ترسل قراءاتها تحت `/device/1` منفصلة عن الحوض الرئيسي، فلم تكن تُقرأ: تشغيلها كان يُبقي الجهاز في تطبيق المنزل وكأنه متوقف. صار المحركان يسألان الغسالة أو النشافة عن `/device/1` مرة في كل جلسة، فإن ردّت قُرئت قراءاتها مع قراءات الحوض الرئيسي في كل مرة. وتظهر ملحقًا مستقلًا باسم الجهاز مع «Top»: بطاقة الدورة مع الوقت المتبقي والحساسات المختارة للجهاز، للقراءة فقط: لا يُرسل أوامر، ولا يعرض قراءات الطاقة. وتتبع الجهاز في HomeKit وMatter وفي الإعدادات. والجهاز الذي لا يرد على `/device/1` لا يُسأل مرة أخرى في تلك الجلسة، ولا يتغير فيه شيء.
+
 ## 2.0.24
 
 TVs. Air conditioners, the washer and Matter are as they were.

@@ -1,7 +1,7 @@
 import { buildAcModel, looksLikeAc, HREF } from './ac.js';
 import { applianceFeatureRows, buildApplianceModel, isApplianceResource } from './appliance.js';
 import { redact } from '../redact.js';
-import { buildWasherModel, LAUNDRY_CONSUMED, LAUNDRY_KINDS, washerFeatureRows } from './washer.js';
+import { buildWasherModel, isTopResource, LAUNDRY_CONSUMED, LAUNDRY_KINDS, topResources, washerFeatureRows } from './washer.js';
 
 /** Support levels shown to the user. Nothing is called "confirmed" until it
  * has been exercised on real hardware by the project. */
@@ -105,7 +105,9 @@ export function describeDevice(identity, resources) {
     base.support = SUPPORT.experimental;
     base.family = 'laundry';
     base.features = washerFeatureRows(buildWasherModel(resources));
-    base.unknownResources = hrefs.filter((h) => !LAUNDRY_CONSUMED.has(h) && !IGNORED.has(h));
+    base.unknownResources = hrefs.filter((h) => !LAUNDRY_CONSUMED.has(h) && !IGNORED.has(h) && !isTopResource(h));
+    // A second compartment (FlexWash, FlexDry): shown as an accessory of its own, read only.
+    base.top = topResources(resources) !== null;
     return base;
   }
   if (kind === 'tv') {

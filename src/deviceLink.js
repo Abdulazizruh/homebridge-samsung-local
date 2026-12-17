@@ -466,3 +466,39 @@ export function failureText(error) {
   const why = typeof error.why === 'string' && error.why ? `; the appliance said: ${error.why.replace(/[^\w ,-]/g, ' ').slice(0, 120)}` : '';
   return ` (${error.message}${where ? `; stopped at: ${where}${after}` : ''}${why})`;
 }
+
+/**
+ * One part of an appliance seen through the appliance's own link: its readings are the part of the
+ * appliance's that `view` picks out, and it is reachable when the appliance is. Nothing is written
+ * through it (a washer's second compartment is shown read only).
+ */
+export class PartLink extends EventEmitter {
+  constructor(link, view) {
+    super();
+    this.link = link;
+    this.view = view;
+    link.on('update', (resources) => {
+      const part = view(resources);
+      if (part) {
+        this.emit('update', part);
+      }
+    });
+    link.on('availability', (online, error) => this.emit('availability', online, error));
+  }
+
+  get online() {
+    return this.link.online;
+  }
+
+  get resources() {
+    return this.view(this.link.resources);
+  }
+
+  get awayMs() {
+    return this.link.awayMs;
+  }
+
+  async send() {
+    throw new CommandError('read_only', 'This part of the appliance is shown read only.');
+  }
+}

@@ -69,6 +69,11 @@ class SimAppliance {
         }
         if (href === "/device/0")
             return (0, cbor_1.encodeCbor)(this.state.device0);
+        if (href === "/device/1") {
+            // A second compartment (FlexWash, FlexDry) answers here; an appliance without one, 4.04.
+            this.device1Reads = (this.device1Reads ?? 0) + 1;
+            return this.state.device1 ? (0, cbor_1.encodeCbor)(this.state.device1) : undefined;
+        }
         const rep = this.state.resources[href];
         if (rep)
             return (0, cbor_1.encodeCbor)(rep);

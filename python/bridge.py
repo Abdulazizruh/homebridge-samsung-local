@@ -25,6 +25,7 @@ import json
 import logging
 import os
 import random
+import re
 import socket
 import sys
 import threading
@@ -306,6 +307,20 @@ def code_str(code):
     return f"{code >> 5}.{code & 0x1F:02d}"
 
 
+# Readings of an appliance's second compartment (a washer's FlexWash drum, a dryer's FlexDry
+# drum) answer under /device/1, with the same kinds of resources as /device/0. They are kept
+# under this prefix, so they never mix with the main drum's.
+TOP_PREFIX = "/device/1"
+TOP_TIMEOUT_S = 4.0
+
+
+def may_have_top(types, resources):
+    """Laundry appliances only: the others are never asked."""
+    if any(re.search(r"washer|dryer", t, re.I) and not re.search(r"dishwasher", t, re.I) for t in types):
+        return True
+    return bool(resources.get("/washer/vs/0") or resources.get("/dryer/vs/0"))
+
+
 def parse_batch(body):
     """{href: rep} out of a /device/0 batch (same rule as LocalThings)."""
     out = {}
@@ -345,6 +360,9 @@ class Link:
             kwargs["on_notification"] = on_notification
         self._session = DtlsCoapSession(host, port, **kwargs)
         self._batch_query = None
+        self._top = None  # the second compartment: None until asked, False when there is none
+        self._last_top = None
+        self._types = []
 
     def connect(self):
         self._session.connect(timeout=CONNECT_TIMEOUT_S)
@@ -393,6 +411,7 @@ class Link:
             ident[name] = body if isinstance(body, dict) else {}
         d, p = ident["d"], ident["p"]
         types = d.get("rt") if isinstance(d.get("rt"), list) else []
+        self._types = [t for t in types if isinstance(t, str)]
         return {
             "di": d.get("di") if isinstance(d.get("di"), str) else None,
             "pi": p.get("pi") if isinstance(p.get("pi"), str) else None,
@@ -403,7 +422,33 @@ class Link:
         }
 
     def read_resources(self):
-        """All resources as {href: rep}. Batch read, per-href as fallback."""
+        """All resources as {href: rep}, with a second compartment's under TOP_PREFIX."""
+        resources, mode = self._read_main()
+        if self._top is not False and may_have_top(self._types, resources):
+            resources.update(self._read_top())
+        return resources, mode
+
+    def _read_top(self):
+        """The second compartment, in one batch read. Asked once in each session: an appliance
+        without one answers 4.04 (or nothing), and is not asked again in that session."""
+        try:
+            code, body = self.get(["device", "1"], query=self._batch_query if self._batch_query is not None else ("if=oic.if.b",),
+                                  timeout=TOP_TIMEOUT_S)
+        except Exception:  # noqa: BLE001
+            # A compartment already read keeps its last readings through one silent answer.
+            if self._top is not True:
+                self._top = False
+            return self._last_top or {}
+        if code != 0x45 or not isinstance(body, list):
+            self._top = False
+            return {}
+        self._top = True
+        out = {f"{TOP_PREFIX}{href}": rep for href, rep in parse_batch(body).items()}
+        self._last_top = out
+        return out
+
+    def _read_main(self):
+        """The main drum's resources. Batch read, per-href as fallback."""
         if self._batch_query is None:
             code, body = self.get(["device", "0"])
             if code == 0x45 and isinstance(body, dict) and isinstance(body.get("links"), list):

@@ -32,6 +32,17 @@ export const WASHER_FEATURES = {
 };
 
 /**
+ * What a part of an appliance (its second compartment) shows: the owner's choice of tiles and
+ * sensors, read only. No control, and no energy readings: the appliance's own accessory has those.
+ */
+export function partFeatures(features = {}) {
+  return {
+    ...WASHER_FEATURES, ...features, energyEve: false, smartControlSensor: false,
+    ...Object.fromEntries(WASHER_CONTROLS.map((id) => [id, false])),
+  };
+}
+
+/**
  * A washer, dryer or dishwasher as a read-only HomeKit accessory:
  *  - a Valve tile that shows the cycle running and the time remaining
  *  - an occupancy sensor that turns on when a cycle ends (for notifications)
@@ -56,7 +67,7 @@ export class WasherAccessory {
   static unloadEveryMs = 30 * 60 * 1000;
   static unloadHoldMs = 5 * 60 * 1000;
 
-  constructor({ api, log, accessory, link, displayName, features = {}, cycleStyle = 'valve', switchShape = 'rect', finishedHoldMs = FINISHED_HOLD_MS, groups = null }) {
+  constructor({ api, log, accessory, link, displayName, features = {}, cycleStyle = 'valve', switchShape = 'rect', finishedHoldMs = FINISHED_HOLD_MS, groups = null, part = false }) {
     // 'valve':  a valve tile with the countdown; a tap is undone at once
     // 'sensor': a running sensor; never accepts a tap, has no countdown
     // (A valve without write permission was tried: the Home app still sends the
@@ -72,6 +83,8 @@ export class WasherAccessory {
     this.accessory = accessory;
     // Gives each choice (spin, rinse, ...) an accessory of its own, so Apple Home shows it as one group.
     this.groups = groups;
+    // A part of an appliance (its second compartment): reachable when the appliance is, which its own lines say.
+    this.part = part;
     this.link = link;
     this.displayName = displayName;
     this.context = accessory.context;
@@ -806,11 +819,15 @@ export class WasherAccessory {
   #onAvailability(online, error) {
     if (online) {
       const away = awayText(this.link?.awayMs);
-      this.log.info(away ? `[${this.displayName}] answers again after ${away}.` : `[${this.displayName}] connected.`);
+      if (!this.part) {
+        this.log.info(away ? `[${this.displayName}] answers again after ${away}.` : `[${this.displayName}] connected.`);
+      }
       this.#push();
       return;
     }
-    if (error?.stalled) {
+    if (this.part) {
+      // Said once, by the appliance it belongs to.
+    } else if (error?.stalled) {
       this.log.info(`[${this.displayName}] stopped answering; Apple Home shows it as not responding until it answers again.`);
     } else if (error?.code === 'helper_down') { // every appliance at once: the platform says it in one line
       this.log.debug?.(`[${this.displayName}] not reachable${failureText(error)}.`);

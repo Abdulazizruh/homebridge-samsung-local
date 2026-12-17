@@ -15,11 +15,11 @@ const { decodeCbor } = require('../engine/vendor/ocf/cbor.js');
 const V = 'x.com.samsung.da.';
 
 /** A simulated appliance speaking real DTLS and CoAP, fed from a capture. */
-async function appliance(name) {
+async function appliance(name, { device1 = null } = {}) {
   const fx = fixture(name);
   const resources = { ...structuredClone(fx.resources), '/oic/d': { di: fx.identity.di, rt: fx.identity.types, n: 'sim' } };
   const device0 = [{ rt: ['oic.wk.col'] }, ...Object.entries(fx.resources).map(([href, rep]) => ({ href, rep }))];
-  const sim = new SimAppliance({ resources, device0 });
+  const sim = new SimAppliance({ resources, device0, device1 });
   const { certPem, keyPem } = await mintEcdsaServerCertificate();
   await sim.start(certPem, keyPem);
   return { sim, di: fx.identity.di, resources };
@@ -76,6 +76,34 @@ test('JavaScript engine: session events, a write that reaches the appliance, and
   const fs = await import('node:fs');
   assert.ok(fs.readFileSync(path.join(credDir, 'client.pem'), 'utf8').includes('BEGIN CERTIFICATE'));
   assert.equal(fs.statSync(path.join(credDir, 'client.key')).mode & 0o077, 0);
+});
+
+const TOP_STATE = { [`${V}state`]: 'Run', [`${V}progress`]: 'Drying', [`${V}remainingTime`]: '00:25:00', [`${V}supportedProgress`]: ['None', 'Drying', 'Cooling', 'Finish'] };
+
+test('JavaScript engine: a second compartment (/device/1) is read with the washer, under its own prefix', async (t) => {
+  const device1 = [{ rt: ['oic.wk.col'] }, { href: '/operational/state/vs/1', rep: TOP_STATE }];
+  const { sim } = await appliance('washer_topload', { device1 });
+  const { helper } = engine();
+  t.after(async () => { await helper.stop(); await sim.close(); });
+  await helper.start();
+  const result = await helper.request('probe', { host: '127.0.0.1', port: sim.port }, 30_000);
+  assert.deepEqual(result.resources['/device/1/operational/state/vs/1'], TOP_STATE);
+  // The main drum's own reading is unchanged.
+  assert.equal(result.resources['/operational/state/vs/0'][`${V}state`], fixture('washer_topload').resources['/operational/state/vs/0'][`${V}state`]);
+});
+
+test('JavaScript engine: a washer without a second compartment is asked once in a session; an air conditioner never', async (t) => {
+  const { sim: washer, di } = await appliance('washer_topload');
+  const { sim: ac } = await appliance('ac_windfree');
+  const { helper, events } = engine();
+  t.after(async () => { await helper.stop(); await washer.close(); await ac.close(); });
+  await helper.start();
+  await helper.request('open', { key: di, host: '127.0.0.1', port: washer.port, expectedDi: di, pollInterval: 1, push: false });
+  await waitFor(() => events.filter((e) => e.ev === 'state' && e.key === di).length >= 3, 30_000);
+  assert.equal(washer.device1Reads, 1);
+  assert.ok(!Object.keys(events.findLast((e) => e.ev === 'state').resources).some((h) => h.startsWith('/device/1')));
+  await helper.request('probe', { host: '127.0.0.1', port: ac.port }, 30_000);
+  assert.equal(ac.device1Reads ?? 0, 0);
 });
 
 test('JavaScript engine: a different appliance at a known address is refused', async (t) => {

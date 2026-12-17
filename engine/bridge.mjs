@@ -209,6 +209,17 @@ async function sweep(hints, waitMs = 2000, skip = []) {
 
 // ------------------------------------------------------------------------ link
 
+/**
+ * Readings of an appliance's second compartment (a washer's FlexWash drum, a dryer's FlexDry
+ * drum) answer under /device/1, with the same kinds of resources as /device/0. They are kept
+ * under this prefix, so they never mix with the main drum's.
+ */
+const TOP_PREFIX = '/device/1';
+const TOP_TIMEOUT_MS = 4000;
+/** Laundry appliances only: the others are never asked. */
+const mayHaveTop = (types, resources) => types.some((t) => /washer|dryer/i.test(t) && !/dishwasher/i.test(t))
+  || Boolean(resources['/washer/vs/0'] || resources['/dryer/vs/0']);
+
 function parseBatch(body) {
   const out = {};
   for (const entry of Array.isArray(body) ? body : []) {
@@ -238,6 +249,8 @@ class Link {
     this.port = port;
     this.onNotification = onNotification;
     this.batchQuery = null;
+    this.top = undefined; // the second compartment: undefined until asked, false when there is none
+    this.types = [];
     this.dead = null;
     this.transport = new DtlsClientTransport({
       host, port, cert: cred.cert, key: cred.key, connectTimeoutMs: connectMs, localPort: localSourcePort(host),
@@ -326,6 +339,7 @@ class Link {
       ident[name] = res.body && typeof res.body === 'object' && !Array.isArray(res.body) ? res.body : {};
     }
     const { d, p } = ident;
+    this.types = (Array.isArray(d.rt) ? d.rt : []).filter((t) => typeof t === 'string');
     return {
       di: typeof d.di === 'string' ? d.di : null,
       pi: typeof p.pi === 'string' ? p.pi : null,
@@ -336,8 +350,43 @@ class Link {
     };
   }
 
-  /** All resources as {href: rep}: one batch read, per-resource as fallback. */
+  /** All resources as {href: rep}, with a second compartment's under TOP_PREFIX. */
   async readResources() {
+    const read = await this.#readMain();
+    if (this.top !== false && mayHaveTop(this.types, read.resources)) {
+      Object.assign(read.resources, await this.#readTop());
+    }
+    return read;
+  }
+
+  /**
+   * The second compartment, in one batch read. Asked once in each session: an appliance
+   * without one answers 4.04 (or nothing), and is not asked again in that session.
+   */
+  async #readTop() {
+    let res;
+    try {
+      res = await this.get(['device', '1'], this.batchQuery ?? ['if=oic.if.b'], TOP_TIMEOUT_MS);
+    } catch {
+      // A compartment already read keeps its last readings through one silent answer.
+      if (this.top !== true) { this.top = false; }
+      return this.lastTop ?? {};
+    }
+    if (res.code !== 0x45 || !Array.isArray(res.body)) {
+      this.top = false;
+      return {};
+    }
+    this.top = true;
+    const out = {};
+    for (const [href, rep] of Object.entries(parseBatch(res.body))) {
+      out[`${TOP_PREFIX}${href}`] = rep;
+    }
+    this.lastTop = out;
+    return out;
+  }
+
+  /** The main drum's resources: one batch read, per-resource as fallback. */
+  async #readMain() {
     let res;
     if (this.batchQuery === null) {
       res = await this.get(['device', '0']);
