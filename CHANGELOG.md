@@ -2,6 +2,18 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 2.0.26
+
+Washers. Air conditioners, TVs and Matter are as they were.
+
+- **The course group stays in its room.** A washer sometimes sends a reading without its course list; it then offers only "the next course". That reading took the course group (the accessory with one switch per course) out of Apple Home, and when the list came back the group returned as a new accessory in the default room, every time. The courses the washer has listed are now kept until the course control is unticked, so the group stays where it was put, in HomeKit and over Matter. While a reading lists no courses, a course pressed is not sent, because the form offered then would step to another course than the one pressed.
+
+**بالعربية**
+
+الغسالات. ولم يتغير شيء في المكيفات والتلفزيونات وMatter.
+
+- **مجموعة البرامج تبقى في غرفتها.** ترسل الغسالة أحيانًا قراءة بلا قائمة برامجها، فتعرض حينها «البرنامج التالي» فقط. كانت تلك القراءة تُخرج مجموعة البرامج (الملحق الذي فيه مفتاح لكل برنامج) من تطبيق المنزل، وحين تعود القائمة ترجع المجموعة ملحقًا جديدًا في الغرفة الافتراضية، في كل مرة. صارت البرامج التي أعلنتها الغسالة تبقى حتى يُلغى اختيار التحكم بالبرنامج، فتبقى المجموعة حيث وُضعت، في HomeKit وعبر Matter. وما دامت القراءة بلا قائمة برامج، لا يُرسل البرنامج المضغوط، لأن الطريقة المتاحة حينها تنتقل إلى برنامج غير الذي ضُغط.
+
 ## 2.0.25
 
 A second compartment in washers and dryers, and fewer writes to the memory card. What air conditioners, TVs and Matter show is as it was.

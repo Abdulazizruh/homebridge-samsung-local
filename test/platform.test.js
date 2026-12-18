@@ -662,6 +662,44 @@ test('washer extras: progress, child lock and alert appear only when asked for, 
   await waitFor(() => progress.value === 68 && lock.value === C.LockCurrentState.SECURED && alert.value === 1);
 });
 
+test('washer course group: a reading without the course list keeps the group where it is (it came back in the default room), and sends nothing', async (t) => {
+  const { WasherAccessory } = await import('../src/homekit/washerAccessory.js');
+  WasherAccessory.controlWaitMs = 200;
+  const W = fixture('washer_topload').identity.di;
+  const listed = fixture('washer_topload').resources['/course/vs/0'][`${V}supportedOptions`];
+  const { api, platform } = await boot({ devices: [{ host: '10.0.0.9', fixture: fixturePath('washer_topload') }],
+    config: { devices: [{ host: '10.0.0.9', name: 'Washer', features: { ctlCourse: true } }] } });
+  t.after(() => platform.stop());
+  await online(platform, W);
+  const { handler, link } = platform.devices.get(W);
+  const C = platform.api.hap.Characteristic;
+  const group = () => api.registered.map((r) => r.accessory).find((x) => x.displayName === 'Washer Course');
+  await waitFor(() => group() && handler.services.has('ctlCourse:08'));
+  const before = group();
+  const writes = async () => (await platform.helper.request('sim', { key: W, action: 'writes' })).writes;
+
+  // The washer sends a reading without its course list: it offers only "the next course" then.
+  await platform.helper.request('sim', { key: W, action: 'remote', path: ['course', 'vs', '0'], body: { [`${V}supportedOptions`]: [] } });
+  await waitFor(() => Array.isArray(link.resources['/course/vs/0'][`${V}supportedOptions`]) && !link.resources['/course/vs/0'][`${V}supportedOptions`].length);
+  await new Promise((r) => setTimeout(r, 300));
+  assert.equal(api.unregistered.filter((a) => a.displayName === 'Washer Course').length, 0, 'the group stays in HomeKit, in its room');
+  assert.equal(group(), before);
+  assert.ok(handler.services.has('ctlCourse:08'));
+  assert.equal(handler.services.has('ctlCourse'), false, 'no plain "next course" switch appears beside it');
+  // A course pressed now is not sent: the form offered would step to another course.
+  const from = await writes();
+  await handler.services.get('ctlCourse:08').getCharacteristic(C.On).handleSetRequest(true);
+  await new Promise((r) => setTimeout(r, 400));
+  assert.equal(await writes() - from, 0);
+
+  // The list is back: the same accessory, the same switches.
+  await platform.helper.request('sim', { key: W, action: 'remote', path: ['course', 'vs', '0'], body: { [`${V}supportedOptions`]: listed } });
+  await waitFor(() => link.resources['/course/vs/0'][`${V}supportedOptions`].length > 0);
+  await new Promise((r) => setTimeout(r, 300));
+  assert.equal(group(), before);
+  assert.equal(api.unregistered.filter((a) => a.displayName === 'Washer Course').length, 0);
+});
+
 test('washer control trial: only ticked controls appear; a choice is a group of switches with one on, and a refusal is recorded', async (t) => {
   const { WasherAccessory } = await import('../src/homekit/washerAccessory.js');
   WasherAccessory.controlWaitMs = 200;

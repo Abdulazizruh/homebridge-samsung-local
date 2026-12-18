@@ -281,11 +281,13 @@ export class WasherAccessory {
       // Seen on a real washer: in one course it listed no extras, their group left Apple Home and came
       // back as a new accessory outside its room. So what the washer has listed once is kept: a group
       // leaves only when its control is unticked, never because the washer does not list it right now.
+      // Seen again with the courses: a reading without the course list (the washer offers then only
+      // "the next course") took the group out, and it came back each time in the default room.
       const known = (this.context.controlLists ??= {});
       if (controls[id]?.kind === 'choice' && controls[id].values.length) {
         known[id] = controls[id].values;
-      } else if (controls[id] || !this.features[id]) {
-        delete known[id]; // offered as a plain press now, or unticked
+      } else if (!this.features[id]) {
+        delete known[id]; // unticked
       }
       const choice = this.features[id] ? (known[id] ?? []) : [];
       // Each choice sits on an accessory of its own where the platform offers one: a group in Apple Home.
@@ -541,7 +543,9 @@ export class WasherAccessory {
    */
   #choose(id, target, on) {
     const control = washerControls(this.link.resources ?? {})[id];
-    if (!control || !on || this.#chosen(id) === String(target)) {
+    // While a reading lists no choices (the group is kept from the last list), nothing is sent: the
+    // form the washer offers then would step to another value than the one pressed.
+    if (!control || control.kind !== 'choice' || !on || this.#chosen(id) === String(target)) {
       setTimeout(() => this.#push(), 300).unref?.();
       return;
     }
