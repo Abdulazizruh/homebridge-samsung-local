@@ -360,7 +360,9 @@ class UiServer extends HomebridgePluginUiServer {
     } catch (err) {
       if (err.code === 'legacy_http') {
         // The older TCP 8888 interface (experimental): read it directly when it is paired already.
-        return this.racProbe(host, err);
+        // Awaited here: a refusal that came back while the helper below was still stopping went
+        // unanswered, and ended the settings server ("custom UI server not available", issue #5).
+        return await this.racProbe(host, err);
       }
       return this.fail(err);
     } finally {

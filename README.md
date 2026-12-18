@@ -36,7 +36,7 @@ Local, cloud-free control of Samsung appliances from Apple Home: air conditioner
 
 [العربية](README.ar.md)
 
-> **Status: 2.0.26.** Running daily in one home on five air conditioners from two model families (`ARTIK051_PRAC_20K` and `TP1X_DA-AC-RAC-01001`), one washer (`WA80F16B9CYL`) and four TVs (`UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D`), with Homebridge in Docker on a Raspberry Pi. The plugin shows the features your own appliance reports, so the result depends on the target appliance. See [What has been tested](#what-has-been-tested).
+> **Status: 2.0.27.** Running daily in one home on five air conditioners from two model families (`ARTIK051_PRAC_20K` and `TP1X_DA-AC-RAC-01001`), one washer (`WA80F16B9CYL`) and four TVs (`UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D`), with Homebridge in Docker on a Raspberry Pi. The plugin shows the features your own appliance reports, so the result depends on the target appliance. See [What has been tested](#what-has-been-tested).
 > Unofficial project. Not affiliated with, endorsed by or supported by Samsung.
 
 ## What it does
@@ -64,9 +64,9 @@ Local, cloud-free control of Samsung appliances from Apple Home: air conditioner
 | Dryers, dishwashers | **Same follow-up, not yet tried on a real one** | Built on the same readings as the washer |
 | Second compartment (FlexWash, FlexDry) | **New in 2.0.25, not yet tried on a real one** | An accessory of its own named after the appliance with "Top": its cycle tile and sensors, read only. It appears only on an appliance that reports one |
 | Air purifiers, dehumidifiers | **Trial, not yet tried on a real one** | Air quality and humidity as sensors; the filter in the Eve app. Power, fan speed, automatic mode and a dehumidifier's target humidity as trial controls |
-| Refrigerators | **Trial, not yet tried on a real one** | The temperature of each zone and a contact sensor per door. Setting each zone's temperature, Power Cool and Power Freeze as trial controls |
+| Refrigerators | **Readings confirmed by an owner; the controls are trials** | The temperature of each zone and a contact sensor per door. Setting each zone's temperature, Power Cool and Power Freeze as trial controls. Asked for in the settings (2.0.27): a switch for each ice maker and for Auto Fill, and a group of switches for the Flex Zone and a pantry drawer, one for each setting it offers |
 | Robot vacuums | **Trial, not yet tried on a real one** | Battery; the filters in the Eve app. One trial switch: on starts a run, off sends the robot back to its station |
-| Ovens, ranges, microwaves, cooktops | **Trial, shown only** | Door, temperature and a "running" sensor. Never commanded |
+| Ovens, ranges, microwaves, cooktops | **Trial, shown only** | Door, temperature and a "running" sensor; on a cooktop, a sensor for each burner in use and for its timer (2.0.27). Never commanded |
 | Any other Samsung appliance | **Whatever it reports that the plugin knows** | Shown the same way; otherwise listed for diagnostics |
 | Older air conditioners with only TCP 8888 | **Experimental, not yet tried on a real one** | Paired in the settings with the remote; the same thermostat and fan tiles. See [Older air conditioners](#older-air-conditioners-tcp-8888-experimental) |
 | Appliances that refuse the automatic certificate | **Not supported** | Detected and reported with the reason |
@@ -559,7 +559,7 @@ There is one appliance and one state: changed from one side, it changes on the o
 | TVs | The automation switches and the volume slider. For the systems that have a TV over Matter, a player with power, play and pause and the remote's keys, and a speaker with volume and mute (trial) | The TV tile, its inputs and Control Centre remote: Apple Home has no TV over Matter, so the tile stays HomeKit's whatever is chosen. The remote like Apple TV is neither, and works as it is |
 | Robot vacuums | A vacuum: start a run, send it back to its station, and where it is (trial) | Battery and filters |
 | Air purifiers, dehumidifiers | The fan with its speed and Auto, air quality, humidity, the switches | Filters, a dehumidifier's target humidity |
-| Refrigerators, ovens and the rest | Each zone's temperature, doors, "running", Power Cool and Power Freeze | Setting a zone's temperature |
+| Refrigerators, ovens and the rest | Each zone's temperature, doors, "running", Power Cool and Power Freeze, a refrigerator's ice makers, Auto Fill and compartment switches, a cooktop's burners | Setting a zone's temperature |
 
 A few things to know. An appliance shown both ways and linked to Apple Home both ways appears there twice: for Apple Home through Matter, choose **Matter alone** for it. It then leaves HomeKit and comes back in Apple Home as a new accessory, so its room, scenes and automations are set again. Over Matter in Apple Home the air conditioner is a thermostat with a fan beside it, where HomeKit shows one tile with the fan and swing inside; and the washer has no time left. So for Apple Home alone, HomeKit remains the fuller choice, and Matter is there for the other systems. Homebridge's Matter support is new and is not certified; some apps say so when linking. What is marked trial was checked against Homebridge's own Matter server and not yet in every app.
 

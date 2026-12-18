@@ -419,7 +419,7 @@
       phPointerNo: 'Apple TV touch works on this TV; the pointer does not show on its screen, as on older Samsung TVs.', phPointerOld: 'Older Samsung TVs show no pointer on their screen. Whether this TV does is known once it has answered while on; until then, choose Swipe like Apple TV if it is an older model.', phArrows: 'Swipe like Apple TV', phPointer: 'Pointer like a mouse', phArrowsNote: 'A slide moves the selection step by step. Works on every TV', phPointerNote: 'The finger moves a pointer on the screen. Newer TVs only', phTested: 'tested',
       devMore: 'Show or hide this appliance', devOff: 'Off', dirtyNote: 'Unsaved changes in', dirtyUndo: 'Undo', dirtySave: 'Save',
       apReadings: 'Readings', apControls: 'Controls', apTrial: 'trial', apBroken: 'Not working?', apNote: 'Trial functions have not been tried on this model yet. Untick one to remove it from Apple Home. If one does not work, press "Not working?" next to it.', apReportNote: 'The report opens ready on GitHub; you press Submit there. Attach the diagnostics file from below: identifiers, addresses and keys are removed from it.', apTableNote: 'Read from what your own appliance reports. Controls are trials until confirmed on a real appliance of this type.',
-      apPart: { power: 'Power', speed: 'Fan speed and automatic mode', clean: 'Start cleaning, and back to the station', 'boost.fridge': 'Power Cool', 'boost.freezer': 'Power Freeze', airQuality: 'Air quality', filter: 'Filter', temperature: 'Temperature', setpoint: 'Set the temperature', humidity: 'Humidity', targetHumidity: 'Target humidity', door: 'Door', battery: 'Battery', running: 'Running sensor', kidsLock: 'Child lock status', alert: 'Alert sensor (appliance faults)', energy: 'Power and energy' },
+      apPart: { power: 'Power', speed: 'Fan speed and automatic mode', clean: 'Start cleaning, and back to the station', 'boost.fridge': 'Power Cool', 'boost.freezer': 'Power Freeze', airQuality: 'Air quality', filter: 'Filter', temperature: 'Temperature', setpoint: 'Set the temperature', humidity: 'Humidity', targetHumidity: 'Target humidity', door: 'Door', battery: 'Battery', running: 'Running sensor', kidsLock: 'Child lock status', alert: 'Alert sensor (appliance faults)', energy: 'Power and energy', toggle: 'Ice maker', autofill: 'Auto Fill', zone: 'a switch for each setting', burner: 'Burner in use (sensor)', timer: 'Timer running (sensor)' },
       diagTitle: 'Diagnostics file', diagHelp: 'If nothing was downloaded, use Share or Copy and send the text.', diagShare: 'Share file', diagCopy: 'Copy text', diagCopied: 'Copied.',
       diagFile: 'Download diagnostics file', diagNote: 'Readings only. Identifiers, addresses and keys are removed.',
       unknownRes: 'Reported but not used yet', sameDevice: 'This appliance is already configured; its IP address was updated.',
@@ -489,8 +489,8 @@
       wipeButton: 'Delete data', wipeDone: 'Deleted: ', wipeNothing: 'Nothing to delete.', wipeType: 'Type DELETE to confirm.',
       err_no_local_api: 'No local endpoint answered at this address. Check the IP address, that the appliance is powered and on the same network, and that the Homebridge container uses host networking.',
       err_auth_rejected: 'The appliance refused the automatic certificate. It needs additional credentials that this plugin cannot obtain yet.',
-      err_legacy_http: 'This appliance only offers the older interface on TCP 8888. Its support is experimental: pair it below.',
-      rac_found: 'May be an older air conditioner (TCP 8888). Its support is experimental: pair it with its remote.', rac_pairShort: 'Pair',
+      err_legacy_http: 'This appliance only offers the older interface on TCP 8888. On it, only older air conditioners are supported, as an experiment: if this is an air conditioner, pair it below. Other appliances on this interface cannot be added yet.',
+      rac_found: 'An older Samsung appliance (TCP 8888). Only older air conditioners are supported on it, as an experiment: if this is one, pair it with its remote. Ovens and other appliances on this interface cannot be added yet.', rac_pairShort: 'Pair',
       rac_impTitle: 'An earlier plugin already works this air conditioner', rac_impText: 'Its token and a copy of its certificate file can be taken over, with no remote needed. That plugin and its settings are only read, never changed. The copy is kept in this plugin\'s own folder, so removing the earlier plugin later does not stop the air conditioner here. Run one of the two plugins for this unit, not both.', rac_impButton: 'Take over from the earlier plugin',
       rac_badge: 'Experimental support', rac_title: 'An older air conditioner (TCP 8888)',
       rac_text: 'This air conditioner uses an older interface. Its support is experimental and we improve it together; it does not affect your other appliances.',
@@ -645,7 +645,7 @@
       phPointerNo: 'لمس Apple TV يعمل على هذا التلفزيون، والمؤشر لا يظهر على شاشته، مثل تلفزيونات Samsung القديمة.', phPointerOld: 'تلفزيونات Samsung القديمة لا تُظهر مؤشرًا على شاشتها. ويُعرف دعم هذا التلفزيون له بعد أن يجيب وهو مشغَّل، وإلى ذلك الحين اختر «سحب مثل Apple TV» إن كان موديلًا قديمًا.', phArrows: 'سحب مثل Apple TV', phPointer: 'مؤشر مثل الماوس', phArrowsNote: 'السحب يحرّك التحديد خطوة خطوة. يعمل على كل التلفزيونات', phPointerNote: 'الإصبع يحرّك مؤشرًا على الشاشة. للتلفزيونات الحديثة فقط', phTested: 'مجرَّب',
       devMore: 'إظهار هذا الجهاز أو إخفاؤه', devOff: 'موقوف', dirtyNote: 'تغييرات لم تُحفظ في', dirtyUndo: 'تراجع', dirtySave: 'حفظ',
       apReadings: 'القراءات', apControls: 'التحكم', apTrial: 'تجريبي', apBroken: 'لا تعمل؟', apNote: 'الوظائف التجريبية لم تُجرَّب على هذا الموديل بعد. أزل العلامة عن أي وظيفة لإخفائها من Apple Home. وإن لم تعمل إحداها فاضغط «لا تعمل؟» بجانبها.', apReportNote: 'يُفتح التقرير جاهزًا في GitHub، وأنت تضغط الإرسال هناك. أرفق ملف التشخيص من الأسفل: تُحذف منه المعرّفات والعناوين والمفاتيح.', apTableNote: 'مقروءة مما يعلنه جهازك نفسه. وظائف التحكم تجريبية حتى تُؤكَّد على جهاز حقيقي من هذا النوع.',
-      apPart: { power: 'التشغيل والإيقاف', speed: 'سرعة المروحة والوضع التلقائي', clean: 'بدء التنظيف، والعودة إلى المحطة', 'boost.fridge': 'التبريد السريع', 'boost.freezer': 'التجميد السريع', airQuality: 'جودة الهواء', filter: 'الفلتر', temperature: 'الحرارة', setpoint: 'ضبط الحرارة', humidity: 'الرطوبة', targetHumidity: 'الرطوبة المطلوبة', door: 'الباب', battery: 'البطارية', running: 'حساس التشغيل', kidsLock: 'حالة قفل الأطفال', alert: 'حساس التنبيه (أعطال الجهاز)', energy: 'القدرة والطاقة' },
+      apPart: { power: 'التشغيل والإيقاف', speed: 'سرعة المروحة والوضع التلقائي', clean: 'بدء التنظيف، والعودة إلى المحطة', 'boost.fridge': 'التبريد السريع', 'boost.freezer': 'التجميد السريع', airQuality: 'جودة الهواء', filter: 'الفلتر', temperature: 'الحرارة', setpoint: 'ضبط الحرارة', humidity: 'الرطوبة', targetHumidity: 'الرطوبة المطلوبة', door: 'الباب', battery: 'البطارية', running: 'حساس التشغيل', kidsLock: 'حالة قفل الأطفال', alert: 'حساس التنبيه (أعطال الجهاز)', energy: 'القدرة والطاقة', toggle: 'صانع الثلج', autofill: 'التعبئة التلقائية', zone: 'مفتاح لكل وضع', burner: 'شعلة تعمل (حساس)', timer: 'المؤقت يعمل (حساس)' },
       diagTitle: 'ملف التشخيص', diagHelp: 'إن لم ينزل ملف، استخدم «مشاركة» أو «نسخ» وأرسل النص.', diagShare: 'مشاركة الملف', diagCopy: 'نسخ النص', diagCopied: 'تم النسخ.',
       diagFile: 'تنزيل ملف التشخيص', diagNote: 'قراءات فقط، بعد حذف المعرّفات والعناوين والمفاتيح.',
       unknownRes: 'موارد يعلنها الجهاز ولم تُستخدم بعد', sameDevice: 'هذا الجهاز مضاف مسبقًا؛ تم تحديث عنوانه.',
@@ -715,8 +715,8 @@
       wipeButton: 'احذف البيانات', wipeDone: 'تم حذف: ', wipeNothing: 'لم يوجد ما يُحذف.', wipeType: 'اكتب DELETE للتأكيد.',
       err_no_local_api: 'لم يستجب منفذ محلي على هذا العنوان. تحقق من العنوان، ومن تشغيل الجهاز ووجوده على الشبكة نفسها، ومن أن حاوية Homebridge تعمل بوضع شبكة المضيف.',
       err_auth_rejected: 'رفض الجهاز الشهادة التلقائية. يحتاج بيانات اعتماد إضافية يتعذر على الإضافة الحصول عليها حاليًا.',
-      err_legacy_http: 'هذا الجهاز يوفّر الواجهة الأقدم على TCP 8888 فقط. دعمه تجريبي: اقرنه من الأسفل.',
-      rac_found: 'قد يكون مكيفًا من جيل أقدم (TCP 8888). دعمه تجريبي: اقرنه بالريموت.', rac_pairShort: 'اقرن',
+      err_legacy_http: 'هذا الجهاز يوفّر الواجهة الأقدم على TCP 8888 فقط. تدعم الإضافة عليها المكيفات الأقدم وحدها، تجريبيًا: إذا كان مكيفًا فاقرنه من الأسفل. ولا يمكن إضافة الأجهزة الأخرى على هذه الواجهة بعد.',
+      rac_found: 'جهاز Samsung من جيل أقدم (TCP 8888). تدعم الإضافة عليه المكيفات الأقدم وحدها، تجريبيًا: إذا كان مكيفًا فاقرنه بالريموت. ولا يمكن إضافة الأفران والأجهزة الأخرى على هذه الواجهة بعد.', rac_pairShort: 'اقرن',
       rac_impTitle: 'إضافة سابقة تشغّل هذا المكيف من قبل', rac_impText: 'يمكن أخذ رمزه ونسخة من ملف شهادته دون حاجة إلى الريموت. تُقرأ تلك الإضافة وإعداداتها فقط، ولا يُغيَّر فيها شيء. وتُحفظ النسخة في مجلد هذه الإضافة، فإن حُذفت الإضافة السابقة لاحقًا يبقى المكيف يعمل هنا. شغّل هذا المكيف من إحدى الإضافتين، وليس من كلتيهما.', rac_impButton: 'خذ من الإضافة السابقة',
       rac_badge: 'دعم تجريبي', rac_title: 'مكيف من جيل أقدم (TCP 8888)',
       rac_text: 'هذا المكيف يعمل بواجهة أقدم. دعمه تجريبي ونحسّنه معًا، ولا يؤثر في بقية أجهزتك.',
@@ -1043,10 +1043,14 @@
   const REPO = 'https://github.com/Abdulazizruh/homebridge-samsung-local';
   let pluginVersion = '';
   function partLabel(r) {
+    // The appliance's own names are set apart, so their brackets and colons stay in place in Arabic (2.0.27).
+    const iso = (x) => `\u2068${x}\u2069`;
+    if (r.type === 'zone') { return `${iso(r.name || r.id)}: ${T[lang].apPart.zone}`; } // "Flex Zone: a switch for each setting"
     const base = T[lang].apPart[r.id] ?? T[lang].apPart[r.type] ?? r.id;
     const n = r.id.includes('.') && !T[lang].apPart[r.id] ? r.id.split('.')[1] : '';
-    const extra = ['door', 'temperature', 'setpoint'].includes(r.type) ? (r.name || (n !== '' ? String(Number(n) + 1) : '')) : r.type === 'filter' && n !== 'main' ? n : '';
-    return extra ? `${base} (${extra})` : base;
+    const extra = ['door', 'temperature', 'setpoint'].includes(r.type) ? (r.name || (n !== '' ? String(Number(n) + 1) : ''))
+      : ['toggle', 'zone', 'burner'].includes(r.type) && !T[lang].apPart[r.id] ? (r.name || '') : r.type === 'filter' && n !== 'main' ? n : '';
+    return extra ? `${base} (${iso(extra)})` : base;
   }
   /** A ready GitHub report for one function that does not work. Nothing is sent by the plugin itself. */
   function reportLink(d, r) {
@@ -1073,7 +1077,7 @@
     const feats = { ...applianceDefaults(d), ...(existing?.features || {}) };
     const box = (r) => `<label><input type="checkbox" data-feat="${esc(r.id)}" ${feats[r.id] ? 'checked' : ''}> ${esc(partLabel(r))}${r.where === 'eve' ? evePill : ''}</label>`;
     // What works the appliance (even while it is only shown), what it measures, and what only Eve shows: each part in one card.
-    const operation = (r) => r.write || ['power', 'speed', 'clean', 'boost', 'setpoint', 'targetHumidity'].includes(r.type);
+    const operation = (r) => r.write || ['power', 'speed', 'clean', 'boost', 'setpoint', 'targetHumidity', 'toggle', 'zone'].includes(r.type);
     const readings = d.features.filter((r) => !operation(r) && r.where !== 'eve').map((r) => `<div class="sl-part">${box(r)}</div>`).join('');
     const eve = d.features.filter((r) => !operation(r) && r.where === 'eve').map((r) => `<div class="sl-part">${box(r)}</div>`).join('');
     const shownOnly = d.features.filter((r) => operation(r) && !r.write).map((r) => `<div class="sl-part">${box(r)}</div>`).join('');

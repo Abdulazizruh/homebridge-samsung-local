@@ -2,6 +2,26 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 2.0.27
+
+Refrigerators, cooktops, and the settings page. Air conditioners, washers, TVs and Matter are as they were.
+
+- **Refrigerators: ice makers, Auto Fill, Flex Zone and a pantry drawer** (issue #4). Asked for in the settings, as trial controls: a switch for each ice maker, named as the refrigerator names it (Cubed Ice, Ice Bites), a switch for Auto Fill, and for the Flex Zone and a pantry drawer a group of switches, one for each setting the refrigerator offers, the one in use on. The Flex Zone's setting is sent with the refrigerator's other entries beside it as they are. A refrigerator already in Apple Home keeps the tiles it had until these are ticked.
+- **Cooktops, shown only** (issue #6). A sensor for each burner in use, one while any burner is, and one while its timer runs. Nothing is sent to a cooktop.
+- **The settings page stayed open on an appliance with only TCP 8888** (issue #5). Adding one that the plugin cannot read, an oven here, ended the settings server ("The custom UI server for this plugin is not available"): its refusal came back while the reading helper was still stopping, and went unanswered. It is now shown as a message.
+- **TCP 8888 is not only air conditioners.** The scan and that message called such an appliance a possible older air conditioner. They now say it is an older Samsung appliance, that only older air conditioners are supported on it (as an experiment), and that ovens and other appliances on it cannot be added yet.
+- **Controls of other appliances are marked as trials in the settings again.** Since 1.9.6 the mark and the "Not working?" button were missing from them.
+
+**بالعربية**
+
+الثلاجات والمواقد وصفحة الإعدادات. ولم يتغير شيء في المكيفات والغسالات والتلفزيونات وMatter.
+
+- **الثلاجات: صانعات الثلج والتعبئة التلقائية وFlex Zone ودرج المخزن** (البلاغ #4). تُطلب من الإعدادات كوظائف تحكم تجريبية: مفتاح لكل صانع ثلج باسمه الذي تسمّيه الثلاجة (Cubed Ice وIce Bites)، ومفتاح للتعبئة التلقائية، ولـFlex Zone ودرج المخزن مجموعة مفاتيح، مفتاح لكل وضع تعرضه الثلاجة، والمستخدم منها مفعّل. ويُرسل وضع Flex Zone ومعه بقية قيم الثلاجة كما هي. والثلاجة الموجودة في تطبيق المنزل تبقى ببطاقاتها حتى تُختار هذه.
+- **المواقد، للعرض فقط** (البلاغ #6). حساس لكل شعلة تعمل، وحساس يعمل ما دامت أي شعلة تعمل، وحساس يعمل ما دام المؤقت يعمل. ولا يُرسل شيء إلى الموقد.
+- **بقيت صفحة الإعدادات تعمل مع جهاز على TCP 8888 فقط** (البلاغ #5). كانت إضافة جهاز لا تقرؤه الإضافة، فرن هنا، توقف خادم الإعدادات («The custom UI server for this plugin is not available»): رجع الرفض والأداة القارئة ما زالت تتوقف، فبقي بلا جواب. صار يظهر رسالة.
+- **‏TCP 8888 ليست للمكيفات وحدها.** كان البحث وتلك الرسالة يصفان الجهاز بأنه قد يكون مكيفًا أقدم. صارا يقولان إنه جهاز Samsung أقدم، وإن الإضافة تدعم عليه المكيفات الأقدم وحدها (تجريبيًا)، وإن الأفران والأجهزة الأخرى عليه لا يمكن إضافتها بعد.
+- **عادت علامة «تجريبي» على وظائف التحكم في الأجهزة الأخرى في الإعدادات.** كانت العلامة وزر «Not working?» غائبين عنها منذ 1.9.6.
+
 ## 2.0.26
 
 Washers. Air conditioners, TVs and Matter are as they were.

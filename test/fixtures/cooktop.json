@@ -1,0 +1,75 @@
+{
+  "identity": {
+    "di": "cooktop-0000-test",
+    "types": [
+      "oic.wk.d",
+      "oic.d.cooktop"
+    ],
+    "platformModel": "NA9300K-/AA1"
+  },
+  "resources": {
+    "/information/vs/0": {
+      "x.com.samsung.da.modelNum": "TP2X_DA-KS-COOKTOP-000001|40442541|",
+      "x.com.samsung.da.description": "NA9300K-/AA1",
+      "x.com.samsung.da.items": [
+        {
+          "x.com.samsung.da.id": "0",
+          "x.com.samsung.da.description": "Version",
+          "x.com.samsung.da.type": "Software",
+          "x.com.samsung.da.number": "230515",
+          "x.com.samsung.da.newVersionAvailable": "0"
+        },
+        {
+          "x.com.samsung.da.id": "1",
+          "x.com.samsung.da.description": "Version",
+          "x.com.samsung.da.type": "Firmware",
+          "x.com.samsung.da.number": "DE92-04425A_20082400",
+          "x.com.samsung.da.newVersionAvailable": "0"
+        }
+      ],
+      "x.com.samsung.da.diagProtocolType": "WIFI_HTTPS",
+      "x.com.samsung.da.diagLogType": [
+        "errCode",
+        "dump"
+      ],
+      "x.com.samsung.da.diagDumpType": "file",
+      "x.com.samsung.da.diagEndPoint": "SSM",
+      "x.com.samsung.da.diagMnid": "0AJT",
+      "x.com.samsung.da.diagSetupid": "830",
+      "x.com.samsung.da.diagMinVersion": "1.0"
+    },
+    "/otninformation/vs/0": {
+      "x.com.samsung.da.target": "",
+      "x.com.samsung.da.newVersionAvailable": "false"
+    },
+    "/power/vs/0": {
+      "x.com.samsung.da.power": "On"
+    },
+    "/mode/vs/0": {
+      "x.com.samsung.da.options": [
+        "DeviceType_NA9300K-/AA1",
+        "MainTimerCurrent_0",
+        "MainTimerSet_0",
+        "MainTimerState_Ready",
+        "OperationState0_Ready",
+        "OperationState1_Run",
+        "OperationState3_Ready",
+        "OperationState4_Ready",
+        "OperationState5_Ready"
+      ]
+    },
+    "/connected/vs/0": {
+      "x.com.samsung.da.connected": "On"
+    },
+    "/configuration/vs/0": {},
+    "/bluetooth/hood/status/vs/0": {
+      "connectionState": "disconnected",
+      "micomModelId": "",
+      "firmwareVersion": "",
+      "power": "off",
+      "fanSpeed": 0,
+      "lampState": "off",
+      "timer": {}
+    }
+  }
+}

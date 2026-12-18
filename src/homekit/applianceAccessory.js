@@ -1,5 +1,5 @@
 import { awayText, failureText } from '../deviceLink.js';
-import { applianceWrites, buildApplianceModel, partWanted } from '../capabilities/appliance.js';
+import { applianceWrites, buildApplianceModel, partWanted, zoneLabel } from '../capabilities/appliance.js';
 import { eveCharacteristics } from './eve.js';
 import { markPrimary } from './primary.js';
 
@@ -10,7 +10,7 @@ const HOLD_MS = 10000;
 const QUICK_REPLY_MS = 1200;
 const LABELS = {
   power: '', speed: '', clean: 'Clean', airQuality: 'Air Quality', humidity: 'Humidity', battery: 'Battery',
-  running: 'Running', kidsLock: 'Kids Lock', alert: 'Alert', targetHumidity: 'Target Humidity', 'boost.fridge': 'Power Cool', 'boost.freezer': 'Power Freeze',
+  running: 'Running', timer: 'Timer', kidsLock: 'Kids Lock', alert: 'Alert', targetHumidity: 'Target Humidity', 'boost.fridge': 'Power Cool', 'boost.freezer': 'Power Freeze',
 };
 
 /**
@@ -36,7 +36,7 @@ export class ApplianceAccessory {
     this.eve = eveCharacteristics(this.hap);
     this.services = new Map(); // part id -> service
     this.pending = new Map(); // part id -> { value, until }
-    this.model = buildApplianceModel(this.context.resources ?? {}, kind);
+    this.model = this.#read(this.context.resources ?? {});
     this.shape = null;
     this.#build();
     link.on('update', (resources) => this.#onUpdate(resources));
@@ -46,6 +46,34 @@ export class ApplianceAccessory {
     } else {
       this.#push();
     }
+  }
+
+  /**
+   * The appliance's reading, with the settings each compartment has listed kept: a reading that
+   * leaves them out (as the washer's course list was, 2.0.26) does not take its switches away.
+   */
+  #read(resources) {
+    const model = buildApplianceModel(resources, this.kind);
+    const known = (this.context.zoneOptions ??= {});
+    for (const part of model.parts.filter((p) => p.type === 'zone')) {
+      known[part.id] = { name: part.name, options: part.options };
+    }
+    for (const [id, was] of Object.entries(known)) {
+      if (!model.parts.some((p) => p.id === id)) {
+        if (this.features?.[id] !== true) {
+          delete known[id]; // unticked
+          continue;
+        }
+        // Shown as it was and not sent: what the compartment offers is not known now.
+        model.parts.push({ id, type: 'zone', control: false, value: null, options: was.options, name: was.name });
+      }
+    }
+    return model;
+  }
+
+  /** The tiles the wanted parts make, to tell when they change. */
+  #shapeOf(wanted) {
+    return wanted.map((p) => (p.type === 'zone' ? `${p.id}:${p.options.join(',')}` : p.id)).join('|');
   }
 
   #part(id) {
@@ -73,7 +101,10 @@ export class ApplianceAccessory {
       case 'power': return this.#speedShown() ? [fanKind, 'main'] : [Service.Switch, 'power'];
       case 'speed': return [fanKind, 'main'];
       case 'clean': return [Service.Switch, 'clean'];
-      case 'boost': return [Service.Switch, part.id];
+      case 'boost':
+      case 'toggle': return [Service.Switch, part.id];
+      case 'burner': return [Service.OccupancySensor, part.id];
+      case 'timer': return [Service.OccupancySensor, 'timer'];
       case 'airQuality': return [Service.AirQualitySensor, 'air'];
       case 'filter': return [Service.FilterMaintenance, part.id];
       case 'temperature': return [Service.TemperatureSensor, part.id];
@@ -121,10 +152,23 @@ export class ApplianceAccessory {
       .setCharacteristic(Characteristic.Model, String(this.context.model ?? this.model.model ?? 'Appliance').slice(0, 64));
 
     const wanted = this.#wanted();
-    this.shape = wanted.map((p) => p.id).join('|');
+    this.shape = this.#shapeOf(wanted);
     const keep = new Set();
     this.services.clear();
     for (const part of wanted) {
+      if (part.type === 'zone') {
+        // A compartment: a switch for each setting it offers, the one in use on.
+        for (const option of part.options) {
+          const key = `${part.id}:${option}`;
+          const name = `${this.displayName} ${part.name} ${zoneLabel(option)}`;
+          const service = this.accessory.getServiceById(Service.Switch, key) ?? this.accessory.addService(Service.Switch, name, key);
+          this.#applyName(`${Service.Switch.UUID}:${key}`, service, name);
+          keep.add(service);
+          this.services.set(key, service);
+          service.getCharacteristic(Characteristic.On).onSet((v) => (v ? this.#command(part.id, option) : this.#later()));
+        }
+        continue;
+      }
       const home = this.#home(part);
       if (!home) { continue; }
       const [type, subtype] = home;
@@ -159,6 +203,11 @@ export class ApplianceAccessory {
     }
   }
 
+  /** Show the appliance's own state again, a moment after a tile was moved that it does not take. */
+  #later() {
+    setTimeout(() => this.#push(), 300).unref?.();
+  }
+
   #wire(part, service) {
     const { Characteristic } = this.hap;
     const undo = () => { setTimeout(() => this.#push(), 300).unref?.(); };
@@ -184,6 +233,7 @@ export class ApplianceAccessory {
       }
       case 'clean':
       case 'boost':
+      case 'toggle':
         service.getCharacteristic(Characteristic.On).onSet((v) => this.#command(part.id, Boolean(v)));
         break;
       case 'temperature':
@@ -290,9 +340,9 @@ export class ApplianceAccessory {
   }
 
   #onUpdate(resources) {
-    this.model = buildApplianceModel(resources, this.kind);
+    this.model = this.#read(resources);
     this.context.resources = resources;
-    if (this.#wanted().map((p) => p.id).join('|') !== this.shape) {
+    if (this.#shapeOf(this.#wanted()) !== this.shape) {
       this.#build(); // the appliance began or stopped reporting something
       this.api.updatePlatformAccessories?.([this.accessory]);
     }
@@ -320,9 +370,15 @@ export class ApplianceAccessory {
     const lead = { power: this.#speedShown() ? C.Active : C.On, speed: C.Active, clean: C.On, boost: C.On, airQuality: C.AirQuality,
       filter: C.FilterChangeIndication, temperature: C.CurrentTemperature, setpoint: C.CurrentTemperature, targetHumidity: C.Active,
       humidity: C.CurrentRelativeHumidity, door: C.ContactSensorState, battery: C.BatteryLevel, running: C.OccupancyDetected,
-      kidsLock: C.LockCurrentState, alert: C.OccupancyDetected };
+      kidsLock: C.LockCurrentState, alert: C.OccupancyDetected, toggle: C.On, burner: C.OccupancyDetected, timer: C.OccupancyDetected };
     const done = new Set();
     for (const part of this.model.parts) {
+      if (part.type === 'zone') {
+        for (const option of part.options) {
+          this.services.get(`${part.id}:${option}`)?.updateCharacteristic(C.On, new HapStatusError(HAPStatus.SERVICE_COMMUNICATION_FAILURE));
+        }
+        continue;
+      }
       const service = this.services.get(part.id);
       const characteristic = lead[part.type];
       if (!service || !characteristic || done.has(service)) { continue; } // tiles that share a service are marked once
@@ -341,6 +397,13 @@ export class ApplianceAccessory {
     const power = this.#part('power');
     const on = power ? Boolean(this.#shown(power)) : true;
     for (const part of this.model.parts) {
+      if (part.type === 'zone') {
+        const chosen = this.#shown(part);
+        for (const option of part.options) {
+          this.services.get(`${part.id}:${option}`)?.updateCharacteristic(C.On, chosen === option);
+        }
+        continue;
+      }
       const service = this.services.get(part.id);
       if (!service) {
         if (part.type === 'energy' && this.energyHost) {
@@ -373,7 +436,12 @@ export class ApplianceAccessory {
         }
         case 'clean':
         case 'boost':
+        case 'toggle':
           service.updateCharacteristic(C.On, Boolean(value));
+          break;
+        case 'burner':
+        case 'timer':
+          service.updateCharacteristic(C.OccupancyDetected, value ? 1 : 0);
           break;
         case 'airQuality': {
           const level = value.level ?? (value.pm25 === undefined ? null

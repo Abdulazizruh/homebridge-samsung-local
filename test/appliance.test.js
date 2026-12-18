@@ -221,3 +221,71 @@ test('robot vacuum: only a token the robot lists is sent', () => {
   res['/mode/vs/0'][`${V}supportedModes`] = ['Control_Homing'];
   assert.equal(buildApplianceModel(res, 'robotVacuum').parts.find((p) => p.id === 'clean').control, false, 'nothing to start with: read only');
 });
+
+test('refrigerator with two ice makers, Auto Fill, a Flex Zone and a pantry drawer (issue #4): asked for, then each sent as the appliance has it', async () => {
+  const f = fixture('refrigerator_flex');
+  const d = describeDevice(f.identity, f.resources);
+  const row = (id) => d.features.find((r) => r.id === id);
+  for (const id of ['iceMaker.one', 'iceMaker.two', 'autofill', 'zone.flex', 'zone.pantry']) {
+    assert.equal(row(id).default, false, `${id} is asked for, so a refrigerator in Apple Home keeps its tiles`);
+    assert.equal(row(id).write, true);
+    assert.equal(row(id).trial, true);
+  }
+  assert.equal(row('zone.flex').value, 'Freeze');
+  assert.equal(row('boost.fridge').write, true, 'controls are marked as trials in the settings again');
+  assert.equal(row('door.0').write, false);
+
+  const quiet = setup('refrigerator_flex', 'refrigerator');
+  assert.equal([...quiet.handler.services.keys()].some((k) => /iceMaker|autofill|zone/.test(k)), false);
+
+  const features = { 'iceMaker.one': true, 'iceMaker.two': true, autofill: true, 'zone.flex': true, 'zone.pantry': true };
+  const { link, handler, C, value, set, accessory, S } = setup('refrigerator_flex', 'refrigerator', { features });
+  const named = (key) => handler.services.get(key).getCharacteristic(C.ConfiguredName).value;
+  assert.equal(named('iceMaker.one'), 'Unit Cubed Ice');
+  assert.equal(named('iceMaker.two'), 'Unit Ice Bites');
+  assert.equal(named('autofill'), 'Unit Auto Fill');
+  assert.equal(named('zone.flex:CV_TTYPE_RF9000A_MEAT_FISH'), 'Unit Flex Zone Meat & Fish');
+  assert.equal(named('zone.pantry:TTYPE_RF9000A_FRIDGE'), 'Unit Flex Crisper Fridge');
+  assert.equal(value('iceMaker.one', C.On), true);
+  assert.equal(value('zone.flex:CV_TTYPE_RF9000A_FREEZE', C.On), true);
+  assert.equal(value('zone.flex:CV_TTYPE_RF9000A_BEVERAGE', C.On), false);
+  assert.equal(accessory.services.filter((s) => s.UUID === S.Switch.UUID).length, 2 + 3 + 5 + 2);
+
+  await set('iceMaker.two', C.On, false);
+  assert.deepEqual(link.sent.at(-1), { path: ['icemaker', 'two', 'vs', '0'], body: { [`${V}iceMaker.state`]: 'Off' } });
+  await set('autofill', C.On, false);
+  assert.deepEqual(link.sent.at(-1), { path: ['autofill', 'vs', '0'], body: { [`${V}autofill`]: 'Off' } });
+  // The Flex Zone's setting is written with the flags beside it, as they are.
+  await set('zone.flex:CV_TTYPE_RF9000A_MEAT_FISH', C.On, true);
+  assert.deepEqual(link.sent.at(-1), { path: ['mode', 'vs', '0'],
+    body: { [`${V}modes`]: ['CVN_FLEX_ZONE_18K', 'WATERFILTER_ENABLE', 'ICEMAKER_NIGHTTIME_CTL_OFF', 'CV_TTYPE_RF9000A_MEAT_FISH'] } });
+  assert.equal(value('zone.flex:CV_TTYPE_RF9000A_MEAT_FISH', C.On), true);
+  assert.equal(value('zone.flex:CV_TTYPE_RF9000A_FREEZE', C.On), false, 'one setting at a time');
+  await set('zone.pantry:TTYPE_MEAT_FISH', C.On, true);
+  assert.deepEqual(link.sent.at(-1), { path: ['status', 'pantry', 'one', 'vs', '0'], body: { [`${V}mode`]: 'TTYPE_MEAT_FISH' } });
+  // Switching the setting in use off sends nothing: one of them is always in use.
+  const count = link.sent.length;
+  await set('zone.pantry:TTYPE_MEAT_FISH', C.On, false);
+  assert.equal(link.sent.length, count);
+
+  // A reading without the Flex Zone's list keeps its switches, and a press then sends nothing.
+  delete link.resources['/mode/vs/0'][`${V}supportedOptions`];
+  link.report();
+  assert.ok(handler.services.has('zone.flex:CV_TTYPE_RF9000A_BEVERAGE'));
+  await set('zone.flex:CV_TTYPE_RF9000A_BEVERAGE', C.On, true);
+  assert.equal(link.sent.length, count);
+});
+
+test('cooktop (issue #6): a sensor for each burner in use, one while any is, and the timer; nothing is sent to it', () => {
+  const f = fixture('cooktop');
+  const d = describeDevice(f.identity, f.resources);
+  assert.equal(d.kind, 'cooktop');
+  assert.equal(d.support, 'experimental');
+  assert.ok(d.features.every((r) => !r.write), 'shown only');
+  const { handler, C, value, S, accessory } = setup('cooktop', 'cooktop');
+  assert.equal(value('running', C.OccupancyDetected), 1);
+  assert.deepEqual(['burner.0', 'burner.1', 'burner.3', 'burner.4', 'burner.5'].map((id) => value(id, C.OccupancyDetected)), [0, 1, 0, 0, 0]);
+  assert.equal(handler.services.get('burner.3').getCharacteristic(C.ConfiguredName).value, 'Unit Burner 3');
+  assert.equal(value('timer', C.OccupancyDetected), 0);
+  assert.equal(accessory.getService(S.Switch), undefined, 'no switch: a heating appliance is not commanded');
+});

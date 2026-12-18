@@ -33,7 +33,7 @@ const CONSUMED = [
   /^\/power\/vs\/0$/, /^\/mode\/vs\/0$/, /^\/sensors\/vs\/0$/, /^\/temperatures\/vs\/0$/, /^\/doors\/vs\/0$/,
   /^\/humidity\/vs\/0$/, /^\/energy\/battery\/vs\/0$/, /^\/energy\/consumption\/vs\/0$/, /^\/kidslock\/(vs\/)?0$/,
   /^\/alarms\/vs\/0$/, /^\/refrigeration\/vs\/0$/, /^\/operational\/state\/vs\/0$/, /^\/information\/vs\/0$/,
-  /\/filter\/[a-z]+\/vs\/0$/,
+  /\/filter\/[a-z]+\/vs\/0$/, /^\/icemaker\/(one|two|status)\/vs\/0$/, /^\/autofill\/vs\/0$/, /^\/status\/pantry\/one\/vs\/0$/,
 ];
 export const isApplianceResource = (href) => CONSUMED.some((p) => p.test(href));
 
@@ -160,13 +160,100 @@ function vacuum(resources, kind) {
   return { cleaning, doing: control ?? program, start, stop };
 }
 
+/** A name the appliance gives in capitals ("CUBED_ICE", "FLEX_CRISPER"), as words. */
+const words = (raw) => String(raw ?? '').trim().toLowerCase().split(/_+/).filter(Boolean)
+  .map((w) => w.replace(/^./, (c) => c.toUpperCase())).join(' ');
+
+/**
+ * A refrigerator's ice makers (2.0.27, issue #4). Two of them on a refrigerator that makes two kinds,
+ * each at its own address and named by the appliance ("CUBED_ICE", "ICE_BITES"); otherwise the one
+ * at /icemaker/status. Each is switched on and off with its own field, as LocalThings has it (MIT).
+ */
+function iceMakers(resources) {
+  const out = [];
+  for (const href of Object.keys(resources).sort()) {
+    const m = /^\/icemaker\/(one|two)\/vs\/0$/.exec(href);
+    const value = onOff(resources[href]?.[`${V}iceMaker.state`]);
+    if (m && value !== null) {
+      out.push({
+        id: `iceMaker.${m[1]}`, type: 'toggle', control: true, value, name: words(resources[href][`${V}iceMaker.name`]) || `Ice Maker ${out.length + 1}`,
+        path: ['icemaker', m[1], 'vs', '0'], field: `${V}iceMaker.state`,
+      });
+    }
+  }
+  const single = onOff(resources['/icemaker/status/vs/0']?.[`${V}iceMaker`]);
+  if (!out.length && single !== null) {
+    out.push({ id: 'iceMaker', type: 'toggle', control: true, value: single, name: 'Ice Maker', path: ['icemaker', 'status', 'vs', '0'], field: `${V}iceMaker` });
+  }
+  return out;
+}
+
+/**
+ * A refrigerator's convertible compartments (2.0.27, issue #4): what each one keeps, one of the
+ * settings it lists. The Flex Zone is the entry of /mode/vs/0 that is also one of its options (the
+ * other entries are flags, kept as they are when it changes); a pantry drawer says its own.
+ */
+function zones(resources) {
+  const out = [];
+  const mode = resources['/mode/vs/0'];
+  const offered = Array.isArray(mode?.[`${V}supportedOptions`]) ? mode[`${V}supportedOptions`].filter((o) => typeof o === 'string' && o) : [];
+  if (offered.length >= 2) {
+    const now = Array.isArray(mode[`${V}modes`]) ? mode[`${V}modes`] : [];
+    out.push({
+      id: 'zone.flex', type: 'zone', control: true, value: now.find((m) => offered.includes(m)) ?? null, options: offered, name: 'Flex Zone',
+      path: ['mode', 'vs', '0'], field: `${V}modes`, keep: now.filter((m) => typeof m === 'string' && !offered.includes(m)),
+    });
+  }
+  const pantry = resources['/status/pantry/one/vs/0'];
+  const listed = Array.isArray(pantry?.[`${V}supportedOptions`]) ? pantry[`${V}supportedOptions`].filter((o) => typeof o === 'string' && o) : [];
+  if (listed.length >= 2 && lower(pantry[`${V}controllable`]) !== 'false') {
+    out.push({
+      id: 'zone.pantry', type: 'zone', control: true, value: listed.includes(pantry[`${V}mode`]) ? pantry[`${V}mode`] : null, options: listed,
+      name: words(pantry[`${V}name`]) || 'Pantry', path: ['status', 'pantry', 'one', 'vs', '0'], field: `${V}mode`,
+    });
+  }
+  return out;
+}
+
+/** A setting of a compartment as words: "CV_TTYPE_RF9000A_MEAT_FISH" is "Meat & Fish". */
+export function zoneLabel(option) {
+  const rest = String(option ?? '').replace(/^(CV_)?(TTYPE_|FDR_)?(RF\d+[A-Z]*_)?/, '');
+  const known = { SOFTFREEZE: 'Soft Freeze', SOFT_FREEZER: 'Soft Freeze', MEAT_FISH: 'Meat & Fish', FRUIT_VEGGIES: 'Fruit & Veggies' };
+  return known[rest] ?? (words(rest) || String(option));
+}
+
+/**
+ * A cooktop (2.0.27, issue #6): /mode/vs/0 lists "OperationStateN_Run" for each burner in use and
+ * "MainTimerState_Run" while its timer runs. Burners are named in the order the cooktop lists them.
+ */
+function cooktop(resources, kind) {
+  const tokens = resources['/mode/vs/0']?.[`${V}options`];
+  if (kind !== 'cooktop' || !Array.isArray(tokens)) {
+    return null;
+  }
+  const burners = [];
+  let timer = null;
+  for (const token of tokens) {
+    const b = /^OperationState(\d+)_(\w+)$/.exec(typeof token === 'string' ? token : '');
+    if (b) {
+      burners.push({ index: b[1], on: BUSY.has(lower(b[2])) });
+    }
+    const t = /^MainTimerState_(\w+)$/.exec(typeof token === 'string' ? token : '');
+    if (t) {
+      timer = BUSY.has(lower(t[1]));
+    }
+  }
+  return burners.length || timer !== null ? { burners, timer } : null;
+}
+
 const BUSY = new Set(['run', 'running', 'active', 'cooking', 'preheat', 'preheating']);
 
 /**
  * @returns {{ kind, model, parts: Array, state: object }}
  *   part: { id, type, control, value, ... }
  *   type: 'power' | 'speed' | 'airQuality' | 'filter' | 'temperature' | 'humidity' | 'door' |
- *         'battery' | 'clean' | 'boost' | 'setpoint' | 'targetHumidity' | 'running' | 'kidsLock' | 'alert' | 'energy'
+ *         'battery' | 'clean' | 'boost' | 'setpoint' | 'targetHumidity' | 'running' | 'kidsLock' | 'alert' | 'energy' |
+ *         'toggle' (a switch at its own address) | 'zone' (one of several settings) | 'burner' | 'timer'
  */
 export function buildApplianceModel(resources = {}, kind = 'unknown') {
   const parts = [];
@@ -234,6 +321,24 @@ export function buildApplianceModel(resources = {}, kind = 'unknown') {
       remainingSeconds: parseDuration(op[`${V}remainingTime`]) ?? 0,
     });
   }
+  const hob = cooktop(resources, kind);
+  if (hob) {
+    if (!parts.some((p) => p.id === 'running') && hob.burners.length) {
+      parts.push({ id: 'running', type: 'running', control: false, value: hob.burners.some((b) => b.on), remainingSeconds: 0 });
+    }
+    hob.burners.forEach((b, i) => parts.push({ id: `burner.${b.index}`, type: 'burner', control: false, value: b.on, name: `Burner ${i + 1}` }));
+    if (hob.timer !== null) {
+      parts.push({ id: 'timer', type: 'timer', control: false, value: hob.timer });
+    }
+  }
+  if (kind === 'refrigerator') {
+    parts.push(...iceMakers(resources));
+    const fill = onOff(resources['/autofill/vs/0']?.[`${V}autofill`]);
+    if (fill !== null) {
+      parts.push({ id: 'autofill', type: 'toggle', control: true, value: fill, name: 'Auto Fill', path: ['autofill', 'vs', '0'], field: `${V}autofill` });
+    }
+    parts.push(...zones(resources));
+  }
   const locked = kidsLock(resources);
   if (locked !== null) {
     parts.push({ id: 'kidsLock', type: 'kidsLock', control: false, value: locked });
@@ -255,7 +360,9 @@ export function buildApplianceModel(resources = {}, kind = 'unknown') {
 }
 
 /** Parts that start switched off: extras the owner asks for. Everything else starts on. */
-const OFF_BY_DEFAULT = new Set(['kidsLock', 'alert']);
+// The refrigerator's ice makers, Auto Fill and compartments (2.0.27) are asked for too: a refrigerator
+// already in Apple Home keeps the tiles it had.
+const OFF_BY_DEFAULT = new Set(['kidsLock', 'alert', 'toggle', 'zone']);
 export const partDefault = (part) => !OFF_BY_DEFAULT.has(part.type);
 /** Whether the owner wants this part in Apple Home. */
 export const partWanted = (part, features = {}) => (typeof features?.[part.id] === 'boolean' ? features[part.id] : partDefault(part));
@@ -272,6 +379,15 @@ export function applianceWrites(part, value) {
       return [{ path: ['mode', 'vs', '0'], body: { [`${V}modes`]: [value ? (part.start ?? 'Cleaning_Auto') : (part.stop ?? 'Control_Homing')] } }];
     case 'boost':
       return [{ path: ['refrigeration', 'vs', '0'], body: { [`${V}${part.field}`]: value ? 'On' : 'Off' } }];
+    case 'toggle':
+      return [{ path: part.path, body: { [part.field]: value ? 'On' : 'Off' } }];
+    case 'zone': {
+      if (!part.options.includes(value)) {
+        throw new Error(`${part.name} does not offer ${value}.`);
+      }
+      // The Flex Zone's entry is written with the flags beside it as they are; a drawer takes its setting alone.
+      return [{ path: part.path, body: { [part.field]: part.keep ? [...part.keep, value] : value } }];
+    }
     case 'setpoint': {
       // The appliance is spoken to in its own unit, within its own bounds.
       const inside = Math.min(part.max, Math.max(part.min, Number(value)));
@@ -292,6 +408,7 @@ const show = (part) => {
     case 'airQuality': return Object.entries(part.value).map(([k, v]) => `${k} ${v}`).join(', ');
     case 'alert': return part.value.join(', ') || 'none';
     case 'energy': return part.value.watts;
+    case 'zone': return part.value === null ? null : zoneLabel(part.value);
     default: return part.value;
   }
 };
@@ -301,7 +418,9 @@ const NOTE = { filter: '%', temperature: '°C', setpoint: '°C', humidity: '%', 
 export function applianceFeatureRows(model) {
   return model.parts.map((part) => ({
     id: part.id, type: part.type, name: part.name ?? null, device: true, plugin: true,
-    where: ['energy', 'filter'].includes(part.type) ? 'eve' : 'home', // Apple Home shows no filter service write: part.control, trial: part.control,
+    where: ['energy', 'filter'].includes(part.type) ? 'eve' : 'home', // Apple Home shows no filter service
+    // Since 1.9.6 these two sat at the end of the comment above, so no control was marked as a trial (2.0.27).
+    write: part.control, trial: part.control,
     value: show(part), note: NOTE[part.type] ?? null, default: partDefault(part),
   }));
 }

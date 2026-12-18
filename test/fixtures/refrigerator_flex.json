@@ -1,0 +1,268 @@
+{
+  "identity": {
+    "di": "fridge-flex-0000-test",
+    "types": [
+      "oic.wk.d",
+      "oic.d.refrigerator"
+    ],
+    "platformModel": "TP2X_REF_20K"
+  },
+  "resources": {
+    "/alarms/vs/0": {},
+    "/temperatures/vs/0": {
+      "x.com.samsung.da.items": [
+        {
+          "x.com.samsung.da.id": "0",
+          "x.com.samsung.da.description": "Freezer",
+          "x.com.samsung.da.desired": "-2",
+          "x.com.samsung.da.current": "-2",
+          "x.com.samsung.da.maximum": "5",
+          "x.com.samsung.da.minimum": "-8",
+          "x.com.samsung.da.unit": "Fahrenheit"
+        },
+        {
+          "x.com.samsung.da.id": "1",
+          "x.com.samsung.da.description": "Fridge",
+          "x.com.samsung.da.desired": "37",
+          "x.com.samsung.da.current": "37",
+          "x.com.samsung.da.maximum": "44",
+          "x.com.samsung.da.minimum": "34",
+          "x.com.samsung.da.unit": "Fahrenheit"
+        }
+      ]
+    },
+    "/temperature/current/freezer/0": {
+      "range": [
+        -8,
+        5
+      ],
+      "units": "F",
+      "temperature": -2
+    },
+    "/temperature/desired/freezer/0": {
+      "range": [
+        -8,
+        5
+      ],
+      "units": "F",
+      "temperature": -2
+    },
+    "/temperature/current/cooler/0": {
+      "range": [
+        34,
+        44
+      ],
+      "units": "F",
+      "temperature": 37
+    },
+    "/temperature/desired/cooler/0": {
+      "range": [
+        34,
+        44
+      ],
+      "units": "F",
+      "temperature": 37
+    },
+    "/diagnosis/vs/0": {
+      "x.com.samsung.da.diagnosisStart": "Ready"
+    },
+    "/energy/consumption/vs/0": {
+      "x.com.samsung.da.cumulativeConsumption": "469",
+      "x.com.samsung.da.cumulativePower": "2775831",
+      "x.com.samsung.da.cumulativeUnit": "Wh",
+      "x.com.samsung.da.instantaneousPower": "130",
+      "x.com.samsung.da.instantaneousPowerUnit": "W",
+      "x.com.samsung.da.monthlyConsumption": "190900",
+      "x.com.samsung.da.thismonthlyConsumption": "157960",
+      "x.com.samsung.da.cumulativeSavedPower": "0"
+    },
+    "/mode/vs/0": {
+      "x.com.samsung.da.supportedModes": [
+        "HOMECARE_WIZARD_V2",
+        "ENERGY_REPORT_MODEL",
+        "18K_REF_OUTDOOR_CONTROL_V2",
+        "SUPPORT_SABBATH_CONTROL"
+      ],
+      "x.com.samsung.da.modes": [
+        "CVN_FLEX_ZONE_18K",
+        "CV_TTYPE_RF9000A_FREEZE",
+        "WATERFILTER_ENABLE",
+        "ICEMAKER_NIGHTTIME_CTL_OFF"
+      ],
+      "x.com.samsung.da.supportedOptions": [
+        "CV_TTYPE_RF9000A_FREEZE",
+        "CV_TTYPE_RF9000A_SOFTFREEZE",
+        "CV_TTYPE_RF9000A_MEAT_FISH",
+        "CV_TTYPE_RF9000A_FRUIT_VEGGIES",
+        "CV_TTYPE_RF9000A_BEVERAGE"
+      ]
+    },
+    "/mode/0": {
+      "supportedModes": [
+        "HOMECARE_WIZARD_V2",
+        "ENERGY_REPORT_MODEL",
+        "18K_REF_OUTDOOR_CONTROL_V2",
+        "SUPPORT_SABBATH_CONTROL"
+      ],
+      "modes": [
+        "CVN_FLEX_ZONE_18K",
+        "CV_TTYPE_RF9000A_FREEZE",
+        "WATERFILTER_ENABLE",
+        "ICEMAKER_NIGHTTIME_CTL_OFF"
+      ]
+    },
+    "/defrost/block/vs/0": {
+      "x.com.samsung.da.supportedModes": [
+        "DEFROST_BLOCK_ON",
+        "DEFROST_BLOCK_OFF"
+      ],
+      "x.com.samsung.da.modes": [
+        "DEFROST_BLOCK_OFF"
+      ]
+    },
+    "/sabbath/vs/0": {
+      "x.com.samsung.da.sabbathMode": "Off"
+    },
+    "/realtimenotiforclient/vs/0": {
+      "x.com.samsung.da.timeforshortnoti": "0",
+      "x.com.samsung.da.periodicnotisubscription": "true"
+    },
+    "/information/vs/0": {
+      "x.com.samsung.da.modelNum": "TP2X_REF_20K|00137641|00000850031513290103010030000000",
+      "x.com.samsung.da.description": "TP2X_REF_20K",
+      "x.com.samsung.da.items": [
+        {
+          "x.com.samsung.da.id": "0",
+          "x.com.samsung.da.description": "WiFi Module",
+          "x.com.samsung.da.type": "Software",
+          "x.com.samsung.da.number": "02144A220110",
+          "x.com.samsung.da.newVersionAvailable": "0"
+        },
+        {
+          "x.com.samsung.da.id": "1",
+          "x.com.samsung.da.description": "Micom",
+          "x.com.samsung.da.type": "Firmware",
+          "x.com.samsung.da.number": "22102630,22072802",
+          "x.com.samsung.da.newVersionAvailable": "0"
+        }
+      ]
+    },
+    "/doors/vs/0": {
+      "x.com.samsung.da.items": [
+        {
+          "x.com.samsung.da.id": "0",
+          "x.com.samsung.da.description": "Door",
+          "x.com.samsung.da.openState": "Close"
+        },
+        {
+          "x.com.samsung.da.id": "1",
+          "x.com.samsung.da.description": "Door",
+          "x.com.samsung.da.openState": "Close"
+        },
+        {
+          "x.com.samsung.da.id": "2",
+          "x.com.samsung.da.description": "Door",
+          "x.com.samsung.da.openState": "Close"
+        }
+      ]
+    },
+    "/door/freezer/0": {
+      "openState": "Close"
+    },
+    "/door/cooler/0": {
+      "openState": "Close"
+    },
+    "/door/cvroom/0": {
+      "openState": "Close"
+    },
+    "/defrost/delay/0": {
+      "value": false
+    },
+    "/defrost/delay/vs/0": {
+      "x.com.samsung.da.delayDefrost": "Off"
+    },
+    "/defrost/reservation/vs/0": {
+      "x.com.samsung.da.items": [
+        {
+          "x.com.samsung.da.id": "0",
+          "x.com.samsung.da.description": "Summer Season",
+          "x.com.samsung.da.startTime": "0000-05-01T15:00:00",
+          "x.com.samsung.da.period": "04:00:00",
+          "x.com.samsung.da.endTime": "0000-10-31T00:00:00"
+        },
+        {
+          "x.com.samsung.da.id": "1",
+          "x.com.samsung.da.description": "Winter Season",
+          "x.com.samsung.da.startTime": "0000-11-01T06:00:00",
+          "x.com.samsung.da.period": "04:00:00",
+          "x.com.samsung.da.endTime": "0000-04-30T00:00:00"
+        }
+      ]
+    },
+    "/icemaker/status/0": {
+      "status": "On"
+    },
+    "/icemaker/status/vs/0": {
+      "x.com.samsung.da.iceMaker": "On"
+    },
+    "/refrigeration/0": {
+      "defrost": false,
+      "rapidFreeze": false,
+      "rapidCool": false
+    },
+    "/refrigeration/vs/0": {
+      "x.com.samsung.da.rapidFridge": "Off",
+      "x.com.samsung.da.rapidFreezing": "Off"
+    },
+    "/drlc/0": {
+      "DRLevel": 0,
+      "override": true
+    },
+    "/drlc/vs/0": {
+      "x.com.samsung.da.drlcLevel": "0",
+      "x.com.samsung.da.override": "On",
+      "x.com.samsung.da.durationminutes": "0"
+    },
+    "/otninformation/vs/0": {
+      "x.com.samsung.da.target": "Micom",
+      "x.com.samsung.da.newVersionAvailable": "false"
+    },
+    "/filter/waterfilter/vs/0": {
+      "x.com.samsung.da.filterUsage": "100",
+      "x.com.samsung.da.filterUsageResolution": "1",
+      "x.com.samsung.da.filterStatus": "replace",
+      "x.com.samsung.da.filterResetType": [
+        "replaceable"
+      ]
+    },
+    "/autofill/vs/0": {
+      "x.com.samsung.da.autofill": "On",
+      "x.com.samsung.da.autofillsupportmodes": [
+        "On",
+        "Off"
+      ]
+    },
+    "/icemaker/one/vs/0": {
+      "x.com.samsung.da.iceMaker.name": "CUBED_ICE",
+      "x.com.samsung.da.iceMaker.state": "On",
+      "x.com.samsung.da.iceMaker.type": "toggle",
+      "x.com.samsung.da.iceMaker.iceMakingStatus": "ICESTATUS_RUN",
+      "x.com.samsung.da.iceType.desired": "NORMAL"
+    },
+    "/icemaker/two/vs/0": {
+      "x.com.samsung.da.iceMaker.name": "ICE_BITES",
+      "x.com.samsung.da.iceMaker.state": "On",
+      "x.com.samsung.da.iceMaker.type": "toggle",
+      "x.com.samsung.da.iceMaker.iceMakingStatus": "ICESTATUS_RUN"
+    },
+    "/status/pantry/one/vs/0": {
+      "x.com.samsung.da.controllable": "true",
+      "x.com.samsung.da.name": "FLEX_CRISPER",
+      "x.com.samsung.da.mode": "TTYPE_RF9000A_FRIDGE",
+      "x.com.samsung.da.supportedOptions": [
+        "TTYPE_MEAT_FISH",
+        "TTYPE_RF9000A_FRIDGE"
+      ]
+    }
+  }
+}
