@@ -285,7 +285,14 @@ test('cooktop (issue #6): a sensor for each burner in use, one while any is, and
   const { handler, C, value, S, accessory } = setup('cooktop', 'cooktop');
   assert.equal(value('running', C.OccupancyDetected), 1);
   assert.deepEqual(['burner.0', 'burner.1', 'burner.3', 'burner.4', 'burner.5'].map((id) => value(id, C.OccupancyDetected)), [0, 1, 0, 0, 0]);
-  assert.equal(handler.services.get('burner.3').getCharacteristic(C.ConfiguredName).value, 'Unit Burner 3');
+  // Named where the owner said each burner sits (this model only).
+  assert.deepEqual(['burner.0', 'burner.1', 'burner.3', 'burner.4', 'burner.5'].map((id) => handler.services.get(id).getCharacteristic(C.ConfiguredName).value),
+    ['Unit Left Rear', 'Unit Left Front', 'Unit Center', 'Unit Right Rear', 'Unit Right Front']);
+  // Another cooktop, or the same one listing other burners, keeps numbers.
+  const other = structuredClone(f.resources);
+  other['/information/vs/0'][`${V}modelNum`] = 'TP2X_DA-KS-COOKTOP-000009|1|';
+  assert.deepEqual(describeDevice(f.identity, other).features.filter((r) => r.type === 'burner').map((r) => r.name),
+    ['Burner 1', 'Burner 2', 'Burner 3', 'Burner 4', 'Burner 5']);
   assert.equal(value('timer', C.OccupancyDetected), 0);
   assert.equal(accessory.getService(S.Switch), undefined, 'no switch: a heating appliance is not commanded');
 });

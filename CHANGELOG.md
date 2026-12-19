@@ -2,6 +2,18 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 2.0.29
+
+Cooktops. Everything else is as it was.
+
+- **A cooktop's burners named where they sit** (issue #6). For the cooktop whose owner told us its layout, the burner sensors are now named Left Rear, Left Front, Center, Right Rear and Right Front instead of Burner 1 to Burner 5. Only that model, listing those burners, is named this way; any other cooktop keeps numbers. A name changed in Apple Home is kept.
+
+**بالعربية**
+
+المواقد. ولم يتغير شيء آخر.
+
+- **شعلات الموقد بأسماء أماكنها** (البلاغ #6). في الموقد الذي أخبرنا مالكه بترتيبه، صارت حساسات الشعلات تُسمّى: الخلفية اليسرى، والأمامية اليسرى، والوسطى، والخلفية اليمنى، والأمامية اليمنى (بالإنجليزية في تطبيق المنزل) بدل Burner 1 إلى Burner 5. هذا الموديل وحده، بهذه الشعلات، يُسمّى هكذا، وبقية المواقد تبقى بالأرقام. والاسم الذي غيّره المستخدم في تطبيق المنزل يبقى كما هو.
+
 ## 2.0.28
 
 The JavaScript engine. The Python engine, HomeKit, Matter and the settings are as they were.

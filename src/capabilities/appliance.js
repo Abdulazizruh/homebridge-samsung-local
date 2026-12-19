@@ -246,6 +246,20 @@ function cooktop(resources, kind) {
   return burners.length || timer !== null ? { burners, timer } : null;
 }
 
+/**
+ * Where each burner sits, for a cooktop whose layout an owner has told us (issue #6, 2.0.28): the model
+ * and the burners it lists must both match. Any other cooktop keeps "Burner 1" to "Burner N".
+ */
+const BURNER_PLACES = [
+  { model: /^TP2X_DA-KS-COOKTOP-000001\b/, places: { 0: 'Left Rear', 1: 'Left Front', 3: 'Center', 4: 'Right Rear', 5: 'Right Front' } },
+];
+
+function burnerPlaces(resources, burners) {
+  const model = String(resources['/information/vs/0']?.[`${V}modelNum`] ?? '');
+  const listed = burners.map((b) => b.index).sort().join(',');
+  return BURNER_PLACES.find((l) => l.model.test(model) && Object.keys(l.places).sort().join(',') === listed)?.places ?? null;
+}
+
 const BUSY = new Set(['run', 'running', 'active', 'cooking', 'preheat', 'preheating']);
 
 /**
@@ -326,7 +340,8 @@ export function buildApplianceModel(resources = {}, kind = 'unknown') {
     if (!parts.some((p) => p.id === 'running') && hob.burners.length) {
       parts.push({ id: 'running', type: 'running', control: false, value: hob.burners.some((b) => b.on), remainingSeconds: 0 });
     }
-    hob.burners.forEach((b, i) => parts.push({ id: `burner.${b.index}`, type: 'burner', control: false, value: b.on, name: `Burner ${i + 1}` }));
+    const places = burnerPlaces(resources, hob.burners);
+    hob.burners.forEach((b, i) => parts.push({ id: `burner.${b.index}`, type: 'burner', control: false, value: b.on, name: places?.[b.index] ?? `Burner ${i + 1}` }));
     if (hob.timer !== null) {
       parts.push({ id: 'timer', type: 'timer', control: false, value: hob.timer });
     }
