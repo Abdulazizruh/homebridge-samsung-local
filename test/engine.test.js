@@ -15,11 +15,11 @@ const { decodeCbor } = require('../engine/vendor/ocf/cbor.js');
 const V = 'x.com.samsung.da.';
 
 /** A simulated appliance speaking real DTLS and CoAP, fed from a capture. */
-async function appliance(name, { device1 = null } = {}) {
+async function appliance(name, { device1 = null, trailing = null } = {}) {
   const fx = fixture(name);
   const resources = { ...structuredClone(fx.resources), '/oic/d': { di: fx.identity.di, rt: fx.identity.types, n: 'sim' } };
   const device0 = [{ rt: ['oic.wk.col'] }, ...Object.entries(fx.resources).map(([href, rep]) => ({ href, rep }))];
-  const sim = new SimAppliance({ resources, device0, device1 });
+  const sim = new SimAppliance({ resources, device0, device1, trailing });
   const { certPem, keyPem } = await mintEcdsaServerCertificate();
   await sim.start(certPem, keyPem);
   return { sim, di: fx.identity.di, resources };
@@ -104,6 +104,22 @@ test('JavaScript engine: a washer without a second compartment is asked once in 
   assert.ok(!Object.keys(events.findLast((e) => e.ev === 'state').resources).some((h) => h.startsWith('/device/1')));
   await helper.request('probe', { host: '127.0.0.1', port: ac.port }, 30_000);
   assert.equal(ac.device1Reads ?? 0, 0);
+});
+
+test('JavaScript engine: a reading with a few bytes after it is read, as the Python helper reads it (issue #8)', async (t) => {
+  const { sim, resources } = await appliance('ac_windfree', { trailing: [0x00, 0x00, 0xff] });
+  const { helper } = engine();
+  t.after(async () => { await helper.stop(); await sim.close(); });
+  await helper.start();
+  const result = await helper.request('probe', { host: '127.0.0.1', port: sim.port }, 30_000);
+  assert.deepEqual(result.resources['/mode/vs/0'], resources['/mode/vs/0']);
+});
+
+test('JavaScript engine: a broken reading is still refused (CBOR cut short)', async () => {
+  const { decodeCbor, encodeCbor } = require('../engine/vendor/ocf/cbor.js');
+  const whole = encodeCbor({ a: 'On', b: [1, 2] });
+  assert.deepEqual(decodeCbor(Buffer.concat([whole, Buffer.from([0x01])])), { a: 'On', b: [1, 2] });
+  assert.throws(() => decodeCbor(whole.subarray(0, whole.length - 2)));
 });
 
 test('JavaScript engine: a different appliance at a known address is refused', async (t) => {

@@ -67,8 +67,11 @@ class SimAppliance {
                 : links;
             return (0, cbor_1.encodeCbor)(filtered);
         }
-        if (href === "/device/0")
-            return (0, cbor_1.encodeCbor)(this.state.device0);
+        if (href === "/device/0") {
+            // Some appliances send a few bytes after the reading (issue #8).
+            const body = (0, cbor_1.encodeCbor)(this.state.device0);
+            return this.state.trailing ? Buffer.concat([body, Buffer.from(this.state.trailing)]) : body;
+        }
         if (href === "/device/1") {
             // A second compartment (FlexWash, FlexDry) answers here; an appliance without one, 4.04.
             this.device1Reads = (this.device1Reads ?? 0) + 1;

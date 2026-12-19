@@ -2,6 +2,18 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 2.0.28
+
+The JavaScript engine. The Python engine, HomeKit, Matter and the settings are as they were.
+
+- **A reading with a few bytes after it is read** (issue #8). Some air conditioners now and then send a few bytes after their reading. The JavaScript engine refused the whole reading ("Data read, but end of buffer not reached"), and the appliance showed as not responding until a later reading came whole. It now reads the reading and leaves the bytes after it, as the Python engine always has. A reading cut short is still refused.
+
+**بالعربية**
+
+محرك JavaScript. ولم يتغير شيء في محرك Python وHomeKit وMatter والإعدادات.
+
+- **تُقرأ القراءة التي تليها بايتات زائدة** (البلاغ #8). بعض المكيفات ترسل أحيانًا بايتات قليلة بعد قراءتها. كان محرك JavaScript يرفض القراءة كلها («Data read, but end of buffer not reached»)، فيظهر الجهاز غير مستجيب حتى تصل قراءة سليمة. صار يقرأ القراءة ويترك ما بعدها، كما يفعل محرك Python دائمًا. وما زالت القراءة الناقصة تُرفض.
+
 ## 2.0.27
 
 Refrigerators, cooktops, and the settings page. Air conditioners, washers, TVs and Matter are as they were.

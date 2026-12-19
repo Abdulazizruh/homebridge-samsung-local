@@ -19,7 +19,19 @@ const decoder = new cbor_x_1.Encoder({ useRecords: false, mapsAsObjects: true, t
 function decodeCbor(buf) {
     if (buf.length === 0)
         return undefined;
-    return decoder.decode(buf);
+    try {
+        return decoder.decode(buf);
+    }
+    catch (error) {
+        // Some appliances send a few bytes after the reading itself (issue #8: "Data read, but end of
+        // buffer not reached", now and then, on an air conditioner). The Python helper's cbor2 reads
+        // the first item and leaves the rest; this reads it the same way (2.0.28).
+        if (!/end of buffer not reached/.test(String(error?.message)))
+            throw error;
+        let first;
+        decoder.decodeMultiple(buf, (value) => { first = value; return false; });
+        return first;
+    }
 }
 function head(major, n) {
     const mt = major << 5;
