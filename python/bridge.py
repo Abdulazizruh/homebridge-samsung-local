@@ -35,7 +35,7 @@ import ipaddress
 import re
 from concurrent.futures import ThreadPoolExecutor
 
-HELPER_VERSION = "0.1.11"
+HELPER_VERSION = "0.1.12"
 
 # The identity Samsung appliances of this generation grant local access to.
 # Published constant from SmartThings-Local's setup_cert.py (MIT).
@@ -48,6 +48,8 @@ LEGACY_HTTP_PORT = 8888
 LOCAL_PORT_BASE = 61300
 
 READ_TIMEOUT_S = 10.0
+READ_ATTEMPTS = 3
+GARBLED_RETRY_S = 0.3
 WRITE_TIMEOUT_S = 8.0
 CONNECT_TIMEOUT_S = 12.0
 BACKOFF_STEPS_S = (5, 10, 20, 40, 60)
@@ -300,7 +302,11 @@ def _decode(code, payload):
         return code, None
     if code >> 5 != 2:
         return code, None
-    return code, cbor2.loads(payload)
+    try:
+        return code, cbor2.loads(payload)
+    except Exception as err:  # noqa: BLE001
+        err.garbled = True  # an answer that arrived, but could not be read: asked again (2.0.30)
+        raise
 
 
 def code_str(code):
@@ -448,19 +454,41 @@ class Link:
         return out
 
     def _read_main(self):
-        """The main drum's resources. Batch read, per-href as fallback."""
+        """The main drum's resources. An answer that arrives but cannot be read (cut short, or a
+        2.05 without the reading: issues #8 and #9) is asked for again, up to READ_ATTEMPTS times,
+        before the appliance is called unreachable (2.0.30)."""
+        attempt = 1
+        while True:
+            try:
+                return self._read_main_once()
+            except Exception as err:  # noqa: BLE001
+                if not getattr(err, "garbled", False):
+                    raise
+                if attempt >= READ_ATTEMPTS:
+                    raise
+                self.garbled_reads = getattr(self, "garbled_reads", 0) + 1
+                time.sleep(GARBLED_RETRY_S * attempt)
+                attempt += 1
+
+    def _read_main_once(self):
+        """One read of the main drum. Batch read, per-href as fallback."""
         if self._batch_query is None:
             code, body = self.get(["device", "0"])
             if code == 0x45 and isinstance(body, dict) and isinstance(body.get("links"), list):
                 code, body = self.get(["device", "0"], query=("if=oic.if.b",))
                 if code == 0x45 and isinstance(body, list):
                     self._batch_query = ("if=oic.if.b",)
-            elif code == 0x45:
+            elif code == 0x45 and isinstance(body, list):
+                # Only a reading settles it: an empty or broken 2.05 fixed the plain form for good before.
                 self._batch_query = ()
         else:
             code, body = self.get(["device", "0"], query=self._batch_query)
         if code == 0x45 and isinstance(body, list):
             return parse_batch(body), "batch"
+        if code == 0x45:
+            err = HelperError("unexpected_response", "/device/0 answered 2.05 without a reading")
+            err.garbled = True
+            raise err
         if code == 0x81:
             raise HelperError("auth_rejected", "The appliance refused this certificate (4.01).")
         if code != 0x84:

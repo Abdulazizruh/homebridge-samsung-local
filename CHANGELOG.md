@@ -2,6 +2,20 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 2.0.30
+
+Both engines. HomeKit, Matter and the settings are as they were.
+
+- **An answer that cannot be read is asked for again** (issue #9). Now and then an air conditioner answers the reading with nothing in it, or with a reading cut short. One such answer took the whole connection down ("not reachable … /device/0 answered 2.05"), and the appliance stayed unreachable for minutes until a new connection was made, so a command sent then could not reach it. Such an answer is now asked for again, up to three times, a moment apart. Three in a row are still an error. A silent appliance is handled as before.
+- **An empty answer no longer fixes how the appliance is read.** On a new connection, the first answer decides which form of the reading to ask for from then on. An empty answer could decide it, and every later reading on that connection then came back in the wrong form. Only a real reading decides it now.
+
+**بالعربية**
+
+المحركان كلاهما. ولم يتغير شيء في HomeKit وMatter والإعدادات.
+
+- **يُعاد طلب الجواب الذي لا يُقرأ** (البلاغ #9). يجيب المكيف أحيانًا عن طلب القراءة بجواب فارغ أو بقراءة ناقصة. كان جواب واحد من هذا يُسقط الاتصال كله («not reachable … /device/0 answered 2.05»)، فيبقى الجهاز غير متاح دقائق حتى يُفتح اتصال جديد، ولا يصله أمر أثناءها. صار هذا الجواب يُطلب من جديد حتى ثلاث مرات، بينها لحظة. وثلاثة متتالية تبقى خطأ. والجهاز الصامت يُعامل كما كان.
+- **صار الجواب الفارغ لا يحدد طريقة قراءة الجهاز.** في الاتصال الجديد يحدد أول جواب صيغة القراءة التي تُطلب بعده. كان الجواب الفارغ قد يحددها، فتأتي كل القراءات التالية في ذلك الاتصال بالصيغة الخطأ. صارت القراءة الحقيقية وحدها تحددها.
+
 ## 2.0.29
 
 Cooktops. Everything else is as it was.

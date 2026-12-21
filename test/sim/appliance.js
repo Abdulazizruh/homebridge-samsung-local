@@ -68,6 +68,11 @@ class SimAppliance {
             return (0, cbor_1.encodeCbor)(filtered);
         }
         if (href === "/device/0") {
+            // Some appliances answer 2.05 now and then without the reading (issue #9), or cut short.
+            if (this.state.unreadable?.length) {
+                const kind = this.state.unreadable.shift();
+                return kind === "empty" ? Buffer.alloc(0) : (0, cbor_1.encodeCbor)(this.state.device0).subarray(0, 5);
+            }
             // Some appliances send a few bytes after the reading (issue #8).
             const body = (0, cbor_1.encodeCbor)(this.state.device0);
             return this.state.trailing ? Buffer.concat([body, Buffer.from(this.state.trailing)]) : body;

@@ -27,7 +27,7 @@ const { CoapSession } = require('./vendor/coap/session.js');
 const { decodeCbor, encodeCbor } = require('./vendor/ocf/cbor.js');
 const { mintClientCertificate, DEFAULT_CLIENT_UUID } = require('./vendor/auth/cert.js');
 
-export const HELPER_VERSION = 'js-0.1.7';
+export const HELPER_VERSION = 'js-0.1.8';
 const SUBSCRIBE_CONFIRM_MS = 3000;
 const SEND_RATE_PER_S = 25;
 const KNOWN_PORT_TIMEOUT_MS = 6000;
@@ -37,6 +37,8 @@ const MULTICAST_SECURE_PORT = 5684;
 const LEGACY_HTTP_PORT = 8888;
 const LOCAL_PORT_BASE = 61300;
 const READ_TIMEOUT_MS = 10_000;
+const READ_ATTEMPTS = 3;
+const GARBLED_RETRY_MS = 300;
 const WRITE_TIMEOUT_MS = 8000;
 const CONNECT_TIMEOUT_MS = 12_000;
 const BACKOFF_STEPS_S = [5, 10, 20, 40, 60];
@@ -279,7 +281,12 @@ class Link {
     const res = await this.session.get(pathSegments, query, timeoutMs);
     let body = null;
     if (res.code >> 5 === 2 && res.payload?.length) {
-      body = decodeCbor(res.payload);
+      try {
+        body = decodeCbor(res.payload);
+      } catch (error) {
+        error.garbled = true; // an answer that arrived, but could not be read: asked again (2.0.30)
+        throw error;
+      }
     }
     return { code: res.code, body };
   }
@@ -385,8 +392,27 @@ class Link {
     return out;
   }
 
-  /** The main drum's resources: one batch read, per-resource as fallback. */
+  /**
+   * The main drum's resources. An answer that arrives but cannot be read (cut short, or a 2.05
+   * without the reading: issues #8 and #9) is asked for again, up to READ_ATTEMPTS times, before the
+   * appliance is called unreachable: it took the whole connection down for minutes before (2.0.30).
+   */
   async #readMain() {
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        return await this.#readMainOnce();
+      } catch (error) {
+        if (!error?.garbled || attempt >= READ_ATTEMPTS) {
+          throw error;
+        }
+        this.garbledReads = (this.garbledReads ?? 0) + 1;
+        await new Promise((r) => setTimeout(r, GARBLED_RETRY_MS * attempt));
+      }
+    }
+  }
+
+  /** One read of the main drum: one batch read, per-resource as fallback. */
+  async #readMainOnce() {
     let res;
     if (this.batchQuery === null) {
       res = await this.get(['device', '0']);
@@ -395,7 +421,8 @@ class Link {
         if (res.code === 0x45 && Array.isArray(res.body)) {
           this.batchQuery = ['if=oic.if.b'];
         }
-      } else if (res.code === 0x45) {
+      } else if (res.code === 0x45 && Array.isArray(res.body)) {
+        // Only a reading settles it: an empty or broken 2.05 fixed the plain form for good before.
         this.batchQuery = [];
       }
     } else {
@@ -403,6 +430,9 @@ class Link {
     }
     if (res.code === 0x45 && Array.isArray(res.body)) {
       return { resources: parseBatch(res.body), readMode: 'batch' };
+    }
+    if (res.code === 0x45) {
+      throw Object.assign(new HelperError('unexpected_response', '/device/0 answered 2.05 without a reading'), { garbled: true });
     }
     if (res.code === 0x81) {
       throw new HelperError('auth_rejected', 'The appliance refused this certificate (4.01).');

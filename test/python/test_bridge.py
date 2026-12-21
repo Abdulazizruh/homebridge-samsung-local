@@ -569,3 +569,64 @@ class NoReadRightAfterWrite(unittest.TestCase):
         between = [r for r in reads if writes[0] < r < writes[-1]]
         self.assertEqual(between, [])
         self.assertTrue(any(r >= writes[-1] + 0.35 for r in reads))
+
+
+class UnreadableAnswer(unittest.TestCase):
+    """An answer that arrives but cannot be read is asked for again (issues #8 and #9, 2.0.30)."""
+
+    def link(self, answers):
+        link = bridge.Link.__new__(bridge.Link)
+        link._batch_query, link._top, link._last_top, link._types = None, None, None, ["oic.d.airconditioner"]
+        asked = []
+
+        def get(path, query=(), timeout=None):
+            asked.append(tuple(query))
+            answer = answers.pop(0) if answers else (0x45, [{"rt": ["oic.wk.col"]}, {"href": "/power/vs/0", "rep": {"x.com.samsung.da.power": "On"}}])
+            if isinstance(answer, Exception):
+                raise answer
+            return answer
+
+        link.get = get
+        return link, asked
+
+    def setUp(self):
+        self.pause = bridge.GARBLED_RETRY_S
+        bridge.GARBLED_RETRY_S = 0
+
+    def tearDown(self):
+        bridge.GARBLED_RETRY_S = self.pause
+
+    def test_a_2_05_without_the_reading_is_asked_again(self):
+        link, asked = self.link([(0x45, None)])
+        resources, _ = link.read_resources()
+        self.assertIn("/power/vs/0", resources)
+        self.assertEqual(len(asked), 2)
+        self.assertEqual(link._batch_query, (), "settled by the reading, not by the empty answer")
+
+    def test_a_broken_answer_is_asked_again(self):
+        broken = ValueError("premature end of stream")
+        broken.garbled = True  # as _decode marks it
+        link, _ = self.link([broken])
+        resources, _ = link.read_resources()
+        self.assertIn("/power/vs/0", resources)
+
+    def test_three_unreadable_answers_are_still_an_error(self):
+        link, asked = self.link([(0x45, None), (0x45, None), (0x45, None), (0x45, None)])
+        with self.assertRaises(bridge.HelperError):
+            link.read_resources()
+        self.assertEqual(len(asked), 3)
+
+    def test_decode_marks_a_broken_answer(self):
+        try:
+            import cbor2  # noqa: F401
+        except ImportError:
+            self.skipTest("cbor2 is not installed here")
+        with self.assertRaises(Exception) as caught:
+            bridge._decode(0x45, b"\x82\x01")
+        self.assertTrue(caught.exception.garbled)
+
+    def test_a_timeout_is_not_asked_again_here(self):
+        link, asked = self.link([TimeoutError("timed out")])
+        with self.assertRaises(TimeoutError):
+            link.read_resources()
+        self.assertEqual(len(asked), 1)

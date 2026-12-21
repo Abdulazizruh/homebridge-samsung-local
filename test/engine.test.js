@@ -15,11 +15,11 @@ const { decodeCbor } = require('../engine/vendor/ocf/cbor.js');
 const V = 'x.com.samsung.da.';
 
 /** A simulated appliance speaking real DTLS and CoAP, fed from a capture. */
-async function appliance(name, { device1 = null, trailing = null } = {}) {
+async function appliance(name, { device1 = null, trailing = null, unreadable = null } = {}) {
   const fx = fixture(name);
   const resources = { ...structuredClone(fx.resources), '/oic/d': { di: fx.identity.di, rt: fx.identity.types, n: 'sim' } };
   const device0 = [{ rt: ['oic.wk.col'] }, ...Object.entries(fx.resources).map(([href, rep]) => ({ href, rep }))];
-  const sim = new SimAppliance({ resources, device0, device1, trailing });
+  const sim = new SimAppliance({ resources, device0, device1, trailing, unreadable });
   const { certPem, keyPem } = await mintEcdsaServerCertificate();
   await sim.start(certPem, keyPem);
   return { sim, di: fx.identity.di, resources };
@@ -113,6 +113,24 @@ test('JavaScript engine: a reading with a few bytes after it is read, as the Pyt
   await helper.start();
   const result = await helper.request('probe', { host: '127.0.0.1', port: sim.port }, 30_000);
   assert.deepEqual(result.resources['/mode/vs/0'], resources['/mode/vs/0']);
+});
+
+test('JavaScript engine: a 2.05 without the reading, or one cut short, is asked for again (issue #9)', async (t) => {
+  const { sim, resources } = await appliance('ac_windfree', { unreadable: ['empty', 'cut'] });
+  const { helper } = engine();
+  t.after(async () => { await helper.stop(); await sim.close(); });
+  await helper.start();
+  const result = await helper.request('probe', { host: '127.0.0.1', port: sim.port }, 30_000);
+  assert.deepEqual(result.resources['/mode/vs/0'], resources['/mode/vs/0']);
+  assert.deepEqual(sim.state.unreadable, [], 'both were answered, then the reading came');
+});
+
+test('JavaScript engine: three unreadable answers in a row are still an error', async (t) => {
+  const { sim } = await appliance('ac_windfree', { unreadable: ['empty', 'empty', 'empty', 'empty'] });
+  const { helper } = engine();
+  t.after(async () => { await helper.stop(); await sim.close(); });
+  await helper.start();
+  await assert.rejects(helper.request('probe', { host: '127.0.0.1', port: sim.port }, 30_000), /2\.05 without a reading/);
 });
 
 test('JavaScript engine: a broken reading is still refused (CBOR cut short)', async () => {
