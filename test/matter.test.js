@@ -67,7 +67,19 @@ async function open(name, { via, extra = {}, withMatter = true, config = {}, sto
     api, platform, id, device, at, storage,
     state: (part, cluster, key) => real.server.getAccessoryState(at(part, key).uuid, cluster, at(part, key).partId),
     set: (part, cluster, attributes, key) => real.server.updateAccessoryState(at(part, key).uuid, cluster, attributes, at(part, key).partId, { callHandlers: true }),
-    command: (part, cluster, name, args, key) => real.server.triggerCommand(at(part, key).uuid, cluster, name, args, at(part, key).partId),
+    // matter.js refuses a command on a part whose state the plugin is writing at that very moment
+    // ("Cannot lock … synchronously"): the publish run of 2.0.30 failed on it once. The test sends it
+    // again a moment later, as a phone would; any other refusal still fails the test.
+    command: async (part, cluster, name, args, key) => {
+      for (let attempt = 1; ; attempt += 1) {
+        try {
+          return await real.server.triggerCommand(at(part, key).uuid, cluster, name, args, at(part, key).partId);
+        } catch (error) {
+          if (attempt >= 3 || !/Cannot lock .* synchronously/.test(String(error?.message))) { throw error; }
+          await new Promise((r) => { setTimeout(r, 200); });
+        }
+      }
+    },
     resources: () => device.link.resources,
   };
 }
@@ -560,8 +572,9 @@ test('the temperature from Matter goes on the step of the HomeKit dial in the di
   if (skipped(t)) { return; }
   quietLog.lines.length = 0;
   const desired = (ac) => ac.resources()['/temperature/desired/0']?.temperature;
-  const cooling = (ac) => ac.state('climate', 'thermostat').occupiedCoolingSetpoint;
-  const heating = (ac) => ac.state('climate', 'thermostat').occupiedHeatingSetpoint;
+  // Read only once the part is there: a slow runner asked before it was (2.0.30's publish run).
+  const cooling = (ac) => ac.state('climate', 'thermostat')?.occupiedCoolingSetpoint;
+  const heating = (ac) => ac.state('climate', 'thermostat')?.occupiedHeatingSetpoint;
 
   // A unit of whole degrees: the half degree the Home app sends goes to the whole one in the
   // direction it moved, so each press is one degree, down as well as up.
