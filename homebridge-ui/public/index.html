@@ -464,6 +464,9 @@
       tvModeTileNote: 'A real TV tile, the remote in Control Centre and input buttons. Apple requires each TV tile to be added on its own: after you press Add, its code (a picture to scan and the digits) appears beside the TV in the list below.',
       tvModeSwitchesNote: 'Power, Mute, Volume Up and Volume Down appear by themselves with your other appliances. No TV tile and no remote.',
       tvWake: 'Switching on from fully off uses wake-on-network; it works on most models, best with a network cable.',
+      tvWakeUrlTitle: 'Wake address (optional, for a TV on another network)',
+      tvWakeUrlNote: 'Leave empty to keep switching on as it is now. For a TV on another subnet or VLAN, where the wake-up broadcast cannot reach: switching it on from fully off calls this http or https address once instead, and something on the TV\'s network (a small script, a router, a home server) sends the wake-up packet there. {mac} is replaced with the TV\'s MAC address.',
+      tvWakeUrlBad: 'The wake address must start with http:// or https://, or be left empty.',
       err_tv_off: 'The TV does not answer. Switch it on and try again.',
       err_tv_timeout: 'Nobody chose "Allow" on the TV in time. Press Pair again and answer on the TV screen.',
       err_tv_denied: 'The TV refused. On the TV open Settings → General → External Device Manager → Device Connection Manager → Device List, remove the old entry, then pair again.',
@@ -690,6 +693,9 @@
       tvModeTileNote: 'بطاقة تلفزيون حقيقية، وريموت في مركز التحكم، وأزرار للمداخل. تشترط Apple إضافة كل بطاقة تلفزيون بمفردها: بعد الضغط على «إضافة» يظهر رمزه (صورة للمسح والأرقام تحتها) بجانب التلفزيون في القائمة بالأسفل.',
       tvModeSwitchesNote: 'تظهر مفاتيح التشغيل والكتم ورفع الصوت وخفضه تلقائيًا مع بقية أجهزتك، دون بطاقة تلفزيون ودون ريموت.',
       tvWake: 'التشغيل من الإطفاء الكامل يعتمد على الإيقاظ عبر الشبكة، ويعمل في أغلب الموديلات، والأفضل مع كيبل الشبكة.',
+      tvWakeUrlTitle: 'عنوان الإيقاظ (اختياري، لتلفزيون على شبكة أخرى)',
+      tvWakeUrlNote: 'اتركه فارغًا ليبقى التشغيل كما هو الآن. لتلفزيون على شبكة فرعية أو VLAN أخرى لا يصلها نداء الإيقاظ العام: يُستدعى هذا العنوان (http أو https) مرة واحدة بدلًا منه عند التشغيل من الإطفاء الكامل، ويتولى شيء على شبكة التلفزيون (سكربت صغير أو راوتر أو خادم منزلي) إرسال حزمة الإيقاظ هناك. يُستبدل {mac} بعنوان MAC للتلفزيون.',
+      tvWakeUrlBad: 'عنوان الإيقاظ يجب أن يبدأ بـ http:// أو https://، أو يُترك فارغًا.',
       err_tv_off: 'التلفزيون لم يستجب. شغّله ثم أعد المحاولة.',
       err_tv_timeout: 'لم يُضغط «سماح» على التلفزيون في الوقت المحدد. اضغط «اقتران» مرة أخرى وأجب على شاشة التلفزيون.',
       err_tv_denied: 'رفض التلفزيون الاتصال. افتح في التلفزيون: الإعدادات ← عام ← إدارة الأجهزة الخارجية ← إدارة اتصال الأجهزة ← قائمة الأجهزة، واحذف الإدخال القديم، ثم اقترن من جديد.',
@@ -1237,6 +1243,9 @@
         <div class="sl-muted mt-2">${t('tvNothing')}</div>
         <details class="mt-2"><summary>${t('phTitle')}</summary>
           <ul class="sl-muted mt-1 mb-0" style="padding-inline-start:1.2em"><li>${t('phNote1')}</li><li>${t('phNote2')}</li><li>${t('phNote4')}</li><li>${t('phNote3')}</li><li>${t('tvWake')}</li></ul></details>
+        <details class="mt-2" ${existing?.tvWakeUrl ? 'open' : ''}><summary>${t('tvWakeUrlTitle')}</summary>
+          <div class="sl-muted mt-1">${t('tvWakeUrlNote')}</div>
+          <input id="sl-tv-wakeurl" class="form-control form-control-sm mt-1" dir="ltr" autocomplete="off" placeholder="http://192.168.1.20:5055/wake?mac={mac}" value="${esc(existing?.tvWakeUrl ?? '')}"></details>
         <button class="btn btn-success mt-2" id="sl-add-tv" ${ready ? '' : 'disabled'}>${existing ? t('update') : t('add')}</button>
         ${p.tv.configured ? `<details class="mt-3"><summary>${t('kbTitle')}</summary>
           <div class="sl-muted mt-1">${t('kbNote')}</div>
@@ -1352,6 +1361,19 @@
         $('sl-tv-pin').classList.remove('is-invalid');
         if (pin) { entry.appleRemotePin = pin; } else { delete entry.appleRemotePin; }
       }
+      if ($('sl-tv-wakeurl')) {
+        // Empty keeps the wake-up broadcast; anything else must be an http or https address.
+        const wakeUrl = $('sl-tv-wakeurl').value.trim();
+        let usable = !wakeUrl;
+        try { usable = usable || ['http:', 'https:'].includes(new URL(wakeUrl.replaceAll('{mac}', '00-00-00-00-00-00')).protocol); } catch { usable = false; }
+        if (!usable) {
+          $('sl-tv-wakeurl').classList.add('is-invalid'); $('sl-tv-wakeurl').focus();
+          homebridge.toast.warning(t('tvWakeUrlBad'));
+          return;
+        }
+        $('sl-tv-wakeurl').classList.remove('is-invalid');
+        if (wakeUrl) { entry.tvWakeUrl = wakeUrl; }
+      }
       if (entry.appleRemote && box.querySelector('[name="sl-tv-touch"]:checked:not(:disabled)')?.value === 'pointer') { entry.appleRemoteTouch = 'pointer'; } else { delete entry.appleRemoteTouch; }
       done();
       await change(() => {
@@ -1361,6 +1383,8 @@
           // A code that was cleared in the field goes back to the default: the earlier one must not stay behind.
           if ($('sl-tv-pin') && !('appleRemotePin' in entry)) { delete config.devices[i].appleRemotePin; }
           if (!('appleRemoteTouch' in entry)) { delete config.devices[i].appleRemoteTouch; }
+          // A wake address cleared in the field goes back to the broadcast.
+          if ($('sl-tv-wakeurl') && !('tvWakeUrl' in entry)) { delete config.devices[i].tvWakeUrl; }
           viaInto(config.devices[i]);
         } else { viaInto(entry); config.devices.push(entry); }
       });

@@ -364,6 +364,12 @@
                 }
               }
             },
+            "tvWakeUrl": {
+              "title": "Wake address (TV only, optional)",
+              "type": "string",
+              "placeholder": "http://192.168.1.20:5055/wake?mac={mac}",
+              "description": "Leave empty to switch the TV on as before, with a wake-up broadcast. For a TV on another subnet or VLAN, which a broadcast cannot reach: switching it on from fully off then calls this http or https address once, and something on the TV's network (a small script, a router, a home server) sends the wake-up packet there. {mac} is replaced with the TV's MAC address."
+            },
             "appleRemote": {
               "title": "iPhone remote with keyboard",
               "type": "boolean",

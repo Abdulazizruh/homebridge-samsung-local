@@ -2,6 +2,20 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 2.0.31
+
+TVs: one new option, off by default. Air conditioners, washers, HomeKit, Matter and every existing setting are as they were.
+
+- **Wake address for a TV on another network** (issue #10). A TV that is fully off is switched on with a wake-on-network broadcast, which does not cross a router, so a TV on another subnet or VLAN could not be switched on. A TV's options now have an optional wake address: an http or https address of something on the TV's network that sends the wake-up packet there. When it is set, switching the TV on from fully off calls it once instead of the broadcast; `{mac}` in it is replaced with the TV's MAC address. An error answer, or none within 5 s, is a failed switch-on, and the log says why without writing the address. Left empty, nothing changes.
+- This version also carries the changes of 2.0.30.
+
+**بالعربية**
+
+التلفزيونات: خيار جديد واحد، مطفأ افتراضيًا. ولم يتغير شيء في المكيفات والغسالات وHomeKit وMatter وأي إعداد موجود.
+
+- **عنوان إيقاظ لتلفزيون على شبكة أخرى** (البلاغ #10). التلفزيون المطفأ كليًا يُشغَّل بنداء إيقاظ عام عبر الشبكة، وهذا النداء لا يعبر الراوتر، فلم يكن التلفزيون على شبكة فرعية أو VLAN أخرى يُشغَّل. صار في خيارات التلفزيون عنوان إيقاظ اختياري: عنوان http أو https لشيء على شبكة التلفزيون يرسل حزمة الإيقاظ هناك. إن ضُبط يُستدعى مرة واحدة بدل النداء العام عند التشغيل من الإطفاء الكامل، ويُستبدل `{mac}` فيه بعنوان MAC للتلفزيون. والجواب بخطأ أو عدم الجواب خلال 5 ثوانٍ فشلٌ للتشغيل، ويذكر السجل السبب دون كتابة العنوان. وإن تُرك فارغًا لا يتغير شيء.
+- وتحمل هذه النسخة تغييرات 2.0.30 أيضًا.
+
 ## 2.0.30
 
 Both engines. HomeKit, Matter and the settings are as they were.

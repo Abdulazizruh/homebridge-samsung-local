@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
+import http from 'node:http';
 import net from 'node:net';
 import test from 'node:test';
 import { SamsungLocalPlatform } from '../src/platform.js';
 import { PLATFORM_NAME } from '../src/settings.js';
 import { pluginPaths, readJson } from '../src/storage.js';
-import { TizenRemote, pointerSupport, tvInfo } from '../src/tv/tizenClient.js';
+import { TizenRemote, pointerSupport, tvInfo, wakeThroughUrl, wakeUrlOf } from '../src/tv/tizenClient.js';
 import { makeApi, quietLog, tmpDir, waitFor } from './support.js';
 import { fakeTv } from './support-tv.js';
 
@@ -866,4 +867,79 @@ test('2014 and 2015 TV models are told apart: found by a scan, not offered a lin
   }
   assert.equal(oldRemoteModel('ANY', 2015), true);
   assert.equal(oldRemoteModel('ANY', 2016), false);
+});
+
+// A TV that is fully off: nothing answers on its ports.
+async function bootOffTv(extra, overrides = {}) {
+  const tv = await fakeTv();
+  const ports = { ...tv.ports, screenPort: 1 };
+  tv.close();
+  const api = makeApi(tmpDir());
+  const platform = new SamsungLocalPlatform(quietLog,
+    { platform: PLATFORM_NAME, devices: [{ host: '127.0.0.1', id: 'tv-tv-test-1', type: 'tv', tvMode: 'tile', name: 'Majlis TV', mac: 'AA-BB-CC-00-11-22', ...extra }] }, api,
+    { tv: { ports, pollMs: 60, ...overrides }, appleRemote: { advertise: false }, createHelper: () => { throw new Error('a TV must not need the Python helper'); } });
+  await platform.start();
+  const handler = platform.tvs[0];
+  await waitFor(() => handler.reachable === false);
+  return { api, platform, handler, tile: handler.services.get('tv') };
+}
+
+async function relay(status = 200) {
+  const asked = [];
+  const server = http.createServer((req, res) => { asked.push(req.url); res.statusCode = status; res.end('ok'); });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  return { asked, url: `http://127.0.0.1:${server.address().port}`, close: () => server.close() };
+}
+
+test('TV wake address (option): switching on from fully off calls it once, with {mac} filled in, and sends no broadcast', async (t) => {
+  const r = await relay();
+  const broadcasts = [];
+  const { api, platform, tile } = await bootOffTv({ tvWakeUrl: `${r.url}/wake?mac={mac}` }, { wakeSend: async (mac) => { broadcasts.push(mac); } });
+  t.after(() => { platform.stop(); r.close(); });
+  await tile.getCharacteristic(api.hap.Characteristic.Active).handleSetRequest(1);
+  assert.deepEqual(r.asked, ['/wake?mac=aa%3Abb%3Acc%3A00%3A11%3A22']);
+  assert.deepEqual(broadcasts, []);
+  assert.equal(tile.getCharacteristic(api.hap.Characteristic.Active).value, 1);
+});
+
+test('TV wake address: an error answer is a failed power-on, and the address is not written in the log', async (t) => {
+  const r = await relay(500);
+  const warnings = [];
+  const { api, platform, tile } = await bootOffTv({ tvWakeUrl: `${r.url}/wake?key=secret` }, { wakeSend: async () => { throw new Error('no broadcast expected'); } });
+  platform.log = { ...quietLog, warn: (m) => warnings.push(m) };
+  platform.tvs[0].log = platform.log;
+  t.after(() => { platform.stop(); r.close(); });
+  await assert.rejects(() => tile.getCharacteristic(api.hap.Characteristic.Active).handleSetRequest(1));
+  assert.equal(r.asked.length, 1);
+  assert.match(warnings.join('\n'), /the wake address answered 500/);
+  assert.doesNotMatch(warnings.join('\n'), /secret/);
+});
+
+test('TV wake address left out (the default): switching on from fully off sends the broadcast as before, and calls nothing', async (t) => {
+  const r = await relay();
+  const broadcasts = [];
+  for (const extra of [{}, { tvWakeUrl: '' }, { tvWakeUrl: '   ' }, { tvWakeUrl: 'ftp://x/{mac}' }]) {
+    const { api, platform, tile } = await bootOffTv(extra, { wakeSend: async (mac) => { broadcasts.push(mac); } });
+    await tile.getCharacteristic(api.hap.Characteristic.Active).handleSetRequest(1);
+    platform.stop();
+  }
+  r.close();
+  assert.deepEqual(broadcasts, Array(4).fill('AA-BB-CC-00-11-22'));
+  assert.deepEqual(r.asked, []);
+});
+
+test('TV wake address: read from the settings only when it is an http or https address', () => {
+  assert.equal(wakeUrlOf({}), null);
+  assert.equal(wakeUrlOf({ tvWakeUrl: ' ' }), null);
+  assert.equal(wakeUrlOf({ tvWakeUrl: 'not a url' }), null);
+  assert.equal(wakeUrlOf({ tvWakeUrl: 'file:///etc/passwd' }), null);
+  assert.equal(wakeUrlOf({ tvWakeUrl: ' https://relay.local/wake/{mac} ' }), 'https://relay.local/wake/{mac}');
+});
+
+test('TV wake address with {mac} and no MAC known: said plainly, nothing called', async () => {
+  let called = false;
+  await assert.rejects(() => wakeThroughUrl('http://x/{mac}', null, { fetchFn: async () => { called = true; return { ok: true }; } }), { code: 'no_mac' });
+  assert.equal(called, false);
+  await wakeThroughUrl('http://x/plain', null, { fetchFn: async () => { called = true; return { ok: true }; } });
+  assert.equal(called, true);
 });

@@ -1,5 +1,5 @@
 import { OldRemote, isOldIdentity } from '../tv/oldRemote.js';
-import { TizenRemote, findRenderer, parseSequence, portOpen, readVolume, tvInfo, wake, writeVolume } from '../tv/tizenClient.js';
+import { TizenRemote, findRenderer, parseSequence, portOpen, readVolume, tvInfo, wake, wakeThroughUrl, wakeUrlOf, writeVolume } from '../tv/tizenClient.js';
 import { AppleRemote } from '../appleRemote/bridge.js';
 
 const POLL_MS = 4000;
@@ -127,7 +127,7 @@ export class TvAccessory {
    * remote alone it has nothing in Apple Home.
    */
   constructor({ api, log, accessory = null, switchAccessory = null, switches = [], volumeSlider = false, sequences = [], volumeOptions = {}, name = null, entry, token, saveToken, ports = {}, pollMs = POLL_MS,
-    reportsPower = false, onReportsPower = null, screenPortSeen = false, onScreenPortSeen = null, pointer = null, onPointer = null, onAllowed = null, libraryRoots = [], oldOptions = {} }) {
+    reportsPower = false, onReportsPower = null, screenPortSeen = false, onScreenPortSeen = null, pointer = null, onPointer = null, onAllowed = null, libraryRoots = [], oldOptions = {}, wakeSend = wake, wakeUrlOptions = {} }) {
     this.api = api;
     this.hap = api.hap;
     this.log = log;
@@ -144,6 +144,8 @@ export class TvAccessory {
     this.displayName = name ?? (accessory ?? switchAccessory)?.displayName ?? 'Samsung TV';
     this.context = (switchAccessory ?? accessory)?.context ?? { model: entry?.model ?? null };
     this.ports = ports;
+    this.wakeSend = wakeSend; // test seam: the wake-up broadcast
+    this.wakeUrlOptions = wakeUrlOptions; // test seam: how the wake address is called
     this.on = false;
     this.muted = false;
     this.reachable = null;
@@ -465,10 +467,13 @@ export class TvAccessory {
       if (want && !this.reachable) {
         // A 2014 or 2015 TV leaves the network when it is off: nothing sent can switch it on. With
         // no address to wake either, that is said as it is, not as a missing setting.
-        if (this.oldChannel && !mac) {
+        // A wake address (optional, empty by default) hands the wake-up to something on the TV's
+        // own network, for a TV a broadcast from here cannot reach. Without one, nothing changes.
+        const wakeUrl = wakeUrlOf(this.entry);
+        if (this.oldChannel && !mac && !wakeUrl) {
           throw new Error('this TV leaves the network when it is off, so it can only be switched on with its own remote or the button on the TV');
         }
-        await wake(mac);
+        await (wakeUrl ? wakeThroughUrl(wakeUrl, mac, this.wakeUrlOptions) : this.wakeSend(mac));
       } else if (this.oldChannel) {
         // The older channel has a key for "off" alone; its toggle key does nothing on these TVs.
         await this.#key(want ? 'KEY_POWERON' : 'KEY_POWEROFF');

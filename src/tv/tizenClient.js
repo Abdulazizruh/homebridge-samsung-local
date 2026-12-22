@@ -109,6 +109,52 @@ export function pointerSupport(body) {
   return String(list.remote_touchPad ?? '').toLowerCase() === 'true';
 }
 
+/**
+ * The wake address of a TV, when one was written in its settings: an http or https address
+ * that something on the TV's own network (another subnet or VLAN, where a broadcast from here
+ * cannot reach) answers by sending the wake-up packet there. Null when none is set or it is not
+ * a usable address, so the TV is woken as before.
+ */
+export function wakeUrlOf(entry) {
+  const text = typeof entry?.tvWakeUrl === 'string' ? entry.tvWakeUrl.trim() : '';
+  if (!text) {
+    return null;
+  }
+  try {
+    const url = new URL(text.replaceAll('{mac}', '00-00-00-00-00-00'));
+    return url.protocol === 'http:' || url.protocol === 'https:' ? text : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Switches a TV on through its wake address: one GET, "{mac}" replaced with the TV's MAC
+ * address (aa:bb:cc:dd:ee:ff). Any 2xx answer counts as sent. The address itself is never put
+ * in an error message, since it may carry a key of the relay.
+ */
+export async function wakeThroughUrl(url, mac, { timeoutMs = 5000, fetchFn = fetch } = {}) {
+  let target = url;
+  if (url.includes('{mac}')) {
+    const hex = String(mac ?? '').replace(/[^0-9a-f]/gi, '').toLowerCase();
+    if (hex.length !== 12) {
+      throw Object.assign(new Error('the wake address needs the TV\'s MAC address, and none is known for this TV'), { code: 'no_mac' });
+    }
+    target = url.replaceAll('{mac}', encodeURIComponent(hex.match(/../g).join(':')));
+  }
+  let res;
+  try {
+    res = await fetchFn(target, { method: 'GET', redirect: 'follow', signal: AbortSignal.timeout(timeoutMs) });
+  } catch (err) {
+    const why = err?.name === 'TimeoutError' ? `no answer within ${Math.round(timeoutMs / 1000)} s` : (err?.cause?.code ?? err?.code ?? 'it could not be reached');
+    throw Object.assign(new Error(`the wake address did not answer (${why})`), { code: 'wake_url' });
+  }
+  await res.body?.cancel?.().catch(() => {});
+  if (!res.ok) {
+    throw Object.assign(new Error(`the wake address answered ${res.status}`), { code: 'wake_url' });
+  }
+}
+
 /** Wake-on-LAN: the only way to switch on a TV that is fully off. */
 export function wake(mac, { address = '255.255.255.255', port = 9, repeat = 3 } = {}) {
   const bytes = Buffer.from(String(mac).replace(/[^0-9a-f]/gi, ''), 'hex');
