@@ -9,6 +9,7 @@ import net from 'node:net';
  */
 import dgram from 'node:dgram';
 import WebSocket from 'ws';
+import { isSoundbar } from '../soundbar/client.js';
 
 const APP_NAME = 'Homebridge Samsung Local';
 const INFO_TIMEOUT_MS = 2500;
@@ -46,6 +47,8 @@ export async function tvInfo(host, { httpPort = 8001, timeoutMs = INFO_TIMEOUT_M
       pointer: pointerSupport(body),
       year: modelYear(body),
       oldRemote: oldRemoteModel(d.modelName ?? d.model, modelYear(body)),
+      // A soundbar answers on the same page, and takes no TV pairing (2.0.32, issue #11).
+      soundbar: isSoundbar({ model: d.modelName ?? d.model, type: d.type ?? body.type }),
     };
   } catch {
     return null;

@@ -9,6 +9,7 @@ import { ensureRuntime, findPython, runtimeStatus } from '../src/runtime/pythonR
 import { ensureDir, folderSize, listSnapshots, pluginPaths, readJson, removePythonRuntime, wipePluginData, writeJson, bridgeRunning } from '../src/storage.js';
 import { isOldIdentity, oldConfirmPin, oldEncryption, oldInstallCommand, oldRequestPin } from '../src/tv/oldRemote.js';
 import { modelYear, pointerSupport, TizenRemote, tvInfo, tvInfoForDiagnostics, tvInfoPage } from '../src/tv/tizenClient.js';
+import { SoundbarClient } from '../src/soundbar/client.js';
 import QRCode from 'qrcode-svg';
 import { scanNetwork, tidyName } from '../src/scan.js';
 import { rememberNames } from '../src/names.js';
@@ -30,6 +31,7 @@ class UiServer extends HomebridgePluginUiServer {
     this.onRequest('/wipe', (payload) => Promise.resolve(this.wipe(payload)).finally(() => this.forgetRuntime()));
     this.onRequest('/saved-devices', () => this.savedDevices());
     this.onRequest('/tv-pair', (payload) => this.tvPair(payload));
+    this.onRequest('/soundbar-check', (payload) => this.soundbarCheck(payload));
     this.onRequest('/tv-pin', (payload) => this.tvPin(payload));
     this.onRequest('/rac-pair', (payload) => this.racPair(payload));
     // What an earlier plugin for these units already holds; the tokens stay on this side.
@@ -120,7 +122,7 @@ class UiServer extends HomebridgePluginUiServer {
     const stored = readJson(this.paths.stability) ?? {};
     const config = { ...(await this.pluginConfig()), ...this.savedDevices() };
     const snaps = listSnapshots(this.paths);
-    const devices = (config.devices ?? []).filter((d) => d && d.type !== 'tv');
+    const devices = (config.devices ?? []).filter((d) => d && d.type !== 'tv' && d.type !== 'soundbar');
     const counter = {};
     const appliances = devices.map((d) => {
       const snap = snaps.find((x) => x.deviceId && x.deviceId === d.id) ?? snaps.find((x) => x.host === d.host);
@@ -464,7 +466,48 @@ class UiServer extends HomebridgePluginUiServer {
     }
   }
 
+  /** A soundbar found on the TV info page (2.0.32, issue #11): added over its IP control, with no TV pairing. */
+  presentSoundbar(host, tv) {
+    const deviceId = tv.id ? `sb-${tv.id}` : tv.mac ? `sb-${tv.mac.replace(/:/g, '')}` : null;
+    const tokens = readJson(this.paths.soundbarTokens) ?? {};
+    return {
+      host, deviceId, mac: tv.mac, source: 'probe',
+      described: { kind: 'soundbar', deviceId, model: tv.model, support: 'experimental', reason: null, features: [], unknownResources: [] },
+      soundbar: { name: tv.name, paired: Boolean(deviceId && tokens[deviceId]) },
+    };
+  }
+
+  /**
+   * Whether the soundbar's IP control answers: it hands out a token, which is kept for the bridge.
+   * Nothing is pressed on the soundbar. A soundbar takes one token at a time, so a check while the
+   * bridge runs it makes the bridge ask for its own again, once.
+   */
+  async soundbarCheck({ host } = {}) {
+    if (typeof host !== 'string' || !/^\d{1,3}(\.\d{1,3}){3}$/.test(host.trim())) {
+      throw new RequestError('Enter a valid IP address.', { code: 'bad_host' });
+    }
+    host = host.trim();
+    const tv = await tvInfo(host);
+    const { deviceId } = tv ? this.presentSoundbar(host, tv) : {};
+    if (!deviceId) {
+      throw new RequestError('The soundbar does not answer. Switch it on and try again.', { code: 'soundbar_off' });
+    }
+    const client = new SoundbarClient({ host, timeoutMs: 5000,
+      saveToken: (token) => writeJson(this.paths.soundbarTokens, { ...(readJson(this.paths.soundbarTokens) ?? {}), [deviceId]: token }) });
+    try {
+      await client.pair();
+      return { deviceId, power: await client.power() };
+    } catch (err) {
+      throw new RequestError(err.code === 'unreachable'
+        ? 'Its IP control does not answer. In the SmartThings app, open the soundbar, switch IP control on, then check again.'
+        : `The soundbar refused: ${err.message}`, { code: 'soundbar_ip_control' });
+    }
+  }
+
   presentTv(host, tv) {
+    if (tv.soundbar) {
+      return this.presentSoundbar(host, tv);
+    }
     const deviceId = tv.id ? `tv-${tv.id}` : tv.mac ? `tv-${tv.mac.replace(/:/g, '')}` : null;
     const tokens = readJson(this.paths.tvTokens) ?? {};
     return {
@@ -521,6 +564,9 @@ class UiServer extends HomebridgePluginUiServer {
     const tv = await tvInfo(host);
     if (!tv) {
       throw new RequestError('The TV does not answer. Switch it on and try again.', { code: 'tv_off' });
+    }
+    if (tv.soundbar) {
+      throw new RequestError('This is a soundbar: it is added over its IP control, with no pairing on a screen.', { code: 'soundbar_not_tv' });
     }
     const { deviceId } = this.presentTv(host, tv);
     if (tv.oldRemote) {

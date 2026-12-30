@@ -2,6 +2,30 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 2.0.32
+
+Soundbars, as a trial. Nothing changes for anyone who does not add one: air conditioners, washers, TVs, HomeKit, Matter and every existing setting are as they were.
+
+- **Samsung soundbars, trial** (issue #11). A soundbar answers the same information page as a TV, so it was offered for TV pairing, which a soundbar cannot finish. It is now recognised as a soundbar and added over its own IP control (port 1516), which is switched on for the soundbar in the SmartThings app. In the settings it gets its own group, a **Check IP control** button, and the choices below. In Apple Home:
+  - its power is a switch;
+  - its volume is a light (on by default): brightness is the volume, off is muted;
+  - a switch for each input you tick (TV over eARC or ARC, optical, HDMI 1 and 2, Bluetooth, Wi-Fi), the one in use on. None is ticked by default.
+- The soundbar keeps one access token at a time. The plugin keeps its own in `samsung-local`, and asks for a new one by itself when another program has taken it. Nothing is pressed on the soundbar.
+- With Matter chosen, the soundbar appears there with the same switches and light. It has been tried only against a simulated soundbar; it is marked **trial** until an owner confirms it.
+- The Python engine is not used for a soundbar.
+
+**بالعربية**
+
+مكبرات الصوت، بصفة تجريبية. ولم يتغير شيء لمن لم يضف مكبر صوت: المكيفات والغسالات والتلفزيونات وHomeKit وMatter وكل إعداد موجود كما كانت.
+
+- **مكبرات صوت Samsung، تجريبي** (البلاغ #11). يجيب مكبر الصوت عن صفحة المعلومات نفسها التي يجيب عنها التلفزيون، فكان يُعرض لربط التلفزيون، وهو ربط لا يكتمل مع مكبر الصوت. صار يُعرف بأنه مكبر صوت، ويُضاف عن طريق التحكم عبر الشبكة الخاص به (المنفذ 1516)، ويُفعَّل ذلك له من تطبيق SmartThings. وله في الإعدادات مجموعة خاصة، وزر **افحص التحكم عبر الشبكة**، والخيارات الآتية. وفي تطبيق المنزل:
+  - تشغيله مفتاح؛
+  - مستوى الصوت مصباح (مفعّل افتراضيًا): سطوعه مستوى الصوت، وإطفاؤه كتم للصوت؛
+  - مفتاح لكل مدخل تختاره (التلفزيون عبر eARC أو ARC، والبصري، وHDMI 1 و2، والبلوتوث، والواي فاي)، والمستخدم منها مفعّل. ولم يُختر أيٌّ منها افتراضيًا.
+- يحتفظ مكبر الصوت برمز دخول واحد في كل مرة. تحفظ الإضافة رمزها في `samsung-local`، وتطلب رمزًا جديدًا بنفسها إذا أخذه برنامج آخر. ولا يُضغط شيء على مكبر الصوت.
+- إذا اختير Matter يظهر مكبر الصوت فيه بالمفاتيح والمصباح نفسها. وقد جُرّب على مكبر صوت محاكى فقط، ويبقى موسومًا **تجريبي** حتى يؤكده مالك.
+- لا يُستخدم محرك Python لمكبر الصوت.
+
 ## 2.0.31
 
 TVs: one new option, off by default. Air conditioners, washers, HomeKit, Matter and every existing setting are as they were.

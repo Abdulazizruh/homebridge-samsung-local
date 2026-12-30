@@ -414,7 +414,7 @@
       cycleStyle: 'How the cycle tile behaves', cycleStyle_valve: 'Tile with countdown', cycleStyle_sensor: 'Running sensor, no countdown',
       cycleStyleNote: 'Tile with countdown: Apple Home sends an on/off command when the tile is tapped, and the plugin undoes it at once. Running sensor: no countdown, and a tap does nothing at all.',
       laundryNote: 'Shown for follow-up and notifications. A cycle is started at the appliance itself, not from Apple Home.',
-      sec: { ac: 'Air conditioners', laundry: 'Laundry', tv: 'TVs', air: 'Air purifiers and dehumidifiers', fridge: 'Refrigerators', vacuum: 'Robot vacuums', cooking: 'Cooking', other: 'Other appliances' }, secCount: (n) => (n === 1 ? '1 device' : `${n} devices`), secAll: 'all connected', secOne: 'connected', secSome: (a, n) => `${a} of ${n} connected`, secFold: 'Show or hide this group',
+      sec: { ac: 'Air conditioners', laundry: 'Laundry', tv: 'TVs', audio: 'Soundbars', air: 'Air purifiers and dehumidifiers', fridge: 'Refrigerators', vacuum: 'Robot vacuums', cooking: 'Cooking', other: 'Other appliances' }, secCount: (n) => (n === 1 ? '1 device' : `${n} devices`), secAll: 'all connected', secOne: 'connected', secSome: (a, n) => `${a} of ${n} connected`, secFold: 'Show or hide this group',
       phTouch: 'Touch area of this remote', phTouchArrows: 'Arrows: a slide moves the selection step by step', phTouchPointer: 'Pointer: the finger moves a pointer, like a mouse', phTouchNote: 'The pointer shows in the TV\'s browser and in some apps; elsewhere nothing moves. A tap right after moving clicks what is under the pointer. Buttons and keyboard are the same in both.',
       phPointerNo: 'Apple TV touch works on this TV; the pointer does not show on its screen, as on older Samsung TVs.', phPointerOld: 'Older Samsung TVs show no pointer on their screen. Whether this TV does is known once it has answered while on; until then, choose Swipe like Apple TV if it is an older model.', phArrows: 'Swipe like Apple TV', phPointer: 'Pointer like a mouse', phArrowsNote: 'A slide moves the selection step by step. Works on every TV', phPointerNote: 'The finger moves a pointer on the screen. Newer TVs only', phTested: 'tested',
       devMore: 'Show or hide this appliance', devOff: 'Off', dirtyNote: 'Unsaved changes in', dirtyUndo: 'Undo', dirtySave: 'Save',
@@ -433,6 +433,12 @@
       tvStep2: 'Press "Pair with the TV" below. A message appears on the TV screen.',
       tvStep3: 'Choose "Allow" on the TV within one minute.',
       tvStep4: 'Give the TV a name, choose how it appears, then press Add.',
+      sbCheck: 'Check IP control', sbChecking: 'Asking the soundbar…', sbReady: 'IP control answers', sbNotChecked: 'Not checked yet',
+      sbTitle: 'A soundbar is added over its IP control', sbSteps: 'In the SmartThings app, open the soundbar, switch IP control on, then press "Check IP control" here. Nothing is pressed on the soundbar.',
+      sbVolTitle: 'Volume as a light', sbVolNote: 'Its brightness is the volume, and off is muted: the one slider a scene in Apple Home can set.',
+      sbInTitle: 'A switch for each input', sbInNote: 'Tick the inputs you use: each becomes a switch, the one in use on. Leave them all unticked for none.',
+      sbPowerNote: 'Its power is a switch, the soundbar\'s first part in Apple Home.', sbOther: 'The soundbar keeps one token at a time: another program that uses its IP control takes it, and this plugin then asks for its own again.',
+      in_E_ARC: 'TV (eARC)', in_ARC: 'TV (ARC)', in_D_IN: 'Optical', in_HDMI_IN1: 'HDMI 1', in_HDMI_IN2: 'HDMI 2', in_BT: 'Bluetooth', in_WIFI_IDLE: 'Wi-Fi',
       tvPair: 'Pair with the TV', tvPairing: 'Look at the TV screen and choose "Allow"…', tvPaired: 'Linked to Homebridge',
       tvNotPaired: 'Not linked to Homebridge yet', tvOff: 'The TV looks switched off. Switch it on first.',
       nameFrom_st: 'from SmartThings', stTitle: 'A · Your appliance names from SmartThings', stSub: 'Once, to name and match your appliances. Not needed to use the plugin.', stOptional: 'optional', stKnown: 'Already in your list, not answering now', stAway: 'In another SmartThings place, such as an office ({n}): not expected on this network', stKnownNote: 'not answering now', pgConnect: 'Connect', pgImport: 'Import', pgScan: 'Scan', pgRead: 'Read', pgMatch: 'Match', pgConnectD: 'Connecting to SmartThings…', pgImportD0: 'Importing your appliances…', pgImportD: 'Importing appliance details {a} of {b}', pgMatchD: 'Matching names and appliances…', pgNoNew: 'No new appliance to read', pgAuto: 'A second look: SmartThings shows an appliance online that did not answer.', pgStopping: 'Stopping after this step…', scanFresh: 'found now', scanGone: 'not answering now', scanGoneNote: 'Found in an earlier scan ({t}); its match is kept.', stNew: 'New: added with their names', stDiff: 'Already in your list, named differently in SmartThings', stSame: 'Already in your list: nothing to do', stUse: 'Use the SmartThings name:', stApply: 'Apply selected', stApplyNote: 'New appliances are ticked with their names. An appliance already in your list keeps your name unless you tick it.', selAll: 'Select all', selNone: 'Clear all', stSeek: 'Search for it', stSeekAgain: 'Search for it again', stSeeking: 'Searching for this appliance… attempt {a} of {b}', stSeekNote: 'Only this appliance is looked for; the rest of the result stays. It stops when it is found.', stSeekFail: 'not found after {b} attempts', stIgnore: 'Ignore it', stUnignore: 'Show it again', stIgnored: 'Ignored by you ({n})', stIgnoredNote: 'An ignored appliance is no longer listed as missing. If it answers on this network one day, it shows up like any other.', stWatch: 'Watch for them', stWatchHint: 'Switch the appliance on: it shows up here by itself.', stWatching: 'Watching the network… look {a} of {b}', stWatchNote: 'Switch the missing appliance on now. The rest of the result stays.', stHow_name: 'matched by name', stGoal: 'It brings over the names and rooms you already gave your appliances in SmartThings and matches them with what the scan finds, so you need not type them again. The plugin never controls anything through SmartThings and does not connect to it again after the import.', stStep1: 'Open the tokens page of SmartThings:', stStep1a: 'In the guide, press its link', stStep1b: 'Sign in with your Samsung account if it asks, then press', stOpenDirect: 'Open the tokens page in Safari ↗', stVia: 'Last opened:', stErrQ: 'An error page from Samsung, and the direct address', stErr1: 'Reached by a link, the tokens page can end in Samsung\'s error page (403) when the browser is already signed in to Samsung. This is Samsung\'s side; the plugin cannot change it.', stErr2: 'The direct address also opens when pasted in a new tab, or with a long press (or right-click) and "Open in New Tab":', stErr3: 'Or do it on a computer, create the token there, and paste it here.', stCopy: 'Copy the address', stCopied: 'Copied', stOpen: 'Open the SmartThings guide ↗', stStep2: 'In the form, give the token any name and tick the read permissions only:', stStep2Rooms: 'and, for room and place names (optional):', stStep3: 'Create the token, copy it, and paste it here:', stGo: 'Import and scan', stGoBusy: 'Working…', stSafe: 'The token is used once for these reads and then forgotten: it is not saved in a file and does not appear in the log. It ends by itself after 24 hours; you can also delete it on the same page after the import. What is kept is the list itself (names, rooms, models, IDs), in the plugin\'s folder on your own Homebridge, so a later scan can match an appliance that was off without connecting again. A later import is joined with the kept list. It is sent nowhere; "Forget the import" deletes it.', stKept: 'Imported on {d} and kept on your Homebridge: scan again any time, without connecting to SmartThings again.', stReading: 'Reading from SmartThings…', stDone: 'From SmartThings: {all} appliances, {local} of them can be on your network. The token was not saved.', stNoStatus: 'The appliances\' own IDs could not be read (check "See all devices"), so matching is by model and by your pick.', stNoRooms: 'Room and place names were not read (they need "See all locations").', stForget: 'Forget the import (deletes the kept list)', stBoth: 'In SmartThings and on the network', stNetOnly: 'On the network only', stStOnly: 'In SmartThings only: did not answer on the network', stCloud: 'In SmartThings, working through the cloud only ({n}): not offered for adding', stPick: 'Pick its name from SmartThings…', stHow_id: 'matched by ID', stHow_model: 'matched by model', stHow_pick: 'your pick', stThere: 'in SmartThings as', stNoAnswer: 'did not answer', stOffline: 'offline in SmartThings too', stOnline: 'online in SmartThings', stLastSeen: 'last seen', stWhy: 'Why, and what to check', stWhy1: 'It is plugged in and switched on at the breaker.', stWhy2: 'It is on the same home Wi-Fi as Homebridge, not a guest network or another network.', stWhy3: 'A TV is on, or in standby with switching on over the network allowed.', stWhy4: 'It shows as connected in the SmartThings app now.', stWhy5: 'Some appliances do not work locally at all, such as some refrigerators.', stAgain: 'Scan the network again', stByHand: 'Add it by address', stPolicy: 'This import uses Samsung\'s SmartThings service, so it is subject to Samsung\'s terms and policies. Samsung may change or limit access with these tokens at any time; it has announced that from 15 December 2026 they need a paid SmartThings API plan. The rest of the plugin does not depend on it.', err_st_format: 'Paste the token exactly as SmartThings shows it.', err_st_token: 'SmartThings refused the token: it has expired (after 24 hours) or was deleted, or your account now needs a paid SmartThings API plan. Create a new token and try again.', err_st_scope: 'The token lacks the permission "See all devices". Create a new token with it.', err_st_unreachable: 'SmartThings could not be reached. Check that Homebridge has internet and try again.', err_st_busy: 'SmartThings asked to wait. Try again in a minute.', err_st_error: 'SmartThings did not answer as expected. Try again later.',
@@ -643,7 +649,7 @@
       cycleStyle: 'سلوك بطاقة الدورة', cycleStyle_valve: 'بطاقة مع عدّاد', cycleStyle_sensor: 'حساس تشغيل دون عدّاد',
       cycleStyleNote: 'البطاقة مع العدّاد: يرسل Apple Home أمر تشغيل أو إيقاف عند الضغط عليها، وتلغيه الإضافة فورًا. حساس التشغيل: دون عدّاد، والضغط عليه لا يفعل شيئًا إطلاقًا.',
       laundryNote: 'تظهر للمتابعة والإشعار. تبدأ الدورة من الجهاز نفسه، وليس من Apple Home.',
-      sec: { ac: 'المكيفات', laundry: 'الغسيل', tv: 'التلفزيونات', air: 'منقيات الهواء ومزيلات الرطوبة', fridge: 'الثلاجات', vacuum: 'المكانس الآلية', cooking: 'الطبخ', other: 'أجهزة أخرى' }, secCount: (n) => (n === 1 ? 'جهاز واحد' : n === 2 ? 'جهازان' : n <= 10 ? `${n} أجهزة` : `${n} جهازًا`), secAll: 'كلها متصلة', secOne: 'متصل', secSome: (a, n) => `${a} من ${n} متصلة`, secFold: 'إظهار هذه المجموعة أو إخفاؤها',
+      sec: { ac: 'المكيفات', laundry: 'الغسيل', tv: 'التلفزيونات', audio: 'مكبرات الصوت', air: 'منقيات الهواء ومزيلات الرطوبة', fridge: 'الثلاجات', vacuum: 'المكانس الآلية', cooking: 'الطبخ', other: 'أجهزة أخرى' }, secCount: (n) => (n === 1 ? 'جهاز واحد' : n === 2 ? 'جهازان' : n <= 10 ? `${n} أجهزة` : `${n} جهازًا`), secAll: 'كلها متصلة', secOne: 'متصل', secSome: (a, n) => `${a} من ${n} متصلة`, secFold: 'إظهار هذه المجموعة أو إخفاؤها',
       phTouch: 'مساحة اللمس في هذا الريموت', phTouchArrows: 'أسهم: السحب يحرّك التحديد خطوة خطوة', phTouchPointer: 'مؤشر: الإصبع يحرّك مؤشرًا مثل الماوس', phTouchNote: 'المؤشر يظهر في متصفح التلفزيون وبعض التطبيقات، وفي غيرها لن يتحرك شيء. اللمسة بعد تحريك المؤشر تضغط ما تحته. الأزرار والكيبورد كما هي في الحالتين.',
       phPointerNo: 'لمس Apple TV يعمل على هذا التلفزيون، والمؤشر لا يظهر على شاشته، مثل تلفزيونات Samsung القديمة.', phPointerOld: 'تلفزيونات Samsung القديمة لا تُظهر مؤشرًا على شاشتها. ويُعرف دعم هذا التلفزيون له بعد أن يجيب وهو مشغَّل، وإلى ذلك الحين اختر «سحب مثل Apple TV» إن كان موديلًا قديمًا.', phArrows: 'سحب مثل Apple TV', phPointer: 'مؤشر مثل الماوس', phArrowsNote: 'السحب يحرّك التحديد خطوة خطوة. يعمل على كل التلفزيونات', phPointerNote: 'الإصبع يحرّك مؤشرًا على الشاشة. للتلفزيونات الحديثة فقط', phTested: 'مجرَّب',
       devMore: 'إظهار هذا الجهاز أو إخفاؤه', devOff: 'موقوف', dirtyNote: 'تغييرات لم تُحفظ في', dirtyUndo: 'تراجع', dirtySave: 'حفظ',
@@ -662,6 +668,12 @@
       tvStep2: 'اضغط «اقتران مع التلفزيون» بالأسفل. تظهر رسالة على شاشة التلفزيون.',
       tvStep3: 'اختر «سماح» على التلفزيون خلال دقيقة.',
       tvStep4: 'سمِّ التلفزيون، واختر شكل ظهوره، ثم اضغط «إضافة».',
+      sbCheck: 'افحص التحكم عبر الشبكة', sbChecking: 'نسأل مكبر الصوت…', sbReady: 'التحكم عبر الشبكة يستجيب', sbNotChecked: 'لم يُفحص بعد',
+      sbTitle: 'يُضاف مكبر الصوت عن طريق التحكم عبر الشبكة', sbSteps: 'في تطبيق SmartThings افتح مكبر الصوت وفعّل «IP control»، ثم اضغط «افحص التحكم عبر الشبكة» هنا. ولا يُضغط شيء على مكبر الصوت.',
+      sbVolTitle: 'الصوت كمصباح', sbVolNote: 'سطوعه هو مستوى الصوت، وإطفاؤه كتم للصوت: هو الشريط الوحيد الذي يضبطه المشهد في تطبيق المنزل.',
+      sbInTitle: 'مفتاح لكل مدخل', sbInNote: 'اختر المداخل التي تستخدمها: يصير كل منها مفتاحًا، والمستخدم منها مفعّل. اتركها كلها دون اختيار إذا لم ترد أيًّا منها.',
+      sbPowerNote: 'تشغيله مفتاح، وهو أول أجزاء مكبر الصوت في تطبيق المنزل.', sbOther: 'يحتفظ مكبر الصوت برمز واحد في كل مرة: إذا استخدم برنامج آخر التحكم عبر الشبكة أخذ الرمز، فتطلب الإضافة رمزها من جديد.',
+      in_E_ARC: 'التلفزيون (eARC)', in_ARC: 'التلفزيون (ARC)', in_D_IN: 'بصري', in_HDMI_IN1: 'HDMI 1', in_HDMI_IN2: 'HDMI 2', in_BT: 'بلوتوث', in_WIFI_IDLE: 'واي فاي',
       tvPair: 'اقتران مع التلفزيون', tvPairing: 'انظر إلى شاشة التلفزيون واختر «سماح»…', tvPaired: 'مرتبط بـ Homebridge',
       tvNotPaired: 'غير مرتبط بـ Homebridge بعد', tvOff: 'يبدو التلفزيون مطفأً. شغّله أولًا.',
       nameFrom_st: 'من SmartThings', stTitle: 'أ · أسماء أجهزتك من SmartThings', stSub: 'مرة واحدة، لتسمية أجهزتك ومطابقتها. ولا تحتاجه لاستعمال الإضافة.', stOptional: 'اختياري', stKnown: 'في قائمتك، ولم ترد الآن', stAway: 'في موقع آخر في SmartThings مثل المكتب ({n}): لا يُنتظر على هذه الشبكة', stKnownNote: 'لم يرد الآن', pgConnect: 'الاتصال', pgImport: 'الاستيراد', pgScan: 'المسح', pgRead: 'القراءة', pgMatch: 'المطابقة', pgConnectD: 'جارٍ الاتصال بـ SmartThings…', pgImportD0: 'جارٍ استيراد أجهزتك…', pgImportD: 'جارٍ استيراد بيانات الأجهزة {a} من {b}', pgMatchD: 'جارٍ مطابقة الأسماء بالأجهزة…', pgNoNew: 'لم يظهر جهاز جديد للقراءة', pgAuto: 'محاولة ثانية: يظهر في SmartThings جهاز متصل لم يرد على الشبكة.', pgStopping: 'يتوقف بعد هذه الخطوة…', scanFresh: 'وُجد الآن', scanGone: 'لم يرد الآن', scanGoneNote: 'وُجد في بحث سابق ({t})، ومطابقته باقية.', stNew: 'جديدة: تُضاف بأسمائها', stDiff: 'في قائمتك، واسمها في SmartThings مختلف', stSame: 'في قائمتك: لم يتغير شيء', stUse: 'استعمل اسم SmartThings:', stApply: 'طبّق المحدد', stApplyNote: 'الأجهزة الجديدة محددة بأسمائها. والجهاز الذي في قائمتك يبقى باسمك حتى تحدده.', selAll: 'حدد الكل', selNone: 'ألغِ الكل', stSeek: 'ابحث عنه', stSeekAgain: 'ابحث عنه مرة أخرى', stSeeking: 'جارٍ البحث عن هذا الجهاز… المحاولة {a} من {b}', stSeekNote: 'يُبحث عن هذا الجهاز وحده، وبقية النتائج تبقى كما هي. ويتوقف حين يجده.', stSeekFail: 'لم يُعثر عليه بعد {b} محاولات', stIgnore: 'تجاهله', stUnignore: 'أظهره من جديد', stIgnored: 'تجاهلتها أنت ({n})', stIgnoredNote: 'الجهاز المتجاهَل لم يعد يُعدّ غائبًا. وإذا رد يومًا على هذه الشبكة يظهر مثل أي جهاز آخر.', stWatch: 'راقب حتى تظهر', stWatchHint: 'شغّل الجهاز، وسيظهر هنا وحده.', stWatching: 'أراقب الشبكة… النظرة {a} من {b}', stWatchNote: 'شغّل الجهاز الغائب الآن. وبقية النتائج تبقى كما هي.', stHow_name: 'طابق بالاسم', stGoal: 'ينقل الأسماء والغرف التي أعطيتها لأجهزتك في SmartThings، ويطابقها بما يجده البحث في الشبكة، فلا تحتاج أن تكتبها من جديد. لا تتحكم الإضافة بأي جهاز عن طريق SmartThings، ولا تتصل به مرة أخرى بعد الاستيراد.', stStep1: 'افتح صفحة الرموز في SmartThings:', stStep1a: 'وفي الشرح اضغط رابطه', stStep1b: 'سجّل الدخول بحساب Samsung إذا طلب، ثم اضغط', stOpenDirect: 'افتح صفحة الرموز في Safari ↗', stVia: 'آخر فتح:', stErrQ: 'صفحة خطأ من Samsung، والعنوان المباشر', stErr1: 'إذا وصلت إلى صفحة الرموز برابط فقد تنتهي بصفحة خطأ Samsung (403) حين يكون المتصفح داخلًا إلى Samsung من قبل. هذا من جهة Samsung، ولا تستطيع الإضافة تغييره.', stErr2: 'والعنوان المباشر يفتح أيضًا إذا لصقته في تبويب جديد، أو بالضغط المطوّل (أو الزر الأيمن) ثم «فتح في علامة تبويب جديدة»:', stErr3: 'أو أنشئ الرمز من كمبيوتر، ثم الصقه هنا.', stCopy: 'انسخ العنوان', stCopied: 'تم النسخ', stOpen: 'افتح شرح SmartThings ↗', stStep2: 'في النموذج اكتب أي اسم للرمز، واختر صلاحيات القراءة فقط:', stStep2Rooms: 'ولأسماء الغرف والمواقع (اختياري):', stStep3: 'أنشئ الرمز وانسخه، ثم الصقه هنا:', stGo: 'استورد وابحث في الشبكة', stGoBusy: 'جارٍ العمل…', stSafe: 'يُستعمل الرمز مرة واحدة لهذه القراءة ثم يُنسى: لا يُحفظ في ملف، ولا يظهر في السجل. ينتهي من نفسه بعد 24 ساعة، ويمكنك حذفه من الصفحة نفسها بعد الاستيراد. والذي يُحفظ هو القائمة نفسها (الأسماء والغرف والموديلات والمعرّفات)، في مجلد الإضافة على Homebridge عندك، ليطابق بحث لاحق جهازًا كان مطفأً دون اتصال جديد. وإذا استوردت مرة أخرى تُدمج القائمة الجديدة مع المحفوظة. لا تُرسل إلى أي مكان، و«تجاهل الاستيراد» يحذفها.', stKept: 'استُوردت في {d} وهي محفوظة على Homebridge عندك: ابحث من جديد متى شئت، دون اتصال آخر بـ SmartThings.', stReading: 'جارٍ القراءة من SmartThings…', stDone: 'استُورد من SmartThings {all} جهازًا، منها {local} يمكن أن تكون على شبكتك. ولم يُحفظ الرمز.', stNoStatus: 'تعذّرت قراءة معرّفات الأجهزة (تحقق من See all devices)، فالمطابقة بالموديل وباختيارك.', stNoRooms: 'لم تُقرأ أسماء الغرف والمواقع (يلزمها See all locations).', stForget: 'تجاهل الاستيراد (يحذف القائمة المحفوظة)', stBoth: 'في SmartThings وفي الشبكة', stNetOnly: 'في الشبكة فقط', stStOnly: 'في SmartThings فقط: لم يرد على الشبكة', stCloud: 'في SmartThings ويعمل عبر السحابة فقط ({n}): لا يُعرض للإضافة', stPick: 'اختر اسمه من SmartThings…', stHow_id: 'طابق بالمعرّف', stHow_model: 'طابق بالموديل', stHow_pick: 'اخترته أنت', stThere: 'في SmartThings باسم', stNoAnswer: 'لم يرد', stOffline: 'غير متصل في SmartThings أيضًا', stOnline: 'متصل في SmartThings', stLastSeen: 'آخر ظهور', stWhy: 'لماذا، وماذا أتحقق منه', stWhy1: 'موصول بالكهرباء، والقاطع مرفوع.', stWhy2: 'متصل بشبكة Wi-Fi البيت نفسها التي عليها Homebridge، وليس بشبكة الضيوف أو بشبكة أخرى.', stWhy3: 'التلفزيون مفتوح، أو في وضع الاستعداد مع تفعيل التشغيل عبر الشبكة.', stWhy4: 'يظهر متصلًا في تطبيق SmartThings الآن.', stWhy5: 'بعض الأجهزة لا تعمل محليًا أصلًا، مثل بعض الثلاجات.', stAgain: 'أعد البحث في الشبكة', stByHand: 'أضفه بالعنوان', stPolicy: 'يستعمل هذا الاستيراد خدمة SmartThings من Samsung، فهو يخضع لشروط Samsung وسياساتها. وقد تغيّر Samsung الوصول بهذه الرموز أو تقيّده في أي وقت، وقد أعلنت أنها تحتاج خطة SmartThings API مدفوعة من 15 ديسمبر 2026. وبقية الإضافة لا تعتمد عليه.', err_st_format: 'الصق الرمز كما يظهر في SmartThings تمامًا.', err_st_token: 'رفضت SmartThings الرمز: انتهت مدته (بعد 24 ساعة) أو حُذف، أو صار حسابك يحتاج خطة SmartThings API مدفوعة. أنشئ رمزًا جديدًا وحاول مرة أخرى.', err_st_scope: 'ينقص الرمز صلاحية See all devices. أنشئ رمزًا جديدًا بها.', err_st_unreachable: 'تعذّر الوصول إلى SmartThings. تحقق من اتصال Homebridge بالإنترنت وحاول مرة أخرى.', err_st_busy: 'طلبت SmartThings الانتظار. حاول بعد دقيقة.', err_st_error: 'لم ترد SmartThings كما ينبغي. حاول لاحقًا.',
@@ -768,9 +780,13 @@
         beep: 'صوت التنبيه', autoClean: 'التنظيف التلقائي', swingLR: 'مفتاح حركة الريش يمين ويسار (فوق وتحت في مربع المروحة)', humidity: 'حساس الرطوبة', filter: 'حالة الفلتر', filterAlert: 'تنبيه تنظيف الفلتر (حساس وجود، للإشعارات والأتمتة)', outdoorTemperature: 'الحرارة الخارجية (تتحدث والمكيف يعمل)', energyEve: 'القدرة والطاقة' },
     },
   };
+  // A TV or a soundbar: added on its own channel, never read as an appliance (2.0.32).
+  const screenLike = (d) => d?.type === 'tv' || d?.type === 'soundbar';
+  const SOUNDBAR_INPUTS = ['E_ARC', 'ARC', 'D_IN', 'HDMI_IN1', 'HDMI_IN2', 'BT', 'WIFI_IDLE'];
+  const sbPaired = new Set();
   const KINDS = {
-    en: { airConditioner: 'Air conditioner', washer: 'Washer', dryer: 'Dryer', tv: 'TV', refrigerator: 'Refrigerator', dishwasher: 'Dishwasher', oven: 'Oven', airPurifier: 'Air purifier', robotVacuum: 'Robot vacuum', dehumidifier: 'Dehumidifier', microwave: 'Microwave', cooktop: 'Cooktop', range: 'Range', hood: 'Range hood', unknown: 'Unknown' },
-    ar: { airConditioner: 'مكيف', washer: 'غسالة', dryer: 'مجففة', tv: 'تلفزيون', refrigerator: 'ثلاجة', dishwasher: 'غسالة صحون', oven: 'فرن', airPurifier: 'منقي هواء', robotVacuum: 'مكنسة آلية', dehumidifier: 'مزيل رطوبة', microwave: 'ميكروويف', cooktop: 'موقد', range: 'فرن بموقد', hood: 'شفاط', unknown: 'غير معروف' },
+    en: { airConditioner: 'Air conditioner', washer: 'Washer', dryer: 'Dryer', tv: 'TV', soundbar: 'Soundbar', refrigerator: 'Refrigerator', dishwasher: 'Dishwasher', oven: 'Oven', airPurifier: 'Air purifier', robotVacuum: 'Robot vacuum', dehumidifier: 'Dehumidifier', microwave: 'Microwave', cooktop: 'Cooktop', range: 'Range', hood: 'Range hood', unknown: 'Unknown' },
+    ar: { airConditioner: 'مكيف', washer: 'غسالة', dryer: 'مجففة', tv: 'تلفزيون', soundbar: 'مكبر صوت', refrigerator: 'ثلاجة', dishwasher: 'غسالة صحون', oven: 'فرن', airPurifier: 'منقي هواء', robotVacuum: 'مكنسة آلية', dehumidifier: 'مزيل رطوبة', microwave: 'ميكروويف', cooktop: 'موقد', range: 'فرن بموقد', hood: 'شفاط', unknown: 'غير معروف' },
   };
   const LAUNDRY_DEFAULTS = { cycleTile: true, finishedSensor: true, energyEve: true, stageSensors: true, drumCleanSensor: true, progressTile: false, kidsLockSensor: false, alertSensor: false, unloadSensor: false, smartControlSensor: false, ctlPower: false, ctlRun: false, ctlStop: false, ctlKidsLock: false, ctlBuzzer: false, ctlSpin: false, ctlRinse: false, ctlWaterTemp: false, ctlWaterLevel: false, ctlWashTime: false, ctlCourse: false, ctlSuperSpeed: false, ctlBubbleSoak: false, ctlBubbleStorm: false };
   const LAUNDRY_CONTROLS = ['ctlPower', 'ctlRun', 'ctlStop', 'ctlKidsLock', 'ctlBuzzer', 'ctlSpin', 'ctlRinse', 'ctlWaterTemp', 'ctlWaterLevel', 'ctlWashTime', 'ctlCourse', 'ctlSuperSpeed', 'ctlBubbleSoak', 'ctlBubbleStorm'];
@@ -1157,6 +1173,25 @@
         ${tempStepBox(d.temperatureStep, existing)}
         <button class="btn btn-success mt-2" id="sl-add">${existing ? t('update') : t('add')}</button>`;
     }
+    if (d.kind === 'soundbar' && p.soundbar) {
+      // A soundbar over its IP control (2.0.32): checked here, then added; no pairing on a screen.
+      const ready = p.soundbar.paired || sbPaired.has(p.deviceId);
+      const inputs = Array.isArray(existing?.soundbarInputs) ? existing.soundbarInputs : [];
+      html += `<div class="alert alert-info mt-2 mb-2"><strong>${t('sbTitle')}</strong> <span class="sl-pill sl-warn">${T[lang].n.trial}</span><div>${t('sbSteps')}</div></div>
+        <button class="btn btn-primary" id="sl-sb-check">${t('sbCheck')}</button>
+        <span class="sl-pill ${ready ? 'sl-ok' : ''}" id="sl-sb-state">${ready ? t('sbReady') : t('sbNotChecked')}</span>
+        ${inline ? '' : `<div class="mt-2"><strong>${t('name')}</strong> ${nameSource(sug)}
+          <input type="text" class="form-control" id="sl-name" placeholder="${esc(p.soundbar.name ?? '')}" value="${esc(existing?.name ?? sug?.name ?? p.soundbar.name ?? '')}"></div>`}
+        <div class="sl-group mt-2"><div class="sl-group-title">${t('gHome')}<small>${t('gHomeSub')}</small></div>
+          <div class="sl-muted">${t('sbPowerNote')}</div>
+          <div class="sl-opt"><label><input type="checkbox" id="sl-sb-volume" ${existing?.soundbarVolume === false ? '' : 'checked'}>
+              <span><strong>${t('sbVolTitle')}</strong><div class="sl-muted">${t('sbVolNote')}</div></span></label></div>
+          <div class="sl-opt"><div><strong>${t('sbInTitle')}</strong><div class="sl-muted">${t('sbInNote')}</div></div>
+            <div class="mt-1">${SOUNDBAR_INPUTS.map((code) => `<label class="sl-sw"><input type="checkbox" name="sl-sb-input" value="${code}" ${inputs.includes(code) ? 'checked' : ''}><span>${t('in_' + code)}</span></label>`).join('')}</div></div>
+        </div>
+        <div class="sl-muted mt-2">${t('sbOther')}</div>
+        <button class="btn btn-success mt-2" id="sl-add-sb" ${ready ? '' : 'disabled'}>${existing ? t('update') : t('add')}</button>`;
+    }
     if (d.kind === 'tv' && p.tv?.old && d.support === 'unsupported') {
       html += `<div class="alert alert-secondary mt-2"><strong>${t('tvOldTrialTitle')}</strong> <span class="sl-pill sl-warn">${T[lang].n.trial}</span>
         <div>${t('tvOldTrialNote')}</div><code dir="ltr" style="display:block;overflow-wrap:anywhere" class="mt-1">${esc(p.tv.oldCommand)}</code></div>`;
@@ -1257,7 +1292,7 @@
     if (d.family === 'appliance' && d.support === 'experimental') {
       reports = featureTable(d, 'apTableNote');
       html += applianceOptions(d, existing, sug);
-    } else if (d.kind !== 'airConditioner' && d.kind !== 'tv' && d.support === 'experimental') {
+    } else if (d.kind !== 'airConditioner' && d.kind !== 'tv' && d.kind !== 'soundbar' && d.support === 'experimental') {
       const feats = { ...LAUNDRY_DEFAULTS, ...(existing?.features || {}) };
       const has = new Set(d.features.filter((r) => r.device === true).map((r) => r.id));
       const needs = { progressTile: 'progress', kidsLockSensor: 'kidsLock', alertSensor: 'alarms', energyEve: 'energyKWh', stageSensors: 'stages', drumCleanSensor: 'drumClean' };
@@ -1334,6 +1369,35 @@
     $('sl-tv-seq-add')?.addEventListener('click', () => { $('sl-tv-seqs').insertAdjacentHTML('beforeend', seqRow({})); wireSeqs(); });
     $('sl-tv-in-add')?.addEventListener('click', () => { $('sl-tv-inputs').insertAdjacentHTML('beforeend', seqRow({}, 'HDMI1')); wireSeqs(); });
     wireSeqs();
+    $('sl-sb-check')?.addEventListener('click', async () => {
+      const state = $('sl-sb-state'); const button = $('sl-sb-check');
+      button.disabled = true; state.className = 'sl-pill sl-warn'; state.textContent = t('sbChecking');
+      try {
+        await homebridge.request('/soundbar-check', { host: p.host });
+        sbPaired.add(p.deviceId);
+        state.className = 'sl-pill sl-ok'; state.textContent = t('sbReady');
+        if ($('sl-add-sb')) { $('sl-add-sb').disabled = false; }
+      } catch (err) {
+        state.className = 'sl-pill sl-bad'; state.textContent = errorText(err);
+      } finally { button.disabled = false; }
+    });
+    $('sl-add-sb')?.addEventListener('click', async () => {
+      const entry = { host: p.host, id: p.deviceId, type: 'soundbar', enabled: true,
+        soundbarVolume: Boolean($('sl-sb-volume')?.checked),
+        soundbarInputs: [...box.querySelectorAll('[name="sl-sb-input"]:checked')].map((x) => x.value) };
+      if (p.mac) { entry.mac = p.mac; }
+      if (d.model) { entry.model = d.model; }
+      entry.name = $('sl-name')?.value.trim() || existing?.name || p.soundbar.name || 'Samsung Soundbar';
+      if (!existing && suggestedKept(sug, entry.name)) { entry.nameSuggested = true; }
+      done();
+      await change(() => {
+        const i = config.devices.findIndex((x) => (x.id && x.id === p.deviceId) || (!x.id && x.host === p.host));
+        if (i >= 0) {
+          config.devices[i] = { ...config.devices[i], ...entry, enabled: config.devices[i].enabled !== false };
+          viaInto(config.devices[i]);
+        } else { viaInto(entry); config.devices.push(entry); }
+      });
+    });
     $('sl-add-tv')?.addEventListener('click', async () => {
       const entry = { host: p.host, id: p.deviceId, type: 'tv', enabled: true,
         tvMode: $('sl-tv-tile')?.checked ? 'tile' : 'switches',
@@ -1501,6 +1565,9 @@
         await change(() => { const dev = config.devices.find((x) => x.id === p.deviceId); if (dev) { dev.host = p.host; } }, false);
         item.state = 'moved';
       } else { item.state = 'added'; }
+    } else if (d.kind === 'soundbar') {
+      const ready = p.soundbar?.paired || sbPaired.has(p.deviceId);
+      item.state = ready ? 'ready' : 'pair'; item.checked = Boolean(ready);
     } else if (d.kind === 'tv' && p.tv?.old && !(p.tv.paired || tvPaired.has(p.deviceId))) {
       item.state = 'unsupported'; item.error = d.reason === 'tv-old-trial' ? t('tvOldScan') : t('reason_tv-old-model');
     } else if (d.kind === 'tv') {
@@ -1561,14 +1628,14 @@
       let item = run.items.find((x) => x.host === host);
       if (!item) {
         // An appliance already in the list is never read again here: it stays connected to the plugin.
-        const dev = config.devices.find((x) => x.type !== 'tv' && x.host === host);
+        const dev = config.devices.find((x) => !screenLike(x) && x.host === host);
         item = addItem(run, dev ? { host, state: 'added', dev } : { host, state: 'wait', checked: false });
       } else if (item.state === 'failed') { item.state = 'wait'; }
       item.gone = false; item.seenAt = now; seen.add(item);
     }
     // Older air conditioners on TCP 8888 (experimental): listed with a button that pairs them.
     for (const host of found.older ?? []) {
-      const dev = config.devices.find((x) => x.type !== 'tv' && x.host === host);
+      const dev = config.devices.find((x) => !screenLike(x) && x.host === host);
       const item = run.items.find((x) => x.host === host) ?? addItem(run, dev ? { host, state: 'added', dev } : { host, state: 'failed', checked: false });
       if (!dev) { item.older = true; item.error = t('rac_found'); }
       item.gone = false; item.seenAt = now; seen.add(item);
@@ -1659,6 +1726,12 @@
 
   function entryOf(p) {
     const d = p.described;
+    if (d.kind === 'soundbar') {
+      const entry = { host: p.host, id: p.deviceId, type: 'soundbar', enabled: true, name: p.soundbar?.name || 'Samsung Soundbar' };
+      if (p.mac) { entry.mac = p.mac; }
+      if (d.model) { entry.model = d.model; }
+      return entry;
+    }
     if (d.kind === 'tv') {
       const entry = { host: p.host, id: p.deviceId, type: 'tv', enabled: true, tvMode: 'tile', name: p.tv?.name || 'Samsung TV' };
       if (p.mac) { entry.mac = p.mac; }
@@ -1902,7 +1975,7 @@
         ? `<div class="sl-row mt-1">${nameSource(item.sug)} ${nowState(d)}</div>${pickList}
            <input type="text" class="form-control form-control-sm mt-1" data-name="${item.uid}" value="${esc(item.name ?? '')}" aria-label="${t('name')}">` : '';
       const act2 = item.older && item.state === 'failed' ? `<button class="btn btn-sm btn-primary" data-rac="${item.uid}">${t('rac_pairShort')}</button>`
-        : item.state === 'pair' ? `<button class="btn btn-sm btn-primary" data-pair="${item.uid}">${t('tvPair')}</button>`
+        : item.state === 'pair' ? `<button class="btn btn-sm btn-primary" data-pair="${item.uid}">${t(item.probe?.described?.kind === 'soundbar' ? 'sbCheck' : 'tvPair')}</button>`
         : (item.state === 'failed' || (item.state === 'wait' && !busy)) ? `<button class="btn btn-sm btn-outline-secondary" data-read="${item.uid}" ${busy ? 'disabled' : ''}>${t('scanRetry')}</button>`
         : item.state === 'unsupported' && d?.kind !== 'tv' ? `<button class="btn btn-sm btn-outline-secondary" data-diag="${item.uid}">${t('diagFile')}</button>` : '';
       const off = item.state === 'pair' && item.probe?.tv && !item.probe.tv.power ? `<div class="sl-muted">${t('tvOff')}</div>` : '';
@@ -1981,10 +2054,16 @@
     box.querySelectorAll('[data-diag]').forEach((el) => el.addEventListener('click', () => { const it = itemOf(run, el.dataset.diag); downloadDiagnostics({ deviceId: it.probe.deviceId, host: it.host }); }));
     box.querySelectorAll('[data-pair]').forEach((el) => el.addEventListener('click', async () => {
       const item = itemOf(run, el.dataset.pair);
-      el.disabled = true; el.textContent = t('tvPairing');
+      const bar = item.probe?.described?.kind === 'soundbar';
+      el.disabled = true; el.textContent = t(bar ? 'sbChecking' : 'tvPairing');
       try {
-        await homebridge.request('/tv-pair', { host: item.host });
-        tvPaired.add(item.probe.deviceId);
+        if (bar) {
+          await homebridge.request('/soundbar-check', { host: item.host });
+          sbPaired.add(item.probe.deviceId);
+        } else {
+          await homebridge.request('/tv-pair', { host: item.host });
+          tvPaired.add(item.probe.deviceId);
+        }
         item.state = 'ready'; item.checked = true; item.error = null;
       } catch (err) { item.error = errorText(err); }
       renderScan();
@@ -2040,11 +2119,12 @@
   }
 
   // --- the device list, grouped by kind of appliance ---
-  const SECTIONS = ['ac', 'laundry', 'tv', 'air', 'fridge', 'vacuum', 'cooking', 'other'];
+  const SECTIONS = ['ac', 'laundry', 'tv', 'audio', 'air', 'fridge', 'vacuum', 'cooking', 'other'];
   const SECTION_OF = { airConditioner: 'ac', washer: 'laundry', dryer: 'laundry', dishwasher: 'laundry', tv: 'tv', airPurifier: 'air', dehumidifier: 'air',
     refrigerator: 'fridge', robotVacuum: 'vacuum', oven: 'cooking', range: 'cooking', microwave: 'cooking', cooktop: 'cooking', hood: 'cooking' };
   function sectionOf(dev, snap) {
     if (dev.type === 'tv') { return 'tv'; }
+    if (dev.type === 'soundbar') { return 'audio'; }
     const kind = snap?.described?.kind;
     // An appliance not seen yet is taken for an air conditioner, as the plugin itself does.
     return kind ? (SECTION_OF[kind] ?? 'other') : 'ac';
@@ -2077,8 +2157,8 @@
       const allowed = dev.type === 'tv' ? status.tvAllowed?.[dev.id] : undefined;
       // What it is doing now, in place of "online": on, mode and set temperature; off is just off.
       const isOff = snap?.described?.features?.find((r) => r.id === 'power' && r.device)?.value === false;
-      const doing = dev.type !== 'tv' && snap?.online ? (isOff ? `<span class="sl-pill">${t('nowOff')}</span>` : nowState(snap.described)) : '';
-      const state = doing || dev.type === 'tv' ? doing || `<span class="sl-pill sl-link ${allowed === true ? 'sl-ok' : allowed === false ? 'sl-bad' : ''}">${allowed === null || allowed === undefined ? '' : ICON.bridgeLink}${allowed === true ? t('tvAllows') : allowed === false ? t('tvRefused') : esc(KINDS[lang].tv)}</span>` : !snap ? `<span class="sl-pill">${t('unknownState')}</span>` : snap.online ? `<span class="sl-pill sl-ok">${t('online')}</span>` : `<span class="sl-pill sl-bad">${t('offline')}</span>`;
+      const doing = !screenLike(dev) && snap?.online ? (isOff ? `<span class="sl-pill">${t('nowOff')}</span>` : nowState(snap.described)) : '';
+      const state = dev.type === 'soundbar' ? `<span class="sl-pill">${esc(KINDS[lang].soundbar)}</span>` : doing || dev.type === 'tv' ? doing || `<span class="sl-pill sl-link ${allowed === true ? 'sl-ok' : allowed === false ? 'sl-bad' : ''}">${allowed === null || allowed === undefined ? '' : ICON.bridgeLink}${allowed === true ? t('tvAllows') : allowed === false ? t('tvRefused') : esc(KINDS[lang].tv)}</span>` : !snap ? `<span class="sl-pill">${t('unknownState')}</span>` : snap.online ? `<span class="sl-pill sl-ok">${t('online')}</span>` : `<span class="sl-pill sl-bad">${t('offline')}</span>`;
       const energy = snap?.described?.features?.filter((r) => ['powerWatts', 'energyKWh'].includes(r.id) && r.device === true)
         .map((r) => `${esc(T[lang].f[r.id])}: <span dir="ltr">${esc(r.value ?? '—')}</span>`).join(' · ') ?? '';
       const moved = snap?.deviceId && snap.deviceId === dev.id && snap.host && snap.host !== dev.host;
@@ -2108,7 +2188,7 @@
         <div class="sl-foot"><label class="sl-muted"><input type="checkbox" data-en="${i}" ${dev.enabled === false ? '' : 'checked'}> ${t('enabled')}</label>
           <button class="btn btn-sm btn-outline-danger sl-rm" data-rm="${i}">${ICON.trash}<span>${t('remove')}</span></button></div>` : ''}
         ${open ? '<div class="sl-inline" id="sl-inline"></div>' : ''}</div>`;
-      return { html, section: sectionOf(dev, snap), online: dev.type === 'tv' ? null : Boolean(snap?.online), busy: open || renaming === key };
+      return { html, section: sectionOf(dev, snap), online: screenLike(dev) ? null : Boolean(snap?.online), busy: open || renaming === key };
     });
     // One group per kind of appliance, in a fixed order; a group exists only while it has a device.
     const folded = foldedSections();
@@ -2197,6 +2277,14 @@
         // Known appliance: no new discovery is needed.
         lastProbe = { ...snap, host: dev.host, deviceId: dev.id ?? snap.deviceId, source: 'snapshot' };
         render();
+      } else if (dev.type === 'soundbar' && dev.id) {
+        // A soundbar keeps no readings either: its settings are enough to show its options.
+        lastProbe = {
+          host: dev.host, deviceId: dev.id, mac: dev.mac ?? null, source: 'snapshot',
+          described: { kind: 'soundbar', deviceId: dev.id, model: dev.model ?? null, support: 'experimental', reason: null, features: [], unknownResources: [] },
+          soundbar: { name: dev.name ?? null, paired: true, configured: true },
+        };
+        render();
       } else if (dev.type === 'tv' && dev.id) {
         // A TV keeps no readings; what is in the settings is enough to show its options.
         lastProbe = {
@@ -2236,7 +2324,7 @@
   // A new installation must pick its engine knowingly; one that already has appliances keeps the engine it runs on.
   const engineChosen = () => Boolean(config.engine) || config.devices.length > 0;
   function renderBadges() {
-    const mine = config.devices.filter((d) => d.type !== 'tv' && d.enabled !== false);
+    const mine = config.devices.filter((d) => !screenLike(d) && d.enabled !== false);
     const connected = mine.filter((d) => (status.devices.find((x) => x.deviceId && x.deviceId === d.id) || status.devices.find((x) => x.host === d.host))?.online).length;
     const pills = [`<span class="sl-pill sl-ok">✓ ${t('badgeVerified')}</span>`];
     pluginVersion = status.version || '';
@@ -2359,7 +2447,7 @@
     const box = $('sl-stab');
     if (!stabAny()) { box.innerHTML = `<span class="sl-muted">${t('stabNone')}</span>`; $('sl-stab-dl').disabled = true; return; }
     $('sl-stab-dl').disabled = false;
-    const mine = config.devices.filter((d) => d.type !== 'tv');
+    const mine = config.devices.filter((d) => !screenLike(d));
     box.innerHTML = stab.appliances.map((a, i) => {
       const x = stabTotals(i);
       const name = mine[i]?.name || `${KINDS[lang][a.kind] ?? a.kind} ${a.n}`;

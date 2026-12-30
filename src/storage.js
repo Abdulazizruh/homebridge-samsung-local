@@ -15,6 +15,7 @@ export function pluginPaths(homebridgeStoragePath) {
     // Where each appliance was last found (it may differ from the settings).
     addresses: path.join(root, 'addresses.json'),
     tvTokens: path.join(root, 'tv-tokens.json'),
+    soundbarTokens: path.join(root, 'soundbar-tokens.json'),
     // Tokens of air conditioners on the older TCP 8888 interface (experimental); never in the settings.
     racTokens: path.join(root, 'credentials', 'rac-tokens.json'),
     // What was learned about each TV (for example that it names its power state).

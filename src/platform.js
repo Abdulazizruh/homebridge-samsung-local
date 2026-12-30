@@ -4,6 +4,8 @@ import { AcAccessory, accessoryName } from './homekit/acAccessory.js';
 import { WasherAccessory, partFeatures } from './homekit/washerAccessory.js';
 import { ApplianceAccessory } from './homekit/applianceAccessory.js';
 import { TvAccessory, sequencesOf, switchesOf } from './homekit/tvAccessory.js';
+import { SoundbarAccessory } from './homekit/soundbarAccessory.js';
+import { SoundbarClient } from './soundbar/client.js';
 import { pruneAppleRemote } from './appleRemote/bridge.js';
 import { keepPort } from './homekit/tvPort.js';
 import { describeDevice, familyOf, stableDeviceId } from './capabilities/index.js';
@@ -184,7 +186,7 @@ export class SamsungLocalPlatform {
     const done = {};
     // How each appliance is shown (HomeKit, Matter or both), before the saved settings are taken.
     const viaBefore = new Map([...this.devices].map(([id, d]) => [id, `${this.#via(d.entry)}/${d.entry.matterGroup !== false}`]));
-    const tvVia = (list, all) => JSON.stringify(list.filter((d) => d?.type === 'tv').map((d) => [d.id, d.via ?? null, d.matterGroup ?? null, all ?? null]));
+    const tvVia = (list, all) => JSON.stringify(list.filter((d) => d?.type === 'tv' || d?.type === 'soundbar').map((d) => [d.id, d.via ?? null, d.matterGroup ?? null, all ?? null]));
     if (this.matterSide && tvVia(saved, block.via) !== tvVia(this.config.devices ?? [], this.config.via)) {
       later = true; // a TV's choice: at the next start, as its other options
     }
@@ -256,7 +258,9 @@ export class SamsungLocalPlatform {
     if (Object.values(done).some((d) => d.removed.length)) {
       this.#refreshSoon('parts were removed');
     }
-    if (saved.some((d) => d?.id && !this.devices.has(d.id) && d.enabled !== false && d.type !== 'tv')) {
+    // A soundbar is new when none of that id runs yet; a TV's options apply at the next start anyway.
+    const soundbarRuns = (id) => (this.soundbars ?? []).some((h) => h.entry.id === id);
+    if (saved.some((d) => d?.id && d.enabled !== false && d.type !== 'tv' && (d.type === 'soundbar' ? !soundbarRuns(d.id) : !this.devices.has(d.id)))) {
       later = true; // a new appliance: at the next start
     }
     try {
@@ -538,7 +542,7 @@ export class SamsungLocalPlatform {
       const entries = this.entries().filter((e) => e.id);
       const expected = (key) => {
         const entry = entries.find((e) => key === e.id || key.startsWith(`${e.id}:`));
-        if (!entry || entry.type === 'tv' || this.#via(entry) === 'homekit') {
+        if (!entry || entry.type === 'tv' || entry.type === 'soundbar' || this.#via(entry) === 'homekit') {
           return false;
         }
         const device = this.devices.get(entry.id);
@@ -671,7 +675,8 @@ export class SamsungLocalPlatform {
     const faceOf = (accessory) => { const f = accessory.services[1]; return f ? `${f.UUID}:${f.subtype ?? ''}` : ''; };
     const faces = new Map([...this.cached].map(([uuid, accessory]) => [uuid, faceOf(accessory)]));
     const tvs = all.filter((e) => e.type === 'tv');
-    entries = all.filter((e) => e.type !== 'tv');
+    const soundbars = all.filter((e) => e.type === 'soundbar');
+    entries = all.filter((e) => e.type !== 'tv' && e.type !== 'soundbar');
     for (const entry of entries) {
       if (entry.id) {
         // An appliance shown over Matter alone is not among what Homebridge kept for HomeKit: it is
@@ -694,6 +699,9 @@ export class SamsungLocalPlatform {
     this.#sweepMatter(); // also when nothing is shown over Matter any more
     for (const entry of tvs) {
       this.#attachTv(entry);
+    }
+    for (const entry of soundbars) {
+      this.#attachSoundbar(entry);
     }
     try {
       // Switched off means gone: nothing of the iPhone-remote option is left behind.
@@ -986,6 +994,52 @@ export class SamsungLocalPlatform {
       engine: this.engineInUse ?? null,
       updatedAt: Date.now(),
     };
+  }
+
+  /** A soundbar over its IP control (2.0.32, issue #11): one accessory in the bridge, kept between starts. */
+  #attachSoundbar(entry) {
+    if (!entry.id || !entry.host) {
+      return;
+    }
+    const name = String(entry.name || '').trim() || 'Samsung Soundbar';
+    const uuid = this.api.hap.uuid.generate(UUID_NAMESPACE + entry.id);
+    let accessory = this.cached.get(uuid);
+    if (!accessory) {
+      accessory = new this.api.platformAccessory(name, uuid, this.api.hap.Categories.SPEAKER);
+    } else {
+      this.#rename(accessory, name);
+    }
+    accessory.context.deviceId = entry.id;
+    accessory.context.kind = 'soundbar';
+    accessory.context.model = entry.model ?? accessory.context.model ?? null;
+    const client = new SoundbarClient({
+      host: entry.host,
+      token: (readJson(this.paths.soundbarTokens) ?? {})[entry.id] ?? null,
+      saveToken: (token) => {
+        try {
+          writeJson(this.paths.soundbarTokens, { ...(readJson(this.paths.soundbarTokens) ?? {}), [entry.id]: token });
+        } catch (err) {
+          this.log.debug(`could not save the soundbar token: ${err.message}`);
+        }
+      },
+      ...(this.overrides.soundbarClient ?? {}),
+    });
+    const handler = new SoundbarAccessory({ api: this.api, log: this.log, accessory, entry, name, client, ...(this.overrides.soundbar ?? {}) });
+    const via = this.#via(entry);
+    this.cached.set(accessory.UUID, accessory);
+    const moved = this.#homeKit([accessory], via !== 'matter');
+    if (moved.added) {
+      this.log.info(`Added "${name}" (soundbar, over its IP control).`);
+    }
+    if (this.matterSide) {
+      this.matterSide.show(entry.id, via !== 'homekit' ? { name, accessory, online: () => handler.online, group: entry.matterGroup !== false } : null)
+        .catch((err) => this.log.warn(`[${name}] Matter: ${err.message} HomeKit is not affected.`));
+      handler.onChange(() => this.matterSide.touch(entry.id));
+      this.#sweepMatter();
+    }
+    handler.start();
+    this.soundbars ??= [];
+    this.soundbars.push(handler);
   }
 
   /** A TV talks its own protocol: no Python helper, no OCF session. */
@@ -1380,6 +1434,9 @@ export class SamsungLocalPlatform {
       clearTimeout(timer);
     }
     this.retryTimers.clear();
+    for (const bar of this.soundbars ?? []) {
+      bar.stop();
+    }
     for (const tv of this.tvs ?? []) {
       tv.stop();
     }

@@ -36,7 +36,7 @@ Local, cloud-free control of Samsung appliances from Apple Home: air conditioner
 
 [العربية](README.ar.md)
 
-> **Status: 2.0.31.** Running daily in one home on five air conditioners from two model families (`ARTIK051_PRAC_20K` and `TP1X_DA-AC-RAC-01001`), one washer (`WA80F16B9CYL`) and four TVs (`UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D`), with Homebridge in Docker on a Raspberry Pi. The plugin shows the features your own appliance reports, so the result depends on the target appliance. See [What has been tested](#what-has-been-tested).
+> **Status: 2.0.32.** Running daily in one home on five air conditioners from two model families (`ARTIK051_PRAC_20K` and `TP1X_DA-AC-RAC-01001`), one washer (`WA80F16B9CYL`) and four TVs (`UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D`), with Homebridge in Docker on a Raspberry Pi. The plugin shows the features your own appliance reports, so the result depends on the target appliance. See [What has been tested](#what-has-been-tested).
 > Unofficial project. Not affiliated with, endorsed by or supported by Samsung.
 
 ## What it does
@@ -61,6 +61,7 @@ Local, cloud-free control of Samsung appliances from Apple Home: air conditioner
 | Air conditioners (incl. WindFree; `ARTIK051_PRAC_20K`, `TP1X_DA-AC-RAC-01001`) | **Tested on real units** | Full HomeKit accessory, mapped from LocalThings' data |
 | Washers | **Tested on one washer**, control included | A tile that shows the cycle running and the time remaining, a sensor that turns on when the cycle ends (for notifications), power and energy in Eve. Trial, on by default: a sensor for each stage (washing, rinsing, spinning) and a drum clean sensor. Optional: progress, child lock status, fault alert, and an unload reminder every half hour while the washing stays inside. The cycle is started at the appliance; nothing is sent to it unless you tick a [control](#washer-control), which is off by default and was tried on one top loader |
 | Samsung TVs (Tizen, 2016 and later) | **Tested on four TVs** | Paired once from the settings page while you stand in front of the TV (choose "Allow" on its screen). Appears either as a TV tile with the Control Centre remote, or as switches inside the bridge: power, mute, volume |
+| Samsung soundbars (IP control) | **Trial since 2.0.32, tried on a simulated soundbar only** | Added over the soundbar's IP control, switched on in the SmartThings app. Power as a switch, the volume as a light (off is muted), and a switch for each input you tick. See [Soundbar](#soundbar-trial) |
 | Dryers, dishwashers | **Same follow-up, not yet tried on a real one** | Built on the same readings as the washer |
 | Second compartment (FlexWash, FlexDry) | **Since 2.0.25. Confirmed by an owner on a FlexWash washer; the dryer (FlexDry) not yet on a released version** | An accessory of its own named after the appliance with "Top": its cycle tile and sensors, read only. It appears only on an appliance that reports one |
 | Air purifiers, dehumidifiers | **Trial, not yet tried on a real one** | Air quality and humidity as sensors; the filter in the Eve app. Power, fan speed, automatic mode and a dehumidifier's target humidity as trial controls |
@@ -102,6 +103,7 @@ Preparing the Python engine is described under [First start with the Python engi
 | You press **Scan the network** in the settings | every address of your home network (its /24) and the OCF group address `224.0.1.187`: UDP 5683 for appliances, TCP 8001 for TVs; then one read of each new appliance found | Only when you press the button, never in the background. Nothing is added or stored before you confirm, and nothing leaves your network. |
 | An appliance stopped answering (optional, on by default) | every address of the home network it was on (its /24), UDP 5683 | One small question to find the appliance at its new address, at most once every five minutes. Nothing leaves your network. Switch it off under General → "Find an appliance again when its address changes" |
 | Samsung TVs | the TV itself, TCP 8001 and 8002; one wake-on-network packet to switch it on, or, when a wake address is set for the TV, one request to that address instead | Local remote-control channel of the TV |
+| Samsung soundbars | the soundbar itself, HTTPS on TCP 1516 (its IP control) | Reading and setting power, volume and input |
 | Optional: you press **Import and scan** under "Names from SmartThings" | `api.smartthings.com`, HTTPS, read only | Your appliance names and rooms, once, with the token you pasted. Only when you press the button; the token is not stored |
 
 The client certificate is generated on your machine. Its private key never leaves it and is stored with `0600` permissions in `samsung-local/credentials`.
@@ -520,6 +522,19 @@ Then, under **Add an appliance**, type the TV's address and press **Test & disco
 Apple wants every TV tile added on its own. After you add the TV in the plugin settings, its code appears beside it in the list of configured appliances (see [the TV options](#tv-options) above).
 
 Give each TV a fixed address in your router (a DHCP reservation). An air conditioner or washer whose address changes is found again by the plugin; a TV is not, because a TV that is switched off does not answer at all and cannot be told apart from one that moved. If a TV's address does change, press **Change IP** beside it.
+
+### Soundbar (trial)
+
+A Samsung soundbar answers the TV information page too; the settings page tells it apart and lists it under **Soundbars**. It is controlled over its IP control:
+
+1. In the SmartThings app, open the soundbar and switch **IP control** on.
+2. In the plugin settings, find it with **Scan the network** or by its address, and press **Check IP control**.
+3. Choose what Apple Home gets, then press **Add to configuration**:
+   - its power, always, as a switch;
+   - **Volume as a light** (ticked by default): brightness is the volume, off is muted;
+   - **A switch for each input** you tick: TV (eARC), TV (ARC), Optical, HDMI 1, HDMI 2, Bluetooth, Wi-Fi. The input in use is on.
+
+The soundbar keeps one access token at a time. If another program uses its IP control, the plugin asks for its own token again by itself. Give the soundbar a fixed address in your router. Some models close IP control in standby; the tiles then show as not responding until the soundbar is on. This is a trial: please report what works on your model.
 
 ## Matter (optional)
 
