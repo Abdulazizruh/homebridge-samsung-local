@@ -162,3 +162,29 @@ test('soundbar over Matter: shown with its own switches and light when Matter is
     assert.ok(touched.includes('sb-test-3'), 'a change is passed on to Matter');
   }
 });
+
+test('a soundbar that calls itself a TV on the info page is told apart by its IP control (2.0.33)', async (t) => {
+  const http = await import('node:http');
+  const page = http.createServer((req, res) => {
+    res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
+      device: { type: 'Samsung SmartTV', name: 'Living room', modelName: '25_PONTUSM_AV', model: '25_PONTUSM_AV', id: 'uuid:0000-test' },
+      type: 'Samsung SmartTV',
+    }));
+  });
+  await new Promise((r) => page.listen(0, '127.0.0.1', r));
+  const bar = await fakeSoundbar();
+  t.after(() => { page.close(); bar.close(); });
+  const httpPort = page.address().port;
+  const tizen = await import('../src/tv/tizenClient.js');
+  assert.equal((await tizen.tvInfo('127.0.0.1', { httpPort })).soundbar, false, 'a running TV is never asked');
+  assert.equal((await tizen.tvInfo('127.0.0.1', { httpPort, soundbarPort: bar.port })).soundbar, true);
+  const closed = net.createServer();
+  await new Promise((r) => closed.listen(0, '127.0.0.1', r));
+  const closedPort = closed.address().port;
+  await new Promise((r) => closed.close(r));
+  assert.equal((await tizen.tvInfo('127.0.0.1', { httpPort, soundbarPort: closedPort })).soundbar, false, 'a TV: nothing on that port');
+  assert.equal(bar.issued, 0, 'the check takes no token');
+  assert.equal(isSoundbar({ name: '[AV] Samsung Soundbar Q750F' }), true);
+  assert.equal(isSoundbar({ model: '22_KANTSU2E_SB' }), true);
+  assert.equal(isSoundbar({ model: 'QA65QN70F', name: 'Samsung Q70 Series', type: 'Samsung SmartTV' }), false);
+});

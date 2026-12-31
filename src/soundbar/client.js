@@ -178,7 +178,29 @@ export class SoundbarClient {
 
 /** Whether what answered on a Samsung TV's info page is a soundbar ("HW-Q990D", type "Samsung Soundbar"). */
 export function isSoundbar(info) {
-  const model = String(info?.model ?? info?.modelName ?? '');
+  const model = String(info?.model ?? info?.modelName ?? '').trim();
   const type = String(info?.type ?? info?.deviceType ?? '');
-  return /^HW-/i.test(model.trim()) || /sound\s*bar/i.test(type);
+  const name = String(info?.name ?? '');
+  return /^HW-/i.test(model) || /(^|_)SB$|sound\s*bar/i.test(model) || /sound\s*bar/i.test(type) || /sound\s*bar/i.test(name);
+}
+
+/**
+ * Whether something answers as a soundbar's IP control at this address: any HTTPS answer on its
+ * port (1516). Asked without a token, with a read only call, so no token is taken from anyone and
+ * nothing changes on the soundbar. Many soundbars call themselves a TV on the info page, so this
+ * is what tells them apart (2.0.33, issue #11).
+ */
+export function ipControlAnswers(host, { port = SOUNDBAR_PORT, timeoutMs = 1500 } = {}) {
+  return new Promise((resolve) => {
+    const data = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'powerControl', params: {} });
+    let settled = false;
+    const done = (ok) => { if (!settled) { settled = true; resolve(ok); } };
+    const req = https.request({
+      host, port, method: 'POST', path: '/', rejectUnauthorized: false, timeout: timeoutMs,
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'Content-Length': Buffer.byteLength(data) },
+    }, (res) => { res.resume(); done(true); });
+    req.on('timeout', () => { req.destroy(); done(false); });
+    req.on('error', () => done(false));
+    req.end(data);
+  });
 }

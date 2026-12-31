@@ -2,6 +2,20 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 2.0.33
+
+Soundbars: found as soundbars, also those that call themselves a TV. Nothing else changes.
+
+- **A soundbar was still offered TV pairing** (issue #11). Many soundbars describe themselves as a TV on the information page that 2.0.32 read, so they were still shown as a TV, by the scan and by their address. When an address answers as a TV, the settings page and the scan now also ask whether a soundbar's IP control answers there (port 1516). The question is read only and takes no token: nothing changes on the soundbar. A TV the plugin already runs is not asked.
+- The soundbar's name and model on that page are read as well (such as "Soundbar" in its name).
+
+**بالعربية**
+
+مكبرات الصوت: صارت تُعرف بأنها مكبرات صوت، ومنها التي تصف نفسها بأنها تلفزيون. ولم يتغير شيء غير ذلك.
+
+- **كان مكبر الصوت ما يزال يُعرض لربط التلفزيون** (البلاغ #11). كثير من مكبرات الصوت تصف نفسها بأنها تلفزيون في صفحة المعلومات التي قرأها إصدار 2.0.32، فبقيت تظهر تلفزيونًا في البحث وعند إضافتها بعنوانها. صارت صفحة الإعدادات والبحث تسأل العنوان الذي يجيب كتلفزيون: هل يستجيب فيه التحكم عبر الشبكة الخاص بمكبر الصوت (المنفذ 1516)؟ والسؤال للقراءة فقط، ولا يأخذ رمز دخول، فلا يتغير شيء في مكبر الصوت. ولا يُسأل التلفزيون الذي تشغّله الإضافة.
+- تُقرأ أيضًا من تلك الصفحة تسمية مكبر الصوت وموديله (مثل كلمة «Soundbar» في اسمه).
+
 ## 2.0.32
 
 Soundbars, as a trial. Nothing changes for anyone who does not add one: air conditioners, washers, TVs, HomeKit, Matter and every existing setting are as they were.

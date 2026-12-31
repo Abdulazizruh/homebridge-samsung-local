@@ -11,6 +11,7 @@ import dgram from 'node:dgram';
 import fs from 'node:fs';
 import os from 'node:os';
 import { createRequire } from 'node:module';
+import { SOUNDBAR_PORT } from './soundbar/client.js';
 import { tvInfo } from './tv/tizenClient.js';
 
 const require = createRequire(import.meta.url);
@@ -158,14 +159,14 @@ function aliveCount(bases, file = '/proc/net/arp') {
 }
 
 /** TVs that answer on their info page, a few addresses at a time. */
-async function sweepTvs(hosts, { port, timeoutMs, concurrency }) {
+async function sweepTvs(hosts, { port, timeoutMs, concurrency, soundbarPort }) {
   const found = [];
   let next = 0;
   const worker = async () => {
     while (next < hosts.length) {
       const host = hosts[next];
       next += 1;
-      const info = await tvInfo(host, { httpPort: port, timeoutMs });
+      const info = await tvInfo(host, { httpPort: port, timeoutMs, soundbarPort });
       if (info) {
         found.push({ host, ...info });
       }
@@ -204,7 +205,7 @@ async function sweepOlder(hosts, { port = 8888, timeoutMs = 1200, concurrency = 
  * Look around once. Resolves { networks, appliances: [ip], tvs: [{host, ...}] }.
  * `hosts` replaces the address list (tests).
  */
-export async function scanNetwork({ hints = [], hosts = null, ocfPort = 5683, tvPort = 8001, olderPort = 8888, waitMs = 1500, tvTimeoutMs = 1500, concurrency = 32, only = null } = {}) {
+export async function scanNetwork({ hints = [], hosts = null, ocfPort = 5683, tvPort = 8001, olderPort = 8888, soundbarPort = SOUNDBAR_PORT, waitMs = 1500, tvTimeoutMs = 1500, concurrency = 32, only = null } = {}) {
   const { bases, own } = scanNetworks(hints);
   const list = hosts ?? hostsOf(bases, own);
   // The three looks run side by side, so the scan takes as long as the slowest of them, not their
@@ -213,7 +214,7 @@ export async function scanNetwork({ hints = [], hosts = null, ocfPort = 5683, tv
   const [ocf, tvs, older0] = await Promise.all([
     // "only" narrows the look to one kind, for a search after a single appliance.
     only === 'tv' ? [] : sweepOcf(list, { port: ocfPort, waitMs, own }),
-    only === 'ocf' ? [] : sweepTvs(list, { port: tvPort, timeoutMs: tvTimeoutMs, concurrency }),
+    only === 'ocf' ? [] : sweepTvs(list, { port: tvPort, timeoutMs: tvTimeoutMs, concurrency, soundbarPort }),
     only ? [] : sweepOlder(list, { port: olderPort, concurrency }),
   ]);
   const tvHosts = new Set(tvs.map((tv) => tv.host));

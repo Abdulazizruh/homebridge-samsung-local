@@ -36,7 +36,7 @@ Local, cloud-free control of Samsung appliances from Apple Home: air conditioner
 
 [العربية](README.ar.md)
 
-> **Status: 2.0.32.** Running daily in one home on five air conditioners from two model families (`ARTIK051_PRAC_20K` and `TP1X_DA-AC-RAC-01001`), one washer (`WA80F16B9CYL`) and four TVs (`UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D`), with Homebridge in Docker on a Raspberry Pi. The plugin shows the features your own appliance reports, so the result depends on the target appliance. See [What has been tested](#what-has-been-tested).
+> **Status: 2.0.33.** Running daily in one home on five air conditioners from two model families (`ARTIK051_PRAC_20K` and `TP1X_DA-AC-RAC-01001`), one washer (`WA80F16B9CYL`) and four TVs (`UA55KU7000`, `QA50Q60D`, `QA65QN70F`, `QA75QN85D`), with Homebridge in Docker on a Raspberry Pi. The plugin shows the features your own appliance reports, so the result depends on the target appliance. See [What has been tested](#what-has-been-tested).
 > Unofficial project. Not affiliated with, endorsed by or supported by Samsung.
 
 ## What it does
@@ -525,7 +525,7 @@ Give each TV a fixed address in your router (a DHCP reservation). An air conditi
 
 ### Soundbar (trial)
 
-A Samsung soundbar answers the TV information page too; the settings page tells it apart and lists it under **Soundbars**. It is controlled over its IP control:
+A Samsung soundbar answers the TV information page too, and many describe themselves there as a TV. The settings page tells it apart by its IP control and lists it under **Soundbars**; IP control has to be on for that. It is controlled over its IP control:
 
 1. In the SmartThings app, open the soundbar and switch **IP control** on.
 2. In the plugin settings, find it with **Scan the network** or by its address, and press **Check IP control**.

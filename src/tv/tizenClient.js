@@ -9,7 +9,7 @@ import net from 'node:net';
  */
 import dgram from 'node:dgram';
 import WebSocket from 'ws';
-import { isSoundbar } from '../soundbar/client.js';
+import { ipControlAnswers, isSoundbar } from '../soundbar/client.js';
 
 const APP_NAME = 'Homebridge Samsung Local';
 const INFO_TIMEOUT_MS = 2500;
@@ -26,7 +26,11 @@ export function portOpen(host, port, timeoutMs = 1500) {
 }
 
 /** Device info from the TV, or null when no TV answers there. */
-export async function tvInfo(host, { httpPort = 8001, timeoutMs = INFO_TIMEOUT_MS } = {}) {
+/**
+ * soundbarPort: when given, an address that answers as a TV is also asked whether it is a
+ * soundbar's IP control (the settings page and the scan only; a running TV is never asked).
+ */
+export async function tvInfo(host, { httpPort = 8001, timeoutMs = INFO_TIMEOUT_MS, soundbarPort = null } = {}) {
   try {
     const body = await tvInfoPage(host, { httpPort, timeoutMs });
     const d = body?.device;
@@ -34,6 +38,8 @@ export async function tvInfo(host, { httpPort = 8001, timeoutMs = INFO_TIMEOUT_M
       return null;
     }
     const mac = /^([0-9a-f]{2}[:-]){5}[0-9a-f]{2}$/i.test(d.wifiMac ?? '') ? d.wifiMac.toLowerCase().replace(/-/g, ':') : null;
+    const named = isSoundbar({ model: d.modelName ?? d.model, type: d.type ?? body.type, name: d.name ?? body.name });
+    const soundbar = named || (soundbarPort ? await ipControlAnswers(host, { port: soundbarPort }) : false);
     return {
       id: String(d.id ?? d.duid ?? d.udn ?? '').replace(/^uuid:/, '') || null,
       name: d.name ?? body.name ?? null,
@@ -48,7 +54,8 @@ export async function tvInfo(host, { httpPort = 8001, timeoutMs = INFO_TIMEOUT_M
       year: modelYear(body),
       oldRemote: oldRemoteModel(d.modelName ?? d.model, modelYear(body)),
       // A soundbar answers on the same page, and takes no TV pairing (2.0.32, issue #11).
-      soundbar: isSoundbar({ model: d.modelName ?? d.model, type: d.type ?? body.type }),
+      // Many call themselves a TV there; their IP control tells them apart (2.0.33).
+      soundbar,
     };
   } catch {
     return null;

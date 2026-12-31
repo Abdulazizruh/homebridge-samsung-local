@@ -9,7 +9,7 @@ import { ensureRuntime, findPython, runtimeStatus } from '../src/runtime/pythonR
 import { ensureDir, folderSize, listSnapshots, pluginPaths, readJson, removePythonRuntime, wipePluginData, writeJson, bridgeRunning } from '../src/storage.js';
 import { isOldIdentity, oldConfirmPin, oldEncryption, oldInstallCommand, oldRequestPin } from '../src/tv/oldRemote.js';
 import { modelYear, pointerSupport, TizenRemote, tvInfo, tvInfoForDiagnostics, tvInfoPage } from '../src/tv/tizenClient.js';
-import { SoundbarClient } from '../src/soundbar/client.js';
+import { SOUNDBAR_PORT, SoundbarClient } from '../src/soundbar/client.js';
 import QRCode from 'qrcode-svg';
 import { scanNetwork, tidyName } from '../src/scan.js';
 import { rememberNames } from '../src/names.js';
@@ -23,6 +23,8 @@ class UiServer extends HomebridgePluginUiServer {
     super();
     this.paths = pluginPaths(this.homebridgeStoragePath);
     this.lastProbes = new Map();
+    // Asked of an address that answers as a TV, to tell a soundbar apart (2.0.33).
+    this.soundbarPort = SOUNDBAR_PORT;
     this.onRequest('/status', () => this.status());
     this.onRequest('/prepare', () => this.prepare());
     this.onRequest('/probe', (payload) => this.probe(payload));
@@ -228,7 +230,7 @@ class UiServer extends HomebridgePluginUiServer {
       const config = await this.pluginConfig();
       const hints = [...listSnapshots(this.paths).map((s) => s.host), ...(config.devices ?? []).map((d) => d.host)]
         .filter((h) => typeof h === 'string');
-      const found = await scanNetwork({ hints, only: ['tv', 'ocf'].includes(only) ? only : null });
+      const found = await scanNetwork({ hints, soundbarPort: this.soundbarPort, only: ['tv', 'ocf'].includes(only) ? only : null });
       return {
         networks: found.networks,
         asked: found.asked,
@@ -340,7 +342,7 @@ class UiServer extends HomebridgePluginUiServer {
       return this.present(live, 'running-plugin');
     }
     // A TV answers on its own local channel and needs no Python runtime.
-    const tv = /^\d{1,3}(\.\d{1,3}){3}$/.test(host) ? await tvInfo(host, { timeoutMs: 1500 }) : null;
+    const tv = /^\d{1,3}(\.\d{1,3}){3}$/.test(host) ? await tvInfo(host, { timeoutMs: 1500, soundbarPort: this.soundbarPort }) : null;
     if (tv) {
       // A MAC address typed by the owner is the interface the TV is really
       // connected with (it may be the cable, not Wi-Fi): waking uses that one.
@@ -487,7 +489,7 @@ class UiServer extends HomebridgePluginUiServer {
       throw new RequestError('Enter a valid IP address.', { code: 'bad_host' });
     }
     host = host.trim();
-    const tv = await tvInfo(host);
+    const tv = await tvInfo(host, { soundbarPort: this.soundbarPort });
     const { deviceId } = tv ? this.presentSoundbar(host, tv) : {};
     if (!deviceId) {
       throw new RequestError('The soundbar does not answer. Switch it on and try again.', { code: 'soundbar_off' });
@@ -561,7 +563,7 @@ class UiServer extends HomebridgePluginUiServer {
       throw new RequestError('Enter a valid IP address.', { code: 'bad_host' });
     }
     host = host.trim();
-    const tv = await tvInfo(host);
+    const tv = await tvInfo(host, { soundbarPort: this.soundbarPort });
     if (!tv) {
       throw new RequestError('The TV does not answer. Switch it on and try again.', { code: 'tv_off' });
     }
@@ -625,7 +627,7 @@ class UiServer extends HomebridgePluginUiServer {
     if (!encryption) {
       throw new RequestError('The library this TV needs is not installed.', { code: 'tv_old_model' });
     }
-    const tv = await tvInfo(host);
+    const tv = await tvInfo(host, { soundbarPort: this.soundbarPort });
     const deviceId = tv ? this.presentTv(host, tv).deviceId : null;
     if (!deviceId) {
       throw new RequestError('No Samsung TV answered at this address. Is it switched on?', { code: 'tv_off' });
