@@ -331,7 +331,7 @@
       scanNone: 'No new appliance answered. Check that it is switched on and on the same network, or add it by address below.',
       scanReady: 'Ready to add', scanAdded: 'Already added', scanMoved: 'Already added · address updated', scanJust: 'Added',
       scanWait: 'Waiting', scanBusy: 'Reading…', scanFailed: 'Not read', scanRetry: 'Read', scanUnsupported: 'Not supported yet',
-      scanPair: 'Needs approval on the TV screen', scanAdd: 'Add selected', scanClose: 'Close', scanNet: 'Network',
+      scanPair: 'Needs approval on the TV screen', scanSbPair: 'Needs its IP control checked', scanAdd: 'Add selected', scanClose: 'Close', scanNet: 'Network',
       scanSeen: 'Addresses alive', scanAnswered: 'answered as appliances', scanTvs: 'TVs',
       scanDone: 'Added. Name and options of each appliance are under its row in the list below.',
       addHint: 'Enter the appliance IP address or its MAC address, whichever you know. If the address changes later, the plugin finds the appliance again by itself. Success means the appliance answered an authenticated read of its identity and resources.',
@@ -566,7 +566,7 @@
       scanNone: 'لم يُجب أي جهاز جديد. تأكد أن الجهاز يعمل وعلى الشبكة نفسها، أو أضفه بالعنوان في الأسفل.',
       scanReady: 'جاهز للإضافة', scanAdded: 'مضاف مسبقًا', scanMoved: 'مضاف مسبقًا · تم تحديث عنوانه', scanJust: 'تمت الإضافة',
       scanWait: 'في الانتظار', scanBusy: 'جارٍ القراءة…', scanFailed: 'لم يُقرأ', scanRetry: 'قراءة', scanUnsupported: 'غير مدعوم حاليًا',
-      scanPair: 'يحتاج موافقة على شاشة التلفزيون', scanAdd: 'إضافة المحدد', scanClose: 'إغلاق', scanNet: 'الشبكة',
+      scanPair: 'يحتاج موافقة على شاشة التلفزيون', scanSbPair: 'يحتاج فحص التحكم عبر الشبكة', scanAdd: 'إضافة المحدد', scanClose: 'إغلاق', scanNet: 'الشبكة',
       scanSeen: 'عناوين تعمل على الشبكة', scanAnswered: 'أجابت كأجهزة', scanTvs: 'تلفزيونات',
       scanDone: 'تمت الإضافة. اسم كل جهاز وخياراته تحت صفه في القائمة بالأسفل.',
       addHint: 'أدخل عنوان IP للجهاز أو عنوان MAC، أيهما تعرف. إن تغيّر العنوان لاحقًا تجد الإضافة الجهاز من جديد تلقائيًا. يُعدّ الاتصال ناجحًا عند قراءة هوية الجهاز وموارده فعليًا بعد المصادقة.',
@@ -1949,7 +1949,7 @@
       const fresh = item.fresh ? ` <span class="sl-pill sl-fresh">${t('scanFresh')}</span>` : '';
       const gone = item.gone ? `<div class="sl-muted">${t('scanGoneNote').replace('{t}', `<span dir="ltr">${clock(item.seenAt ?? Date.now())}</span>`)}</div>` : '';
       const status = item.state === 'busy' ? `<span class="sl-pill sl-warn"><span class="sl-spin sl-spin-s"></span> ${t('scanBusy')}</span>`
-        : item.gone ? `<span class="sl-pill sl-warn">${t('scanGone')}</span>` : `<span class="sl-pill ${pill[item.state]}">${t(word[item.state])}</span>`;
+        : item.gone ? `<span class="sl-pill sl-warn">${t('scanGone')}</span>` : `<span class="sl-pill ${pill[item.state]}">${t(item.state === 'pair' && d?.kind === 'soundbar' ? 'scanSbPair' : word[item.state])}</span>`;
       const where = `<div class="sl-muted" dir="ltr" style="text-align:start">${esc(d?.model ?? item.dev?.model ?? '')}${d?.model ?? item.dev?.model ? ' · ' : ''}${esc(item.host)}</div>`;
       if (!isNew(item)) {
         // An appliance already in the list is shown by the name it has here, TVs included.

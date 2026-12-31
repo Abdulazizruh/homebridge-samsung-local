@@ -6,7 +6,7 @@
  */
 import { SOUNDBAR_INPUTS } from '../soundbar/client.js';
 
-const POLL_MS = 5000; // while it is on
+const POLL_MS = 3000; // while it is on: a change made on the soundbar or its remote shows within about 3 s (2.0.34)
 const OFF_POLL_MS = 15_000; // while it is off or out of reach
 const MISSES = 3; // readings in a row without an answer before it shows as not responding
 

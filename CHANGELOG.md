@@ -2,6 +2,20 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 2.0.34
+
+Soundbars: two small fixes from the first real one (issue #11). Nothing else changes.
+
+- In the scan list, a soundbar that has not been checked yet said "Needs approval on the TV screen". It now says "Needs its IP control checked", which is what its button does.
+- A change made on the soundbar, its remote or the SmartThings app shows in Apple Home within about 3 seconds, not 5. A change made from Apple Home already showed at once.
+
+**بالعربية**
+
+مكبرات الصوت: إصلاحان صغيران من أول مكبر صوت حقيقي (البلاغ #11). ولم يتغير شيء غير ذلك.
+
+- كان مكبر الصوت الذي لم يُفحص بعد يظهر في قائمة البحث بعبارة «يحتاج موافقة على شاشة التلفزيون». صار يظهر بعبارة «يحتاج فحص التحكم عبر الشبكة»، وهو ما يفعله زره.
+- التغيير من مكبر الصوت نفسه أو من ريموته أو من تطبيق SmartThings يظهر في تطبيق المنزل خلال 3 ثوانٍ تقريبًا بدل 5. أما التغيير من تطبيق المنزل فكان يظهر فورًا.
+
 ## 2.0.33
 
 Soundbars: found as soundbars, also those that call themselves a TV. Nothing else changes.
