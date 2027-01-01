@@ -188,3 +188,48 @@ test('a soundbar that calls itself a TV on the info page is told apart by its IP
   assert.equal(isSoundbar({ model: '22_KANTSU2E_SB' }), true);
   assert.equal(isSoundbar({ model: 'QA65QN70F', name: 'Samsung Q70 Series', type: 'Samsung SmartTV' }), false);
 });
+
+test('a TV that answers something else on port 1516 stays a TV; a TV model code is never asked (2.0.35, issue #12)', async (t) => {
+  const http = await import('node:http');
+  const https = await import('node:https');
+  const { racCredentials } = await import('../src/legacy/rac.js');
+  const { isTvModelCode, readsAsSoundbarRpc } = await import('../src/soundbar/client.js');
+  const cred = await racCredentials(tmpDir());
+  // Some other HTTPS service on the soundbar's port, as a TV may have.
+  let asked = 0;
+  const other = https.createServer({ cert: cred.cert, key: cred.key }, (req, res) => {
+    asked += 1;
+    req.resume();
+    req.on('end', () => res.writeHead(404, { 'Content-Type': 'text/html' }).end('<html>Not Found</html>'));
+  });
+  await new Promise((r) => other.listen(0, '127.0.0.1', r));
+  let model = 'QN65S90CAFXZA';
+  const page = http.createServer((req, res) => {
+    res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
+      device: { type: 'Samsung SmartTV', name: 'Living room TV', modelName: model, model: '23_PONTUSM_OLED', id: 'uuid:0000-test' },
+    }));
+  });
+  await new Promise((r) => page.listen(0, '127.0.0.1', r));
+  const bar = await fakeSoundbar();
+  t.after(() => { page.close(); other.close(); bar.close(); });
+  const httpPort = page.address().port;
+  const tizen = await import('../src/tv/tizenClient.js');
+  assert.equal((await tizen.tvInfo('127.0.0.1', { httpPort, soundbarPort: other.address().port })).soundbar, false, 'a TV model code is a TV');
+  assert.equal((await tizen.tvInfo('127.0.0.1', { httpPort, soundbarPort: bar.port })).soundbar, false, 'not even where a soundbar answers');
+  assert.equal(asked, 0, 'a TV model code is not asked');
+  model = '23_PONTUSM_OLED';
+  assert.equal((await tizen.tvInfo('127.0.0.1', { httpPort, soundbarPort: other.address().port })).soundbar, false, 'an answer that is not the soundbar JSON-RPC');
+  assert.equal(asked, 1);
+  assert.equal((await tizen.tvInfo('127.0.0.1', { httpPort, soundbarPort: bar.port })).soundbar, true, 'a soundbar calling itself a TV is still found');
+  for (const m of ['QN65S90CAFXZA', 'UE55TU7100', 'QA65QN70F', 'QE55Q80B', 'UN43TU8000', 'GQ55Q80TGT', 'KQ65QC80AFXKR']) {
+    assert.equal(isTvModelCode(m), true, m);
+  }
+  for (const m of ['HW-QS750F', '25_PONTUSM_AV', '22_KANTSU2E_SB', '', null]) {
+    assert.equal(isTvModelCode(m), false, String(m));
+  }
+  assert.equal(readsAsSoundbarRpc(200, '{"code":-32700,"message":"Parse error"}'), true);
+  assert.equal(readsAsSoundbarRpc(200, '{"jsonrpc":"2.0","id":1,"result":{"power":"powerOn"}}'), true);
+  assert.equal(readsAsSoundbarRpc(200, '<html></html>'), false);
+  assert.equal(readsAsSoundbarRpc(401, '{"code":1}'), false);
+  assert.equal(readsAsSoundbarRpc(200, '{"status":"ok"}'), false);
+});

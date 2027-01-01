@@ -176,6 +176,31 @@ export class SoundbarClient {
   }
 }
 
+/** Whether an answer on port 1516 is the soundbar's JSON-RPC, not some other HTTPS service. */
+export function readsAsSoundbarRpc(status, text) {
+  if (status < 200 || status >= 300) {
+    return false;
+  }
+  let body;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    return false;
+  }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return false;
+  }
+  return body.jsonrpc === '2.0' || 'result' in body || (body.error && typeof body.error === 'object') || typeof body.code === 'number';
+}
+
+/**
+ * Whether a model name is a TV's own model code, with its screen size ("QN65S90CAFXZA",
+ * "UE55TU7100", "QA65QN70F"). Such a model is a TV, whatever answers on port 1516 (issue #12).
+ */
+export function isTvModelCode(model) {
+  return /^(Q[NAEH]|[UGK][QEAN]|UA|LS|HG|LH)\d{2}[A-Z]/i.test(String(model ?? '').trim());
+}
+
 /** Whether what answered on a Samsung TV's info page is a soundbar ("HW-Q990D", type "Samsung Soundbar"). */
 export function isSoundbar(info) {
   const model = String(info?.model ?? info?.modelName ?? '').trim();
@@ -185,10 +210,12 @@ export function isSoundbar(info) {
 }
 
 /**
- * Whether something answers as a soundbar's IP control at this address: any HTTPS answer on its
- * port (1516). Asked without a token, with a read only call, so no token is taken from anyone and
- * nothing changes on the soundbar. Many soundbars call themselves a TV on the info page, so this
- * is what tells them apart (2.0.33, issue #11).
+ * Whether a soundbar's IP control answers at this address: an answer on its port (1516) that reads
+ * as the soundbar's JSON-RPC (a result, an error, or the code it sends for a missing token). Any
+ * other HTTPS answer there is not taken as a soundbar (2.0.35, issue #12: a TV was). Asked without
+ * a token, with a read only call, so no token is taken from anyone and nothing changes on the
+ * soundbar. Many soundbars call themselves a TV on the info page, so this is what tells them
+ * apart (2.0.33, issue #11).
  */
 export function ipControlAnswers(host, { port = SOUNDBAR_PORT, timeoutMs = 1500 } = {}) {
   return new Promise((resolve) => {
@@ -198,7 +225,13 @@ export function ipControlAnswers(host, { port = SOUNDBAR_PORT, timeoutMs = 1500 
     const req = https.request({
       host, port, method: 'POST', path: '/', rejectUnauthorized: false, timeout: timeoutMs,
       headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'Content-Length': Buffer.byteLength(data) },
-    }, (res) => { res.resume(); done(true); });
+    }, (res) => {
+      let text = '';
+      res.setEncoding('utf8');
+      res.on('data', (chunk) => { if (text.length < 65536) { text += chunk; } });
+      res.on('end', () => done(readsAsSoundbarRpc(res.statusCode, text)));
+      res.on('error', () => done(false));
+    });
     req.on('timeout', () => { req.destroy(); done(false); });
     req.on('error', () => done(false));
     req.end(data);

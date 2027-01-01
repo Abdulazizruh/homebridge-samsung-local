@@ -9,7 +9,7 @@ import net from 'node:net';
  */
 import dgram from 'node:dgram';
 import WebSocket from 'ws';
-import { ipControlAnswers, isSoundbar } from '../soundbar/client.js';
+import { ipControlAnswers, isSoundbar, isTvModelCode } from '../soundbar/client.js';
 
 const APP_NAME = 'Homebridge Samsung Local';
 const INFO_TIMEOUT_MS = 2500;
@@ -39,7 +39,9 @@ export async function tvInfo(host, { httpPort = 8001, timeoutMs = INFO_TIMEOUT_M
     }
     const mac = /^([0-9a-f]{2}[:-]){5}[0-9a-f]{2}$/i.test(d.wifiMac ?? '') ? d.wifiMac.toLowerCase().replace(/-/g, ':') : null;
     const named = isSoundbar({ model: d.modelName ?? d.model, type: d.type ?? body.type, name: d.name ?? body.name });
-    const soundbar = named || (soundbarPort ? await ipControlAnswers(host, { port: soundbarPort }) : false);
+    // A TV's own model code ("QN65S90CAFXZA") is a TV: its port 1516 is not asked (issue #12).
+    const tvModel = isTvModelCode(d.modelName) || isTvModelCode(d.model);
+    const soundbar = named || (soundbarPort && !tvModel ? await ipControlAnswers(host, { port: soundbarPort }) : false);
     return {
       id: String(d.id ?? d.duid ?? d.udn ?? '').replace(/^uuid:/, '') || null,
       name: d.name ?? body.name ?? null,

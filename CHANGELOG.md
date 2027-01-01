@@ -2,6 +2,20 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 2.0.35
+
+TVs and soundbars in the settings: a TV shown as a soundbar is a TV again (issue #12). Nothing else changes.
+
+- **A TV was shown as a soundbar** in the scan and when added by its address, so it could not be paired. Since 2.0.33 the settings page asked an address that answers as a TV whether a soundbar's IP control answers on port 1516, and took any answer there as a soundbar. It now takes only the soundbar's own JSON-RPC answer, and a TV whose model is a TV model code with its screen size (such as `QN65S90CAFXZA`) is not asked at all. A soundbar that calls itself a TV is still found as a soundbar.
+- Only the settings page and the scan changed. A TV or soundbar already added, and how it works in Apple Home, are as they were.
+
+**بالعربية**
+
+التلفزيونات ومكبرات الصوت في الإعدادات: التلفزيون الذي ظهر مكبر صوت عاد يظهر تلفزيونًا (البلاغ #12). ولم يتغير شيء غير ذلك.
+
+- **كان تلفزيون يظهر مكبر صوت** في البحث وعند إضافته بعنوانه، فلا يمكن ربطه. منذ 2.0.33 تسأل صفحة الإعدادات العنوان الذي يجيب كتلفزيون: هل يستجيب فيه التحكم عبر الشبكة الخاص بمكبر الصوت على المنفذ 1516؟ وكانت تعدّ أي إجابة هناك مكبر صوت. صارت تعدّ إجابة JSON-RPC الخاصة بمكبر الصوت فقط، ولا تسأل أصلًا التلفزيون الذي موديله رمز موديل تلفزيون فيه مقاس الشاشة (مثل `QN65S90CAFXZA`). ومكبر الصوت الذي يصف نفسه بأنه تلفزيون ما يزال يُعرف بأنه مكبر صوت.
+- التغيير في صفحة الإعدادات والبحث فقط. ولم يتغير التلفزيون أو مكبر الصوت المضاف من قبل، ولا طريقة عمله في تطبيق المنزل.
+
 ## 2.0.34
 
 Soundbars: two small fixes from the first real one (issue #11). Nothing else changes.
