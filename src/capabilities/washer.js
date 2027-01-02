@@ -75,6 +75,9 @@ export const ALARM_MEANINGS = {
   ErrorCode_DC: 'the lid was opened during a cycle',
   // CL: the same top loader reported it at the moment its child lock was switched on from the plugin.
   ErrorCode_CL: 'the child lock is on',
+  // UB: sent by a real washer (2.0.36); Samsung's support pages give Ub / UB as an unbalanced
+  // load, when the washer stops the spin for safety until the laundry is spread out again.
+  ErrorCode_UB: 'the load is unbalanced; spread the laundry out in the drum',
   // Seen on a real top loader after some cycles: a reminder, not a fault.
   DrumClean: 'a reminder to run its Drum Clean course',
 };

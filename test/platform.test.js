@@ -1062,6 +1062,7 @@ test('washer course: the code, its table and drum clean; the last drum clean fro
 test('washer alarm: a code confirmed on a real washer is explained; any other is shown as sent', async () => {
   const { alarmText, buildWasherModel, washerFeatureRows } = await import('../src/capabilities/washer.js');
   assert.equal(alarmText('ErrorCode_DC'), 'ErrorCode_DC (the lid was opened during a cycle)');
+  assert.equal(alarmText('ErrorCode_UB'), 'ErrorCode_UB (the load is unbalanced; spread the laundry out in the drum)');
   assert.equal(alarmText('ErrorCode_XX'), 'ErrorCode_XX', 'no guess for an unconfirmed code');
   const res = { '/alarms/vs/0': { [`${V}items`]: [{ [`${V}code`]: 'ErrorCode_DC', [`${V}state`]: 'Created' }, { [`${V}code`]: 'ErrorCode_XX', [`${V}state`]: 'Created' }] } };
   assert.equal(washerFeatureRows(buildWasherModel(res)).find((r) => r.id === 'alarms').value, 'ErrorCode_DC / ErrorCode_XX');

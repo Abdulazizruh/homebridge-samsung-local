@@ -2,6 +2,18 @@
 
 Versions follow [Semantic Versioning](https://semver.org/). Releases are published under the npm tag `latest`; pre-releases under `beta`.
 
+## 2.0.36
+
+Washers: one more alarm code explained. Nothing else changes.
+
+- When the washer reports **ErrorCode_UB**, the log now says what it means: the load is unbalanced, so the washer stopped the spin until the laundry is spread out in the drum. It was shown as the bare code before. The meaning is Samsung's own, and the code came from a real washer.
+
+**بالعربية**
+
+الغسالات: شرح رمز تنبيه آخر. ولم يتغير شيء غير ذلك.
+
+- إذا أرسلت الغسالة الرمز **ErrorCode_UB** يذكر السجل معناه: الحمل غير متوازن، فأوقفت الغسالة العصر حتى تُوزَّع الملابس في الحلة. وكان يظهر الرمز وحده من قبل. والمعنى من Samsung نفسها، والرمز جاء من غسالة حقيقية.
+
 ## 2.0.35
 
 TVs and soundbars in the settings: a TV shown as a soundbar is a TV again (issue #12). Nothing else changes.
